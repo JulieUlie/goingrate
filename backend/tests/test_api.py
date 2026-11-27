@@ -33,3 +33,12 @@ def test_detail_and_404():
     detail = client.get(f"/api/listings/{first['id']}").json()
     assert detail["costs"]["scenarios"] and "explanation" in detail
     assert client.get("/api/listings/NOPE").status_code == 404
+
+
+def test_epc_filter_keeps_good_labels_and_land():
+    items = client.get("/api/listings", params={"epc": "A,B,land", "min_area": 55}).json()["items"]
+    assert items
+    for i in items:
+        assert i["property_type"] == "land" or i["epc"] in ("A", "B")
+        assert i["area"] >= 55
+    assert client.get("/api/listings", params={"epc": "Z"}).status_code == 400

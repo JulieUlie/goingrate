@@ -11,12 +11,20 @@ test('no sideways scrolling', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test('default filters are visible on entry without opening the drawer', async ({ page }) => {
+  const bar = page.locator('#filterbar');
+  await expect(bar).toBeInViewport();
+  await expect(bar).toContainText('Default filters on');
+  await expect(bar).toContainText('At least 55 m²');
+  await expect(page.locator('#filter-count')).toHaveText('2');
+});
+
 test('filters open in a drawer and show the result count', async ({ page }) => {
   await expect(page.locator('#sidebar')).not.toBeInViewport();
   await page.getByRole('button', { name: /Filters/ }).click();
   await expect(page.locator('#sidebar')).toBeInViewport();
   await page.locator('input[name=min_discount]').fill('15');
-  await expect(page.locator('#filter-count')).toHaveText('1');
+  await expect(page.locator('#filter-count')).toHaveText('3');
   await expect(page.locator('#filters-apply')).toContainText(/\d+ listings/);
   await page.locator('#filters-apply').click();
   await expect(page.locator('#sidebar')).not.toBeInViewport();

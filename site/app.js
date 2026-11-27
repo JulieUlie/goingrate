@@ -34,7 +34,7 @@
   map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
 
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom: 19, className: 'basemap', attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
   const pinLayer = L.layerGroup().addTo(map);
   window.goingRateMap = map;   // used by scripts/og.mjs to frame the share banner
@@ -125,29 +125,95 @@
 
   // ---------------------------------------------------------------- filters
   const form = $('#filters');
+  const EPC_ALL = ['A', 'B', 'C', 'D', 'E', 'F', 'none', 'land'];
+  const checked = name => [...form.querySelectorAll(`input[name=${name}]`)].filter(i => i.checked).map(i => i.value);
+
   function query() {
     const f = new FormData(form), q = new URLSearchParams();
-    const types = f.getAll('type'), bands = f.getAll('band');
+    const types = f.getAll('type'), bands = f.getAll('band'), epc = f.getAll('epc');
     if (types.length < 3) q.set('type', types.join(',') || 'none');
     if (bands.length < 4) q.set('band', bands.join(',') || 'none');
+    if (epc.length < EPC_ALL.length) q.set('epc', epc.join(','));
     for (const k of ['min_price', 'max_price', 'min_area', 'max_area', 'max_risk']) if (f.get(k)) q.set(k, f.get(k));
     if (Number(f.get('min_discount')) > 0) q.set('min_discount', f.get('min_discount'));
     return q;
   }
-  function activeFilters(q) { return [...q.keys()].length; }
+  // The filters a first visit starts with (the form's HTML defaults).
+  const isDefault = () => [...form.elements].every(el =>
+    !el.name || (el.type === 'checkbox' ? el.checked === el.defaultChecked
+      : el.tagName === 'SELECT' ? el.selectedIndex === [...el.options].findIndex(o => o.defaultSelected) || (el.selectedIndex === 0 && ![...el.options].some(o => o.defaultSelected))
+      : el.value === el.defaultValue));
+
+  // One chip per active filter; the x removes that filter (sets it to "everything").
+  function describe() {
+    const f = new FormData(form), out = [];
+    const types = f.getAll('type'), bands = f.getAll('band'), epc = f.getAll('epc');
+    const names = { house: 'Houses', apartment: 'Apartments', land: 'Building land' };
+    if (types.length < 3) out.push({ key: 'type', text: types.length ? types.map(t => names[t]).join(', ') : 'No property type' });
+    if (epc.length < EPC_ALL.length) {
+      const labels = epc.filter(e => e.length === 1);
+      const parts = [labels.length ? `EPC ${labels.join(', ')}` : ''];
+      if (epc.includes('none')) parts.push('no label');
+      if (epc.includes('land')) parts.push('land (no EPC needed)');
+      out.push({ key: 'epc', text: epc.length ? parts.filter(Boolean).join(' or ') : 'No EPC label selected' });
+    }
+    const minA = f.get('min_area'), maxA = f.get('max_area');
+    if (minA || maxA) out.push({ key: 'area', text: minA && maxA ? `${minA}–${maxA} m²` : minA ? `At least ${minA} m²` : `At most ${maxA} m²` });
+    const minP = f.get('min_price'), maxP = f.get('max_price');
+    if (minP || maxP) out.push({ key: 'price', text: minP && maxP ? `${eur.format(minP)}–${eur.format(maxP)}` : minP ? `From ${eur.format(minP)}` : `Up to ${eur.format(maxP)}` });
+    if (Number(f.get('min_discount')) > 0) out.push({ key: 'discount', text: `At least ${f.get('min_discount')}% under` });
+    if (f.get('max_risk')) out.push({ key: 'risk', text: f.get('max_risk') === 'low' ? 'Low risk only' : 'Low and medium risk' });
+    if (bands.length < 4) out.push({ key: 'band', text: `Score: ${bands.map(b => ({ under: 'under', fair: 'fair', over: 'over', not_comparable: 'not comparable' }[b])).join(', ') || 'none'}` });
+    return out;
+  }
+
+  function clearFilter(key) {
+    const set = (sel, fn) => form.querySelectorAll(sel).forEach(fn);
+    const all = name => set(`input[name=${name}]`, i => { i.checked = true; });
+    ({
+      type: () => all('type'), epc: () => all('epc'), band: () => all('band'),
+      area: () => { form.elements.min_area.value = ''; form.elements.max_area.value = ''; },
+      price: () => { form.elements.min_price.value = ''; form.elements.max_price.value = ''; },
+      discount: () => { form.elements.min_discount.value = 0; },
+      risk: () => { form.elements.max_risk.value = ''; },
+    })[key]();
+  }
+  function clearAll() { for (const k of ['type', 'epc', 'band', 'area', 'price', 'discount', 'risk']) clearFilter(k); load(); }
+
+  function renderFilterBar(count) {
+    const chips = describe(), def = isDefault(), total = state.meta?.counts?.listings;
+    const bar = $('#filterbar');
+    bar.classList.toggle('off', !chips.length);
+    $('#fb-title').textContent = !chips.length ? 'No filters' : def ? 'Default filters on' : 'Filters on';
+    $('#fb-count').textContent = total ? `· showing ${count} of ${total} listings` : `· ${count} listings`;
+    $('#fb-chips').innerHTML = chips.map(c =>
+      `<li><button type="button" data-key="${c.key}" aria-label="Remove filter: ${esc(c.text)}">${esc(c.text)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('');
+    $('#fb-all').hidden = !chips.length;
+    $('#fb-all').textContent = total ? `Show all ${total}` : 'Show all';
+    const badge = $('#filter-count');
+    badge.hidden = !chips.length; badge.textContent = chips.length;
+  }
+  $('#fb-chips').addEventListener('click', e => {
+    const b = e.target.closest('button[data-key]');
+    if (b) { clearFilter(b.dataset.key); load(); }
+  });
+  $('#fb-all').addEventListener('click', clearAll);
+  $('#filters-clear').addEventListener('click', clearAll);
+  $('#fb-edit').addEventListener('click', () => {
+    if (narrow()) openSidebar();
+    form.querySelector('input, select')?.focus();
+  });
 
   let loadSeq = 0;
   async function load() {
     const q = query(), seq = ++loadSeq;
     $('#disc-out').textContent = form.elements.min_discount.value;
-    const n = activeFilters(q);
-    const badge = $('#filter-count');
-    badge.hidden = !n; badge.textContent = n;
     try {
-      const data = await api(`/api/listings?${q}`);
+      const data = checked('epc').length ? await api(`/api/listings?${q}`) : { count: 0, items: [] };
       if (seq !== loadSeq) return;                     // a newer request won
       state.items = data.items;
       $('#apply-count').textContent = `${data.count} ${data.count === 1 ? 'listing' : 'listings'}`;
+      renderFilterBar(data.count);
       drawPins();
       renderList();
     } catch (err) {
@@ -269,6 +335,7 @@
     document.querySelectorAll('.item[aria-current="true"]').forEach(li => li.setAttribute('aria-current', 'false'));
     document.querySelector(`.item[data-id="${CSS.escape(id)}"]`)?.setAttribute('aria-current', 'true');
     detail.hidden = false;
+    document.body.classList.add('detail-open');
     detail.classList.remove('full');
     body.innerHTML = '<p class="note">Loading…</p>';
     if (history.replaceState) history.replaceState(null, '', `#${id}`);
@@ -298,6 +365,7 @@
     const prev = state.selected;
     state.selected = null;
     detail.hidden = true;
+    document.body.classList.remove('detail-open');
     const it = state.items.find(x => x.id === prev);
     if (it) state.markers.get(prev)?.setIcon(pinIcon(it));
     document.querySelectorAll('.item[aria-current="true"]').forEach(li => li.setAttribute('aria-current', 'false'));
@@ -371,6 +439,20 @@
     });
   }
 
+  // ---------------------------------------------------------------- theme (dark by default)
+  const themeBtn = $('#btn-theme');
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    themeBtn.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+    document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#0e1115' : '#f6f5f1';
+  }
+  applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+  themeBtn.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    store.set('gr-theme', next);
+  });
+
   // ---------------------------------------------------------------- about + notice
   const about = $('#about');
   $('#btn-about').addEventListener('click', () => about.showModal());
@@ -402,12 +484,13 @@
       renderAbout(state.meta);
     } catch { /* the list shows the error */ }
     await load();
-    if (state.items.length) map.fitBounds(L.latLngBounds(state.items.map(it => [it.lat, it.lon])), { padding: [24, 24] });
+    map.invalidateSize();
+    if (state.items.length && map.getSize().x > 50) map.fitBounds(L.latLngBounds(state.items.map(it => [it.lat, it.lon])), { padding: [24, 24], maxZoom: 11 });
     const id = decodeURIComponent(location.hash.slice(1));
-    if (id && state.items.some(it => it.id === id)) select(id, true);
+    if (/^S\d{4}$/.test(id)) select(id, true);            // works even when filters hide the pin
   })();
   addEventListener('hashchange', () => {
     const id = decodeURIComponent(location.hash.slice(1));
-    if (id && id !== state.selected && state.items.some(it => it.id === id)) select(id, true);
+    if (/^S\d{4}$/.test(id) && id !== state.selected) select(id, true);
   });
 })();

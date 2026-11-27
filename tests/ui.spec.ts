@@ -6,9 +6,33 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('.pin').first()).toBeVisible();
 });
 
-test('map shows one pin per listing and the disclaimer', async ({ page, request }) => {
-  const { count } = await (await request.get('/api/listings')).json();
+test('entry applies the default filters and says so', async ({ page, request }) => {
+  const all = (await (await request.get('/api/listings')).json()).count;
+  const { count } = await (await request.get('/api/listings', { params: { epc: 'A,B,land', min_area: 55 } })).json();
+  expect(count).toBeLessThan(all);
   await expect(page.locator('.pin')).toHaveCount(count);
+  const bar = page.locator('#filterbar');
+  await expect(bar).toBeVisible();
+  await expect(bar).toContainText('Default filters on');
+  await expect(bar).toContainText(`showing ${count} of ${all} listings`);
+  await expect(bar.getByRole('button', { name: /EPC A, B or land/ })).toBeVisible();
+  await expect(bar.getByRole('button', { name: /At least 55 m²/ })).toBeVisible();
+  await bar.getByRole('button', { name: `Show all ${all}` }).click();
+  await expect(page.locator('.pin')).toHaveCount(all);
+  await expect(bar).toContainText('No filters');
+  await page.getByRole('button', { name: 'Default filters' }).click();
+  await expect(page.locator('.pin')).toHaveCount(count);
+});
+
+test('removing one filter chip widens the results', async ({ page }) => {
+  const before = await page.locator('.pin').count();
+  await page.getByRole('button', { name: /Remove filter: EPC/ }).click();
+  await expect.poll(() => page.locator('.pin').count()).toBeGreaterThan(before);
+  await expect(page.locator('#fb-title')).toHaveText('Filters on');
+  await expect(page.locator('input[name=epc][value=E]')).toBeChecked();
+});
+
+test('map shows the disclaimer and sources', async ({ page }) => {
   await expect(page.locator('#notice')).toContainText('Not investment advice');
   await expect(page.locator('.foot')).toContainText('Statbel (CC BY 4.0)');
 });
@@ -26,6 +50,7 @@ test('opening a listing shows score, flags, costs and the going-rate breakdown',
 });
 
 test('a low price is never shown without its flags', async ({ page }) => {
+  await page.locator('#fb-all').click();
   await page.locator('#sort').selectOption('score');
   await page.locator('.item').first().click();
   const card = page.locator('.scorecard');
@@ -36,15 +61,15 @@ test('a low price is never shown without its flags', async ({ page }) => {
 
 test('filters update the map and the list', async ({ page }) => {
   const before = await page.locator('.pin').count();
-  await page.locator('label:has(input[value=apartment])').click();
-  await page.locator('label:has(input[value=land])').click();
+  await page.locator('label:has(input[name=type][value=apartment])').click();
+  await page.locator('label:has(input[name=type][value=land])').click();
   await expect.poll(() => page.locator('.pin').count()).toBeLessThan(before);
   await page.locator('input[name=min_discount]').fill('20');
   await expect.poll(async () => {
     const texts = await page.locator('.item .pill [aria-hidden]').allInnerTexts();
     return texts.every(t => /^−\d+%$/.test(t) && parseInt(t.slice(1)) >= 20);
   }).toBe(true);
-  await page.getByRole('button', { name: 'Reset' }).click();
+  await page.getByRole('button', { name: 'Default filters' }).click();
   await expect.poll(() => page.locator('.pin').count()).toBe(before);
 });
 
@@ -74,4 +99,29 @@ test('no serious accessibility violations', async ({ page }) => {
   const results = await new AxeBuilder({ page }).exclude('.leaflet-container').analyze();
   const serious = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical');
   expect(serious.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+});
+
+test('dark mode by default, light mode on request and remembered', async ({ page }) => {
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.getByRole('button', { name: 'Switch to light mode' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(darkBg);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('no serious accessibility violations in light mode', async ({ page }) => {
+  await page.getByRole('button', { name: 'Switch to light mode' }).click();
+  const results = await new AxeBuilder({ page }).exclude('.leaflet-container').analyze();
+  const serious = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical');
+  expect(serious.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+});
+
+test('a deep link opens a listing even when the default filters hide it', async ({ page, request }) => {
+  const { items } = await (await request.get('/api/listings', { params: { epc: 'E,F' } })).json();
+  await page.goto(`/#${items[0].id}`);
+  await expect(page.locator('#detail .d-title')).toHaveText(items[0].title);
 });

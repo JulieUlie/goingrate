@@ -30,6 +30,18 @@ test('filters combine and every result respects them', async ({ request }) => {
   }
 });
 
+test('EPC filter keeps the chosen labels, land and the minimum area', async ({ request }) => {
+  const { items } = await (await request.get('/api/listings', { params: { epc: 'A,B,land', min_area: 55 } })).json();
+  expect(items.length).toBeGreaterThan(0);
+  for (const it of items) {
+    expect(it.property_type === 'land' || ['A', 'B'].includes(it.epc)).toBe(true);
+    expect(it.area).toBeGreaterThanOrEqual(55);
+  }
+  const none = (await (await request.get('/api/listings', { params: { epc: 'none' } })).json()).items;
+  for (const it of none) expect(it.epc).toBeNull();
+  expect((await request.get('/api/listings?epc=G')).status()).toBe(400);
+});
+
 test('bbox limits results to the box', async ({ request }) => {
   const box = [4.3, 51.15, 4.5, 51.3];                    // around Antwerp
   const { items } = await (await request.get('/api/listings', { params: { bbox: box.join(',') } })).json();

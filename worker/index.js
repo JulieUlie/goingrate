@@ -9,6 +9,9 @@ const SUMMARY = ['id', 'lat', 'lon', 'title', 'property_type', 'facades', 'askin
 const byId = new Map(data.listings.map(l => [l.id, l]));
 const munis = new Map(data.municipalities.map(m => [m.nis, m]));
 
+const EPC_VALUES = new Set(['A', 'B', 'C', 'D', 'E', 'F', 'none', 'land']);
+// Building land needs no EPC; homes without a label count as "none".
+const epcKey = l => (l.property_type === 'land' ? 'land' : l.epc || 'none');
 const areaOf = l => (l.property_type === 'land' ? l.plot_area : l.living_area);
 
 function summary(l) {
@@ -37,6 +40,8 @@ function filter(q) {
   const minArea = num(q, 'min_area'), maxArea = num(q, 'max_area');
   const minDiscount = num(q, 'min_discount');
   const maxRisk = q.get('max_risk');
+  const epc = q.get('epc') ? new Set(q.get('epc').split(',')) : null;   // A..F, none (no label), land
+  if (epc && [...epc].some(e => !EPC_VALUES.has(e))) throw new HttpError(400, 'epc must be a list of A-F, none, land');
   if (maxRisk && !(maxRisk in RISK)) throw new HttpError(400, 'max_risk must be low, medium or high');
   let box = null;
   if (q.get('bbox')) {
@@ -53,6 +58,7 @@ function filter(q) {
     if (minDiscount !== null && (l.score === null || l.band === 'not_comparable' || l.score * 100 < minDiscount)) return false;
     if (maxRisk && RISK[l.risk_level] > RISK[maxRisk]) return false;
     if (bands && !bands.has(l.band)) return false;
+    if (epc && !epc.has(epcKey(l))) return false;
     if (box) { const [w, s, e, n] = box; if (l.lon < w || l.lon > e || l.lat < s || l.lat > n) return false; }
     return true;
   }).map(summary);

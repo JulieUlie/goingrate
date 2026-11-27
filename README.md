@@ -8,6 +8,14 @@ A map of property listings in Flanders where every listing shows how its asking 
 
 Coverage: Antwerpen, Limburg, Oost-Vlaanderen and Vlaams-Brabant. West-Vlaanderen is not included yet; it is one setting in `backend/goingrate/config.py`.
 
+## Using the map
+- **Dark mode by default**, with a light/dark toggle in the top bar. The choice is remembered.
+- **Default filters**:
+  - EPC **A or B**, or building land, which needs no EPC (E and F carry a renovation obligation).
+  - At least **55 m²**.
+- A bar on the map says that these filters are on and how many listings they hide. Each filter is a chip you can remove, and *Show all* lifts them all.
+- Filters: property type, price, area, minimum % under the going rate, risk level, EPC label (A–F, no label, land) and score band.
+
 ## The deal score
 
 | Step | What happens |
@@ -64,10 +72,10 @@ backend/                 Python 3.14: ingestion, scoring, FastAPI
   goingrate/api.py       FastAPI: /api/meta, /api/listings, /api/listings/{id}, /api/municipalities
   db/schema.sql          PostgreSQL + PostGIS schema (listings, price stats, baselines, scores, watchlists)
   data/                  Statbel extract, municipalities, cached zoning/flood lookups
-  tests/                 pytest: 44 tests
+  tests/                 pytest: 45 tests
 worker/index.js          The same API on Cloudflare Workers, served from the exported data.json
 site/                    Leaflet front end (responsive: desktop, tablet, phone)
-tests/                   Playwright: API, desktop UI, tablet and phone (22 tests)
+tests/                   Playwright: API, desktop UI, tablet and phone (30 tests)
 ```
 
 ## Run locally
@@ -85,11 +93,11 @@ python -m venv .venv && .venv/Scripts/pip install fastapi uvicorn pytest numpy h
 cd ..
 npm install
 npm run dev                                                   # Worker + site on :8133
-npx playwright test                                           # 22 tests (starts wrangler on :8134)
+npx playwright test                                           # 30 tests (starts wrangler on :8134)
 ```
 
 ## Tests
-- **pytest (44):**
+- **pytest (45):**
   - Trend and shrinkage maths.
   - Quarter/half-year/year pooling, and the neighbour and province fallback.
   - The OLS fit recovers known coefficients.
@@ -98,10 +106,11 @@ npx playwright test                                           # 22 tests (starts
   - Bands, flags and the "never a bare bargain" rule.
   - The Statbel parser.
   - Blocked sources.
-  - The API.
-- **Playwright (22):**
+  - The API, including the EPC filter.
+- **Playwright (30):**
   - API filters, validation and the flags rule.
-  - Desktop map, detail, filters, deep links, About, map layers, and an axe accessibility scan.
+  - Desktop map, detail, filters, deep links, About and map layers.
+  - Default filters visible on entry, dark/light theme, and axe accessibility scans in both themes.
   - Tablet and phone: drawer, bottom sheet, no sideways scrolling, tap targets.
 
 ## Roadmap

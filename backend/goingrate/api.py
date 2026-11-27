@@ -37,7 +37,16 @@ def summary(l: dict) -> dict:
     return s
 
 
-def matches(l: dict, types, min_price, max_price, min_area, max_area, min_discount, max_risk, bands, bbox) -> bool:
+EPC_VALUES = {"A", "B", "C", "D", "E", "F", "none", "land"}
+
+
+def epc_key(l: dict) -> str:
+    """Building land needs no EPC; homes without a label count as 'none'."""
+    return "land" if l["property_type"] == "land" else (l["epc"] or "none")
+
+
+def matches(l: dict, types, min_price, max_price, min_area, max_area, min_discount, max_risk, bands, bbox,
+            epc=None) -> bool:
     area = l["plot_area"] if l["property_type"] == "land" else l["living_area"]
     if types and l["property_type"] not in types:
         return False
@@ -54,6 +63,8 @@ def matches(l: dict, types, min_price, max_price, min_area, max_area, min_discou
     if max_risk and RISK_ORDER[l["risk_level"]] > RISK_ORDER[max_risk]:
         return False
     if bands and l["band"] not in bands:
+        return False
+    if epc and epc_key(l) not in epc:
         return False
     if bbox:
         w, s, e, n = bbox
@@ -72,12 +83,16 @@ def listings(type: Optional[str] = None, min_price: Optional[float] = None, max_
              min_area: Optional[float] = None, max_area: Optional[float] = None,
              min_discount: Optional[float] = Query(None, description="minimum % under the going rate"),
              max_risk: Optional[str] = Query(None, pattern="^(low|medium|high)$"),
-             band: Optional[str] = None, bbox: Optional[str] = Query(None, description="west,south,east,north")) -> dict:
+             band: Optional[str] = None, bbox: Optional[str] = Query(None, description="west,south,east,north"),
+             epc: Optional[str] = Query(None, description="EPC labels A-F, 'none' (no label) and/or 'land'")) -> dict:
     types = set(type.split(",")) if type else None
     bands = set(band.split(",")) if band else None
     box = tuple(float(x) for x in bbox.split(",")) if bbox else None
+    epcs = set(epc.split(",")) if epc else None
+    if epcs and not epcs <= EPC_VALUES:
+        raise HTTPException(400, "epc must be a list of A-F, none, land")
     items = [summary(l) for l in bundle()["listings"]
-             if matches(l, types, min_price, max_price, min_area, max_area, min_discount, max_risk, bands, box)]
+             if matches(l, types, min_price, max_price, min_area, max_area, min_discount, max_risk, bands, box, epcs)]
     return {"count": len(items), "items": items}
 
 
