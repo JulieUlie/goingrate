@@ -108,3 +108,31 @@ def test_scam_pattern_is_flagged(scorer):
 def test_unknown_area_is_not_comparable(scorer):
     r = scorer.score(make_listing(living_area=None), NOW)
     assert r.band == "not_comparable" and r.score is None
+
+
+def test_house_with_only_a_plot_gets_a_low_confidence_typical_house_rate(scorer):
+    from goingrate.models import PriceStat
+    from goingrate.scoring.baseline import StatsIndex
+    from conftest import cells
+    stats = cells(ANTWERPEN, "house", 320_000, 400) + cells(PROV, "house", 320_000, 3000)
+    s = Scorer(StatsIndex(stats), AS_OF)
+    l = make_listing(living_area=None, facades=None, plot_area=450, epc="D", build_year=None,
+                     sale_type="public_sale", price_kind="minimum_bid", living_area_known=False)
+    r = s.score(l, NOW)
+    assert r.confidence == "low" and r.band == "not_comparable"          # a minimum bid is not a price
+    assert "Minimum bid" in r.comparable_reason and r.costs["basis"] == "expected"
+    assert r.expected_sold == pytest.approx(320_000, rel=1e-3)           # typical size, plot at reference
+    assert r.explanation["asking_m2"] is None
+    codes = {f.code for f in r.flags}
+    assert {"living_area", "public_sale"} <= codes
+
+
+def test_offices_are_shown_but_not_scored(scorer):
+    r = scorer.score(make_listing(property_type="other", living_area=900, plot_area=None, facades=None), NOW)
+    assert r.band == "not_comparable" and "offices" in r.comparable_reason
+
+
+def test_seller_cost_provision_is_shown_first(scorer):
+    r = scorer.score(make_listing(sale_type="public_sale", price_kind="asking", cost_pct=0.14), NOW)
+    first = r.costs["scenarios"][0]
+    assert first["key"] == "stated" and first["total"] == round(300_000 * 1.14)

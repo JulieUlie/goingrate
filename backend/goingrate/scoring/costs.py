@@ -13,6 +13,8 @@ Check a real case with the notaries' calculator; disbursements are an estimate.
 """
 from __future__ import annotations
 
+from typing import Optional
+
 _BREAKS = [7_500, 10_000, 12_500, 15_495, 18_595, 186_005, 249_905, None]
 RULES = {
     "duties_standard": 0.12,
@@ -52,10 +54,18 @@ def notary_costs(price: float, scale: str = "J") -> dict:
     return {"scale": scale, **parts, "total": sum(parts.values())}   # the shown parts add up
 
 
-def total_cost(price: float, property_type: str, sale_type: str = "private") -> dict:
-    """Costs on top of the price, for the standard and the only-own-home scenario."""
+def total_cost(price: float, property_type: str, sale_type: str = "private",
+               stated_pct: Optional[float] = None) -> dict:
+    """Costs on top of the price, for the standard and the only-own-home scenario.
+
+    stated_pct: the cost provision the seller publishes (e.g. 0.14 at government sales).
+    """
     scenarios = []
-    if sale_type in ("auction", "forced_sale"):
+    if stated_pct:
+        scenarios.append({"key": "stated", "label": f"Cost provision stated by the seller ({stated_pct * 100:.0f} %)",
+                          "rate": stated_pct, "duties": None, "notary": None,
+                          "total": round(price * (1 + stated_pct)), "extra_pct": stated_pct})
+    if sale_type in ("auction", "forced_sale") and not stated_pct:
         extra = round(price * RULES["public_sale_extra"])
         scenarios.append({"key": "public_sale", "label": "Public sale, standard rate", "rate": RULES["duties_standard"],
                           "duties": None, "notary": None, "total": round(price + extra),

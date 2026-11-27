@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 // Runs as "tablet" (820 px) and "phone" (Pixel 7): filters live in a drawer or sheet.
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.pin').first()).toBeVisible();
+  await expect(page.locator('#fb-count')).toContainText('showing');
 });
 
 test('no sideways scrolling', async ({ page }) => {
@@ -16,7 +16,7 @@ test('default filters are visible on entry without opening the drawer', async ({
   await expect(bar).toBeInViewport();
   await expect(bar).toContainText('Default filters on');
   await expect(bar).toContainText('At least 55 m²');
-  await expect(page.locator('#filter-count')).toHaveText('2');
+  await expect(page.locator('#filter-count')).toHaveText('3');
 });
 
 test('filters open in a drawer and show the result count', async ({ page }) => {
@@ -24,13 +24,15 @@ test('filters open in a drawer and show the result count', async ({ page }) => {
   await page.getByRole('button', { name: /Filters/ }).click();
   await expect(page.locator('#sidebar')).toBeInViewport();
   await page.locator('input[name=min_discount]').fill('15');
-  await expect(page.locator('#filter-count')).toHaveText('3');
+  await expect(page.locator('#filter-count')).toHaveText('4');
   await expect(page.locator('#filters-apply')).toContainText(/\d+ listings/);
   await page.locator('#filters-apply').click();
   await expect(page.locator('#sidebar')).not.toBeInViewport();
 });
 
 test('picking a listing from the list opens its details over the map', async ({ page, isMobile }) => {
+  await page.locator('#fb-all').click();
+  await expect(page.locator('.pin').first()).toBeVisible();
   if (isMobile) await page.getByRole('button', { name: 'List', exact: true }).click();
   else await page.getByRole('button', { name: /Filters/ }).click();
   await page.locator('.item').first().click();

@@ -13,20 +13,52 @@ from typing import Optional
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-DATA = Path(__file__).resolve().parents[2] / "worker" / "data.json"
+WORKER = Path(__file__).resolve().parents[2] / "worker"
+LIVE_TTL_S = 36 * 3600            # real listings live only in memory, like the Worker's 36-hour cache
 RISK_ORDER = {"low": 0, "medium": 1, "high": 2}
 SUMMARY_FIELDS = ("id", "lat", "lon", "title", "property_type", "facades", "asking_price", "expected_price",
                   "score", "band", "strong", "risk_level", "confidence", "municipality", "sale_type",
-                  "living_area", "plot_area", "epc")
+                  "living_area", "plot_area", "epc", "is_sample", "source_name", "status", "price_kind", "deadline")
 
 app = FastAPI(title="Going Rate API", version="1.0.0",
               description="Deal scores for Flemish listings. Not investment advice. Listings are sample data.")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
 
 
+_live: dict = {"at": 0.0, "listings": []}
+
+
+def _model() -> dict:
+    return json.loads((WORKER / "model.json").read_text(encoding="utf8"))
+
+
 @lru_cache(maxsize=1)
+def _static() -> tuple[dict, list]:
+    model = _model()
+    samples = json.loads((WORKER / "sample.json").read_text(encoding="utf8"))["listings"]
+    return model, samples
+
+
+def live_listings() -> list[dict]:
+    """Real government listings, collected on demand and kept only in memory (set GR_LIVE=0 to skip)."""
+    import os
+    import time
+    if os.environ.get("GR_LIVE", "1") == "0":
+        return []
+    if time.time() - _live["at"] > LIVE_TTL_S:
+        from .adapters import government
+        from .pipeline import _listing_json, build_index
+        from .scoring.score import Scorer
+        from datetime import date
+        items, _ = government.extract_all()
+        scorer = Scorer(build_index(), date.today())
+        _live.update(at=time.time(), listings=[_listing_json(l, scorer.score(l)) for l in items])
+    return _live["listings"]
+
+
 def bundle() -> dict:
-    return json.loads(DATA.read_text(encoding="utf8"))
+    model, samples = _static()
+    return {"meta": model["meta"], "municipalities": model["municipalities"], "listings": live_listings() + samples}
 
 
 def summary(l: dict) -> dict:
@@ -46,7 +78,7 @@ def epc_key(l: dict) -> str:
 
 
 def matches(l: dict, types, min_price, max_price, min_area, max_area, min_discount, max_risk, bands, bbox,
-            epc=None) -> bool:
+            epc=None, sources=None) -> bool:
     area = l["plot_area"] if l["property_type"] == "land" else l["living_area"]
     if types and l["property_type"] not in types:
         return False
@@ -66,6 +98,8 @@ def matches(l: dict, types, min_price, max_price, min_area, max_area, min_discou
         return False
     if epc and epc_key(l) not in epc:
         return False
+    if sources and ("sample" if l["is_sample"] else "real") not in sources:
+        return False
     if bbox:
         w, s, e, n = bbox
         if not (w <= l["lon"] <= e and s <= l["lat"] <= n):
@@ -84,15 +118,19 @@ def listings(type: Optional[str] = None, min_price: Optional[float] = None, max_
              min_discount: Optional[float] = Query(None, description="minimum % under the going rate"),
              max_risk: Optional[str] = Query(None, pattern="^(low|medium|high)$"),
              band: Optional[str] = None, bbox: Optional[str] = Query(None, description="west,south,east,north"),
-             epc: Optional[str] = Query(None, description="EPC labels A-F, 'none' (no label) and/or 'land'")) -> dict:
+             epc: Optional[str] = Query(None, description="EPC labels A-F, 'none' (no label) and/or 'land'"),
+             source: Optional[str] = Query(None, description="real and/or sample")) -> dict:
     types = set(type.split(",")) if type else None
     bands = set(band.split(",")) if band else None
     box = tuple(float(x) for x in bbox.split(",")) if bbox else None
     epcs = set(epc.split(",")) if epc else None
     if epcs and not epcs <= EPC_VALUES:
         raise HTTPException(400, "epc must be a list of A-F, none, land")
+    sources = set(source.split(",")) if source else None
+    if sources and not sources <= {"real", "sample"}:
+        raise HTTPException(400, "source must be real and/or sample")
     items = [summary(l) for l in bundle()["listings"]
-             if matches(l, types, min_price, max_price, min_area, max_area, min_discount, max_risk, bands, box, epcs)]
+             if matches(l, types, min_price, max_price, min_area, max_area, min_discount, max_risk, bands, box, epcs, sources)]
     return {"count": len(items), "items": items}
 
 

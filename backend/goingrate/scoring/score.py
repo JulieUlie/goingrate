@@ -46,17 +46,21 @@ class Scorer:
 
     def score(self, listing: Listing, now: Optional[datetime] = None) -> ScoreResult:
         key = listing.baseline_key
-        base = self.baseline(listing.nis, key)
+        plot_only = bool(listing.property_type == "house" and not listing.living_area and listing.plot_area)
+        if plot_only:
+            key = "house"                                    # facades and living area unknown: typical house
+        base = None if listing.property_type == "other" else self.baseline(listing.nis, key)
         reason = comparability(listing)
-        confidence = base.confidence if base else "low"
+        confidence = "low" if plot_only else (base.confidence if base else "low")
         fallback = base.fallback if base else "province"
 
         expected_sold = expected = score = None
         explanation: dict = {}
-        if base and listing.area:
-            adj = adjustment(listing.property_type, listing.area, listing.epc, listing.build_year,
+        area = REF_AREA[key] if plot_only else listing.area
+        if base and area:
+            adj = adjustment(listing.property_type, area, listing.epc, listing.build_year,
                              listing.plot_area, self.coefs, ref_area=REF_AREA[key], ref_plot=REF_PLOT_BY_KEY.get(key))
-            expected_sold = base.price_m2 * listing.area * adj.factor
+            expected_sold = base.price_m2 * area * adj.factor
             margin = self.ask_margin.get(listing.property_type, 0.0)
             expected = expected_sold * (1 + margin)
             score = (expected - listing.asking_price) / expected
@@ -66,10 +70,12 @@ class Scorer:
                 "baseline_m2": base.price_m2, "window_end": base.window_end, "periods": base.periods_used,
                 "quarterly_trend": base.quarterly_trend, "n_local": base.n_local,
                 "prior_weight": base.prior_weight, "fallback": base.fallback,
-                "area": listing.area, "area_kind": "plot" if listing.property_type == "land" else "living",
+                "area": area, "area_kind": "typical living area (not published)" if plot_only
+                else "plot" if listing.property_type == "land" else "living",
                 "adjustments": adj.parts, "adjustment_factor": round(adj.factor, 4),
                 "ask_margin": margin, "expected_sold": round(expected_sold),
-                "asking_m2": round(listing.asking_price / listing.area), "expected_m2": round(expected / listing.area),
+                "asking_m2": None if plot_only else round(listing.asking_price / area),
+                "expected_m2": None if plot_only else round(expected / area),
             }
         elif base is None:
             reason = reason or "No price data for this municipality and type."
@@ -89,8 +95,9 @@ class Scorer:
 
         # A starting bid understates what you will pay; base the costs on the going rate then.
         use_expected = band == "not_comparable" and expected is not None and expected > listing.asking_price \
-            and listing.sale_type == "auction"
-        costs = total_cost(expected if use_expected else listing.asking_price, listing.property_type, listing.sale_type)
+            and (listing.sale_type == "auction" or listing.price_kind == "minimum_bid")
+        costs = total_cost(expected if use_expected else listing.asking_price, listing.property_type, listing.sale_type,
+                           listing.cost_pct)
         costs["basis"] = "expected" if use_expected else "asking"
 
         return ScoreResult(

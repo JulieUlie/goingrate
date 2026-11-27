@@ -32,7 +32,10 @@ SCAM_WORDS = re.compile(r"whats\s?app|western union|moneygram|deposit before|voo
 
 def comparability(listing: Listing) -> Optional[str]:
     """Reason why the asking price cannot be compared with sold prices, or None."""
-    if listing.area is None or listing.area <= 0:
+    if listing.property_type == "other":
+        return "No going rate for this type (offices, shops, schools or other special property)."
+    plot_only = listing.property_type == "house" and not listing.living_area and listing.plot_area
+    if (listing.area is None or listing.area <= 0) and not plot_only:
         return "Area unknown, so there is no price per m2 to compare."
     if listing.ownership == "bare":
         return "Bare ownership only (naakte eigendom): someone else keeps the use, so the price is not a full-ownership price."
@@ -42,6 +45,8 @@ def comparability(listing: Listing) -> Optional[str]:
         return f"Zoned as {UNBUILDABLE_ZONES[listing.zoning]}: building-land prices do not apply."
     if listing.sale_type == "auction" and listing.auction_phase in ("announced", "bidding"):
         return "Starting bid of an online auction, not a selling price."
+    if listing.price_kind == "minimum_bid":
+        return "Minimum bid of a government sale, not a selling price: bidding starts here and usually ends well above it."
     return None
 
 
@@ -105,8 +110,13 @@ def risk_flags(listing: Listing, score: Optional[float], confidence: str,
             "extends it by 5 minutes, bids are binding, there is no loan condition and the price is due "
             "within about 6 weeks." + when)
     elif listing.sale_type == "public_sale":
-        add("public_sale", "medium", "Government sale",
-            "Sold by a public body under its own procedure and deadline; read the sale conditions.")
+        detail = ("Sold by a public body to the highest bidder under its own procedure. "
+                  + ("The price shown is the minimum bid; the final price is usually higher. " if listing.price_kind == "minimum_bid" else "")
+                  + "Bids are written and binding; read the sale conditions.")
+        if listing.deadline:
+            days = (listing.deadline - now).total_seconds() / 86400
+            detail += f" Bids close {listing.deadline:%d %b %Y}" + (f" (in {days:.0f} days)." if days >= 0 else " (closed).")
+        add("public_sale", "medium", "Government sale, minimum bid" if listing.price_kind == "minimum_bid" else "Government sale", detail)
     elif listing.sale_type == "forced_sale":
         add("forced_sale", "high", "Forced sale after seizure",
             "Check the mortgage certificate for liens and whether occupants must leave.")
@@ -114,6 +124,12 @@ def risk_flags(listing: Listing, score: Optional[float], confidence: str,
         days = (listing.deadline - now).total_seconds() / 86400
         if 0 <= days <= 14:
             add("deadline", "medium", "Offer deadline soon", f"Offers close on {listing.deadline:%d %b %Y}.")
+
+    if listing.status == "option":
+        add("option", "medium", "Under option", "Someone holds an option on this property; it may be sold already.")
+    if listing.property_type == "house" and not listing.living_area and listing.plot_area:
+        add("living_area", "low", "Living area not published",
+            "The going rate assumes a typical house in this municipality, adjusted for plot size only. Treat the score as rough.")
 
     # --- title and ownership
     if listing.ownership == "bare":

@@ -2,15 +2,38 @@
 
 **Live:** https://goingrate.julietous.workers.dev
 
-A map of property listings in Flanders where every listing shows how its asking price compares with the **going rate**: what similar homes recently sold for nearby, based on Statbel's notarial sale prices. Every score comes with the risks a low price can hide: zoning, flood maps, EPC and the renovation obligation, auctions, ownership limits and scam patterns.
+A map of property listings in Flanders where every listing shows how its price compares with the **going rate**: what similar homes recently sold for nearby, based on Statbel's notarial sale prices. Every score comes with the risks a low price can hide: zoning, flood maps, EPC and the renovation obligation, auctions, ownership limits and scam patterns.
 
-> **Not investment, legal or tax advice.** Going Rate is a listings-and-data tool. A score is a statistical estimate and can be wrong. In this version the **listings are invented sample data**. The going rates, zoning and flood maps are real public data. Always visit the property, read the sale conditions and ask a notary.
+> **Not investment, legal or tax advice.** Going Rate is a listings-and-data tool. A score is a statistical estimate and can be wrong. Always visit the property, read the sale conditions and ask a notary.
 
-Coverage: Antwerpen, Limburg, Oost-Vlaanderen and Vlaams-Brabant. West-Vlaanderen is not included yet; it is one setting in `backend/goingrate/config.py`.
+## Real listings: live, nothing stored
+The listings are **real property sales by the government**, collected once a day and kept only temporarily:
+
+| Source | What | How |
+|---|---|---|
+| [Finimmoweb](https://www.finimmoweb.be) (FOD Financiën) | Federal government sales | `/nl/aanbod` pages → detail pages; coordinates, minimum bid, area, EPC, flood scores, zoning, deadline |
+| [Vastgoedtransacties](https://vastgoedtransacties.be) (Vlaamse Belastingdienst) | Flemish government sales | public sitemap → detail pages; address geocoded with the Digitaal Vlaanderen geolocation service |
+
+- **Daily collection:** `.github/workflows/refresh.yml` runs `python -m goingrate.cli live-push` every morning.
+  - The command collects the pages politely (honest user agent, robots.txt respected, 1.5 s between requests, pages held in memory only).
+  - It reads the facts, fills in zoning and flood status from the Flemish maps where the seller did not state them, and scores each listing.
+  - It puts the result into **Workers KV with a 36-hour expiry**.
+- **Nothing stored:** the GitHub runner is discarded after each run, and nothing is committed. If a day is missed, the data deletes itself.
+- **Serving:** the Worker reads that KV value, keeps it in memory for at most 5 minutes, and merges it with the optional sample listings.
+- **Why not collect inside Cloudflare:** the free Workers plan allows 10 ms of computing time per request, too little to read about 15 MB of government pages.
+- **Prices are minimum bids**, so a real listing is never scored as a deal. The panel shows how far the minimum bid sits below the going rate, the "Government sale, minimum bid" flag, and the costs calculated on the going rate.
+- **Houses without a living area:** when only the plot is published, the going rate assumes a typical house for the municipality, at low confidence.
+- **Other property:** offices, schools and other special property are shown, but get no going rate.
+- **Link back:** each listing has a "View this listing on …" button that opens the source page.
+
+**Not collected:** Immoweb, Zimmo and Immovlan block automated access or forbid reuse. Biddit's terms (7 May 2024, art. I.3 and I.9) and immo.notaris.be's terms forbid reusing their listings.
+
+The invented **sample listings** are still there for the demo. They are off by default and marked "sample" wherever they appear.
 
 ## Using the map
 - **Dark mode by default**, with a light/dark toggle in the top bar. The choice is remembered.
 - **Default filters**:
+  - Real listings only. Sample listings can be switched on.
   - EPC **A or B**, or building land, which needs no EPC (E and F carry a renovation obligation).
   - At least **55 m²**.
 - A bar on the map says that these filters are on and how many listings they hide. Each filter is a chip you can remove, and *Show all* lifts them all.
@@ -59,7 +82,9 @@ Rules and sources are in `backend/goingrate/scoring/costs.py`.
 | VMM informatieplicht flood maps (Modellicentie gratis hergebruik) | Flood flag, map layer | **used** |
 | Digitaal Vlaanderen Adpf parcels | Map layer | **used** |
 | Building land | Going rate for land | **sample**. Statbel has no current series. |
-| Immoweb, Zimmo, Immovlan, Biddit, Finimmoweb, vacancy registers | Listings | **blocked** adapters until access is agreed |
+| Finimmoweb, Vastgoedtransacties (public government sites) | Real listings | **used**. Facts only, linked back. |
+| Digitaal Vlaanderen geolocation | Geocoding government-sale addresses | **used** |
+| Immoweb, Zimmo, Immovlan, Biddit, immo.notaris.be, vacancy registers | Listings | **blocked**. Terms or bot protection forbid reuse. |
 
 Attribution: *Source: Statbel (Directorate-General Statistics – Statistics Belgium)*; *Bron: VMM*; *Bron: Departement Omgeving*; *Bron: GRB, Digitaal Vlaanderen*. Base map © OpenStreetMap contributors.
 
@@ -73,7 +98,7 @@ backend/                 Python 3.14: ingestion, scoring, FastAPI
   db/schema.sql          PostgreSQL + PostGIS schema (listings, price stats, baselines, scores, watchlists)
   data/                  Statbel extract, municipalities, cached zoning/flood lookups
   tests/                 pytest: 45 tests
-worker/index.js          The same API on Cloudflare Workers, served from the exported data.json
+worker/index.js          The same API on Cloudflare Workers: model.json (going rates) + sample.json + live listings from KV
 site/                    Leaflet front end (responsive: desktop, tablet, phone)
 tests/                   Playwright: API, desktop UI, tablet and phone (30 tests)
 ```
@@ -86,7 +111,8 @@ python -m venv .venv && .venv/Scripts/pip install fastapi uvicorn pytest numpy h
 .venv/Scripts/python -m goingrate.cli fetch-statbel          # optional: refresh the Statbel extract
 .venv/Scripts/python -m goingrate.cli fetch-municipalities   # optional: refresh boundaries
 .venv/Scripts/python -m goingrate.cli build-context          # optional: zoning/flood lookups (network)
-.venv/Scripts/python -m goingrate.cli export                 # score and write worker/data.json
+.venv/Scripts/python -m goingrate.cli export                 # write worker/model.json (going rates) + worker/sample.json
+.venv/Scripts/python -m goingrate.cli live-push              # collect real listings now and put them in KV for 36 h
 .venv/Scripts/python -m pytest -q
 .venv/Scripts/python -m goingrate.cli serve                  # FastAPI on :8132 (/docs)
 
@@ -113,8 +139,15 @@ npx playwright test                                           # 30 tests (starts
   - Default filters visible on entry, dark/light theme, and axe accessibility scans in both themes.
   - Tablet and phone: drawer, bottom sheet, no sideways scrolling, tap targets.
 
+## Scheduled refresh
+The workflow needs two repository secrets:
+- `CLOUDFLARE_API_TOKEN`, with permission to edit Workers KV.
+- `CLOUDFLARE_ACCOUNT_ID`.
+
+Run it by hand under Actions › Refresh listings › Run workflow.
+
 ## Roadmap
-- Licensed listing feeds (portals, Biddit) behind the existing adapter interface.
+- Licensed listing feeds (portals, Biddit) behind the existing adapter interface, if their owners agree.
 - EPC/cadastral living areas to replace the typical-size assumption, and model fitting on transaction-level data.
 - West-Vlaanderen.
 - Watchlists and email alerts for saved searches (tables are already in `db/schema.sql`).

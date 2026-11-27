@@ -1,0 +1,1250 @@
+{
+ "now": "2026-11-27T10:26:09.511000+00:00",
+ "cases": [
+  {
+   "listing": {
+    "id": "P1",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "house",
+    "asking_price": 300000,
+    "nis": "11002",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 150,
+    "plot_area": 300,
+    "facades": 2,
+    "build_year": 1998,
+    "epc": "C",
+    "zoning": "residential",
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": "A",
+    "flood_g": "A",
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null
+   },
+   "result": {
+    "listing_id": "P1",
+    "expected_sold": 417620,
+    "expected_price": 442677,
+    "score": 0.3223,
+    "band": "under",
+    "strong": true,
+    "comparable_reason": null,
+    "confidence": "high",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "low_price",
+      "level": "medium",
+      "title": "Unusually low price",
+      "detail": "Find out why before you visit: condition, rights of way, occupation, zoning or a typo in the price."
+     }
+    ],
+    "costs": {
+     "price": 300000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12 %)",
+       "rate": 0.12,
+       "duties": 36000,
+       "notary": {
+        "scale": "J",
+        "fee": 1848,
+        "admin": 855,
+        "vat": 568,
+        "disbursements": 350,
+        "total": 3621
+       },
+       "total": 339621,
+       "extra_pct": 0.1321
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Only own home (2 %)",
+       "rate": 0.02,
+       "duties": 6000,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 1721,
+        "admin": 855,
+        "vat": 541,
+        "disbursements": 350,
+        "total": 3467
+       },
+       "total": 309467,
+       "extra_pct": 0.0316
+      }
+     ],
+     "note": "Estimate. The 2 % rate needs conditions (only home, full ownership, live there) and is announced to become 3 % for agreements from 1 Jan 2027. New builds pay VAT instead.",
+     "verified": "2026-11-25",
+     "basis": "asking"
+    },
+    "explanation": {
+     "key": "house_23",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 391200.0,
+     "ref_area": 145.0,
+     "baseline_m2": 2697.93,
+     "window_end": "2026Q2",
+     "periods": [
+      "2025Y",
+      "2026S1"
+     ],
+     "quarterly_trend": 0.01453,
+     "n_local": 4093,
+     "prior_weight": 0.005,
+     "fallback": "none",
+     "area": 150,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 0.9932,
+      "epc": 1.0202,
+      "age": 1.0,
+      "plot": 1.0184
+     },
+     "adjustment_factor": 1.032,
+     "ask_margin": 0.06,
+     "expected_sold": 417620,
+     "asking_m2": 2000,
+     "expected_m2": 2951
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P2",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "house",
+    "asking_price": 195000,
+    "nis": "44021",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": null,
+    "plot_area": 507,
+    "facades": null,
+    "build_year": null,
+    "epc": "D",
+    "zoning": "residential",
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": "B",
+    "flood_g": "B",
+    "sale_type": "public_sale",
+    "auction_phase": null,
+    "deadline": "2026-11-30T10:26:09.511000+00:00",
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "minimum_bid",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": 0.14,
+    "living_area_known": true,
+    "fetched_at": null
+   },
+   "result": {
+    "listing_id": "P2",
+    "expected_sold": 410837,
+    "expected_price": 435487,
+    "score": 0.5522,
+    "band": "not_comparable",
+    "strong": false,
+    "comparable_reason": "Minimum bid of a government sale, not a selling price: bidding starts here and usually ends well above it.",
+    "confidence": "low",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "public_sale",
+      "level": "medium",
+      "title": "Government sale, minimum bid",
+      "detail": "Sold by a public body to the highest bidder under its own procedure. The price shown is the minimum bid; the final price is usually higher. Bids are written and binding; read the sale conditions. Bids close 30 Nov 2026 (in 3 days)."
+     },
+     {
+      "code": "deadline",
+      "level": "medium",
+      "title": "Offer deadline soon",
+      "detail": "Offers close on 30 Nov 2026."
+     },
+     {
+      "code": "epc",
+      "level": "low",
+      "title": "EPC D",
+      "detail": "No renovation obligation, but energy costs are above average."
+     },
+     {
+      "code": "living_area",
+      "level": "low",
+      "title": "Living area not published",
+      "detail": "The going rate assumes a typical house in this municipality, adjusted for plot size only. Treat the score as rough."
+     },
+     {
+      "code": "thin_data",
+      "level": "low",
+      "title": "Thin price data",
+      "detail": "Few recent sales here; treat the score as indicative."
+     }
+    ],
+    "costs": {
+     "price": 435487,
+     "scenarios": [
+      {
+       "key": "stated",
+       "label": "Cost provision stated by the seller (14 %)",
+       "rate": 0.14,
+       "duties": null,
+       "notary": null,
+       "total": 496455,
+       "extra_pct": 0.14
+      },
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12 %)",
+       "rate": 0.12,
+       "duties": 52258,
+       "notary": {
+        "scale": "J",
+        "fee": 2119,
+        "admin": 855,
+        "vat": 624,
+        "disbursements": 350,
+        "total": 3948
+       },
+       "total": 491693,
+       "extra_pct": 0.1291
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Only own home (2 %)",
+       "rate": 0.02,
+       "duties": 8710,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 1992,
+        "admin": 855,
+        "vat": 598,
+        "disbursements": 350,
+        "total": 3795
+       },
+       "total": 447992,
+       "extra_pct": 0.0287
+      }
+     ],
+     "note": "Estimate. The 2 % rate needs conditions (only home, full ownership, live there) and is announced to become 3 % for agreements from 1 Jan 2027. New builds pay VAT instead.",
+     "verified": "2026-11-25",
+     "basis": "expected"
+    },
+    "explanation": {
+     "key": "house",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 406000.0,
+     "ref_area": 165.0,
+     "baseline_m2": 2460.4,
+     "window_end": "2026Q2",
+     "periods": [
+      "2025Y",
+      "2026S1"
+     ],
+     "quarterly_trend": 0.00753,
+     "n_local": 4024,
+     "prior_weight": 0.005,
+     "fallback": "none",
+     "area": 165.0,
+     "area_kind": "typical living area (not published)",
+     "adjustments": {
+      "size": 1.0,
+      "epc": 1.0,
+      "plot": 1.012
+     },
+     "adjustment_factor": 1.012,
+     "ask_margin": 0.06,
+     "expected_sold": 410837,
+     "asking_m2": null,
+     "expected_m2": null
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P3",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "apartment",
+    "asking_price": 180000,
+    "nis": "24062",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 85,
+    "plot_area": null,
+    "facades": null,
+    "build_year": 1965,
+    "epc": "F",
+    "zoning": "residential",
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": "rain",
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null
+   },
+   "result": {
+    "listing_id": "P3",
+    "expected_sold": 268105,
+    "expected_price": 278829,
+    "score": 0.3544,
+    "band": "under",
+    "strong": true,
+    "comparable_reason": null,
+    "confidence": "high",
+    "risk_level": "high",
+    "flags": [
+     {
+      "code": "renovation",
+      "level": "high",
+      "title": "Renovation obligation (EPC F)",
+      "detail": "A buyer of a home with label E or F must renovate it to label D or better within 6 years of the deed (fines of €500–5,000)."
+     },
+     {
+      "code": "flood",
+      "level": "medium",
+      "title": "In a flood-prone area",
+      "detail": "The VMM flood map marks this spot as flood-prone from heavy rain. Ask for the flood report (P- and G-score), check insurance and past floods."
+     },
+     {
+      "code": "low_price",
+      "level": "medium",
+      "title": "Unusually low price",
+      "detail": "Find out why before you visit: condition, rights of way, occupation, zoning or a typo in the price."
+     }
+    ],
+    "costs": {
+     "price": 180000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12 %)",
+       "rate": 0.12,
+       "duties": 21600,
+       "notary": {
+        "scale": "J",
+        "fee": 1585,
+        "admin": 855,
+        "vat": 512,
+        "disbursements": 350,
+        "total": 3302
+       },
+       "total": 204902,
+       "extra_pct": 0.1383
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Only own home (2 %)",
+       "rate": 0.02,
+       "duties": 3600,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 1400,
+        "admin": 855,
+        "vat": 474,
+        "disbursements": 350,
+        "total": 3079
+       },
+       "total": 186679,
+       "extra_pct": 0.0371
+      }
+     ],
+     "note": "Estimate. The 2 % rate needs conditions (only home, full ownership, live there) and is announced to become 3 % for agreements from 1 Jan 2027. New builds pay VAT instead.",
+     "verified": "2026-11-25",
+     "basis": "asking"
+    },
+    "explanation": {
+     "key": "apartment",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 311500.0,
+     "ref_area": 85.0,
+     "baseline_m2": 3664.63,
+     "window_end": "2026Q2",
+     "periods": [
+      "2025Y",
+      "2026S1"
+     ],
+     "quarterly_trend": 0.0128,
+     "n_local": 1709,
+     "prior_weight": 0.012,
+     "fallback": "none",
+     "area": 85,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 1.0,
+      "epc": 0.9048,
+      "age": 0.9512
+     },
+     "adjustment_factor": 0.8607,
+     "ask_margin": 0.04,
+     "expected_sold": 268105,
+     "asking_m2": 2118,
+     "expected_m2": 3280
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P4",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "land",
+    "asking_price": 60000,
+    "nis": "71072",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": null,
+    "plot_area": 700,
+    "facades": null,
+    "build_year": null,
+    "epc": null,
+    "zoning": "agricultural",
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null
+   },
+   "result": {
+    "listing_id": "P4",
+    "expected_sold": 278969,
+    "expected_price": 292918,
+    "score": 0.7952,
+    "band": "not_comparable",
+    "strong": false,
+    "comparable_reason": "Zoned as agricultural area: building-land prices do not apply.",
+    "confidence": "low",
+    "risk_level": "high",
+    "flags": [
+     {
+      "code": "zoning",
+      "level": "high",
+      "title": "Not building land",
+      "detail": "The plot lies in agricultural area. You cannot build a home on it. From the gewestplan/RUP map of Departement Omgeving; informative, not legally binding."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood scores not given",
+      "detail": "Every listing must state the P-score (and G-score); ask for them."
+     },
+     {
+      "code": "thin_data",
+      "level": "low",
+      "title": "Thin price data",
+      "detail": "Few recent sales here; treat the score as indicative."
+     },
+     {
+      "code": "sample_baseline",
+      "level": "low",
+      "title": "Sample going rate",
+      "detail": "Statbel publishes no current building-land prices, so this going rate is sample data."
+     }
+    ],
+    "costs": {
+     "price": 60000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12 %)",
+       "rate": 0.12,
+       "duties": 7200,
+       "notary": {
+        "scale": "J",
+        "fee": 901,
+        "admin": 855,
+        "vat": 369,
+        "disbursements": 350,
+        "total": 2475
+       },
+       "total": 69675,
+       "extra_pct": 0.1613
+      }
+     ],
+     "note": "Estimate. Building land always pays 12 %; the reduced rate does not apply.",
+     "verified": "2026-11-25",
+     "basis": "asking"
+    },
+    "explanation": {
+     "key": "land",
+     "source": "sample",
+     "unit": "m2",
+     "median_price": null,
+     "ref_area": 600.0,
+     "baseline_m2": 420.62,
+     "window_end": "2026Q2",
+     "periods": [
+      "2025Q4",
+      "2026Q1",
+      "2026Q2"
+     ],
+     "quarterly_trend": 0.0062,
+     "n_local": 61,
+     "prior_weight": 0.247,
+     "fallback": "none",
+     "area": 700,
+     "area_kind": "plot",
+     "adjustments": {
+      "size": 0.9475
+     },
+     "adjustment_factor": 0.9475,
+     "ask_margin": 0.05,
+     "expected_sold": 278969,
+     "asking_m2": 86,
+     "expected_m2": 418
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P5",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "land",
+    "asking_price": 220000,
+    "nis": "12025",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": null,
+    "plot_area": 650,
+    "facades": null,
+    "build_year": null,
+    "epc": null,
+    "zoning": "residential",
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null
+   },
+   "result": {
+    "listing_id": "P5",
+    "expected_sold": 273561,
+    "expected_price": 287239,
+    "score": 0.2341,
+    "band": "under",
+    "strong": false,
+    "comparable_reason": null,
+    "confidence": "low",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "low_price",
+      "level": "medium",
+      "title": "Unusually low price",
+      "detail": "Find out why before you visit: condition, rights of way, occupation, zoning or a typo in the price."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood scores not given",
+      "detail": "Every listing must state the P-score (and G-score); ask for them."
+     },
+     {
+      "code": "thin_data",
+      "level": "low",
+      "title": "Thin price data",
+      "detail": "Few recent sales here; treat the score as indicative."
+     },
+     {
+      "code": "sample_baseline",
+      "level": "low",
+      "title": "Sample going rate",
+      "detail": "Statbel publishes no current building-land prices, so this going rate is sample data."
+     }
+    ],
+    "costs": {
+     "price": 220000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12 %)",
+       "rate": 0.12,
+       "duties": 26400,
+       "notary": {
+        "scale": "J",
+        "fee": 1688,
+        "admin": 855,
+        "vat": 534,
+        "disbursements": 350,
+        "total": 3427
+       },
+       "total": 249827,
+       "extra_pct": 0.1356
+      }
+     ],
+     "note": "Estimate. Building land always pays 12 %; the reduced rate does not apply.",
+     "verified": "2026-11-25",
+     "basis": "asking"
+    },
+    "explanation": {
+     "key": "land",
+     "source": "sample",
+     "unit": "m2",
+     "median_price": null,
+     "ref_area": 600.0,
+     "baseline_m2": 432.82,
+     "window_end": "2026Q2",
+     "periods": [
+      "2025Q3",
+      "2025Q4",
+      "2026Q1"
+     ],
+     "quarterly_trend": 0.00465,
+     "n_local": 86,
+     "prior_weight": 0.189,
+     "fallback": "none",
+     "area": 650,
+     "area_kind": "plot",
+     "adjustments": {
+      "size": 0.9724
+     },
+     "adjustment_factor": 0.9724,
+     "ask_margin": 0.05,
+     "expected_sold": 273561,
+     "asking_m2": 338,
+     "expected_m2": 442
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P6",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "other",
+    "asking_price": 1000000,
+    "nis": "44021",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 900,
+    "plot_area": null,
+    "facades": null,
+    "build_year": null,
+    "epc": null,
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "public_sale",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "minimum_bid",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null
+   },
+   "result": {
+    "listing_id": "P6",
+    "expected_sold": null,
+    "expected_price": null,
+    "score": null,
+    "band": "not_comparable",
+    "strong": false,
+    "comparable_reason": "No going rate for this type (offices, shops, schools or other special property).",
+    "confidence": "low",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "public_sale",
+      "level": "medium",
+      "title": "Government sale, minimum bid",
+      "detail": "Sold by a public body to the highest bidder under its own procedure. The price shown is the minimum bid; the final price is usually higher. Bids are written and binding; read the sale conditions."
+     },
+     {
+      "code": "epc",
+      "level": "medium",
+      "title": "No EPC label",
+      "detail": "Every listing must show the EPC label. Ask for it before you bid."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood scores not given",
+      "detail": "Every listing must state the P-score (and G-score); ask for them."
+     },
+     {
+      "code": "thin_data",
+      "level": "low",
+      "title": "Thin price data",
+      "detail": "Few recent sales here; the going rate leans on the province."
+     }
+    ],
+    "costs": {
+     "price": 1000000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12 %)",
+       "rate": 0.12,
+       "duties": 120000,
+       "notary": {
+        "scale": "J",
+        "fee": 3248,
+        "admin": 855,
+        "vat": 862,
+        "disbursements": 350,
+        "total": 5315
+       },
+       "total": 1125315,
+       "extra_pct": 0.1253
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Only own home (2 %)",
+       "rate": 0.02,
+       "duties": 20000,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 3121,
+        "admin": 855,
+        "vat": 835,
+        "disbursements": 350,
+        "total": 5161
+       },
+       "total": 1025161,
+       "extra_pct": 0.0252
+      }
+     ],
+     "note": "Estimate. The 2 % rate needs conditions (only home, full ownership, live there) and is announced to become 3 % for agreements from 1 Jan 2027. New builds pay VAT instead.",
+     "verified": "2026-11-25",
+     "basis": "asking"
+    },
+    "explanation": {}
+   }
+  },
+  {
+   "listing": {
+    "id": "P7",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "apartment",
+    "asking_price": 120000,
+    "nis": "11002",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 60,
+    "plot_area": null,
+    "facades": null,
+    "build_year": null,
+    "epc": null,
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "municipality",
+    "description": "contact via WhatsApp",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null
+   },
+   "result": {
+    "listing_id": "P7",
+    "expected_sold": 189924,
+    "expected_price": 197521,
+    "score": 0.3925,
+    "band": "under",
+    "strong": true,
+    "comparable_reason": null,
+    "confidence": "high",
+    "risk_level": "high",
+    "flags": [
+     {
+      "code": "scam",
+      "level": "high",
+      "title": "Possible scam listing",
+      "detail": "Far below the going rate and no exact address or unusual payment wording. Never pay before a visit and a notary."
+     },
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "epc",
+      "level": "medium",
+      "title": "No EPC label",
+      "detail": "Every listing must show the EPC label. Ask for it before you bid."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood scores not given",
+      "detail": "Every listing must state the P-score (and G-score); ask for them."
+     },
+     {
+      "code": "location",
+      "level": "low",
+      "title": "Approximate location",
+      "detail": "The pin shows the street or municipality, not the exact address."
+     }
+    ],
+    "costs": {
+     "price": 120000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12 %)",
+       "rate": 0.12,
+       "duties": 14400,
+       "notary": {
+        "scale": "J",
+        "fee": 1243,
+        "admin": 855,
+        "vat": 441,
+        "disbursements": 350,
+        "total": 2889
+       },
+       "total": 137289,
+       "extra_pct": 0.1441
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Only own home (2 %)",
+       "rate": 0.02,
+       "duties": 2400,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 1109,
+        "admin": 855,
+        "vat": 412,
+        "disbursements": 350,
+        "total": 2726
+       },
+       "total": 125126,
+       "extra_pct": 0.0427
+      }
+     ],
+     "note": "Estimate. The 2 % rate needs conditions (only home, full ownership, live there) and is announced to become 3 % for agreements from 1 Jan 2027. New builds pay VAT instead.",
+     "verified": "2026-11-25",
+     "basis": "asking"
+    },
+    "explanation": {
+     "key": "apartment",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 259800.0,
+     "ref_area": 85.0,
+     "baseline_m2": 3057.05,
+     "window_end": "2026Q2",
+     "periods": [
+      "2025Y",
+      "2026S1"
+     ],
+     "quarterly_trend": 0.01101,
+     "n_local": 9807,
+     "prior_weight": 0.002,
+     "fallback": "none",
+     "area": 60,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 1.0354
+     },
+     "adjustment_factor": 1.0354,
+     "ask_margin": 0.04,
+     "expected_sold": 189924,
+     "asking_m2": 2000,
+     "expected_m2": 3292
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P8",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "house",
+    "asking_price": 640000,
+    "nis": "13040",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 190,
+    "plot_area": 900,
+    "facades": 4,
+    "build_year": 2020,
+    "epc": "A",
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null
+   },
+   "result": {
+    "listing_id": "P8",
+    "expected_sold": 551264,
+    "expected_price": 584340,
+    "score": -0.0953,
+    "band": "over",
+    "strong": false,
+    "comparable_reason": null,
+    "confidence": "high",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood scores not given",
+      "detail": "Every listing must state the P-score (and G-score); ask for them."
+     }
+    ],
+    "costs": {
+     "price": 640000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12 %)",
+       "rate": 0.12,
+       "duties": 76800,
+       "notary": {
+        "scale": "J",
+        "fee": 2528,
+        "admin": 855,
+        "vat": 710,
+        "disbursements": 350,
+        "total": 4443
+       },
+       "total": 721243,
+       "extra_pct": 0.1269
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Only own home (2 %)",
+       "rate": 0.02,
+       "duties": 12800,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 2401,
+        "admin": 855,
+        "vat": 684,
+        "disbursements": 350,
+        "total": 4290
+       },
+       "total": 657090,
+       "extra_pct": 0.0267
+      }
+     ],
+     "note": "Estimate. The 2 % rate needs conditions (only home, full ownership, live there) and is announced to become 3 % for agreements from 1 Jan 2027. New builds pay VAT instead.",
+     "verified": "2026-11-25",
+     "basis": "asking"
+    },
+    "explanation": {
+     "key": "house_4",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 479600.0,
+     "ref_area": 195.0,
+     "baseline_m2": 2459.59,
+     "window_end": "2026Q2",
+     "periods": [
+      "2025Y",
+      "2026S1"
+     ],
+     "quarterly_trend": 0.01632,
+     "n_local": 96,
+     "prior_weight": 0.172,
+     "fallback": "none",
+     "area": 190,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 1.0052,
+      "epc": 1.0833,
+      "age": 1.0833,
+      "plot": 1.0
+     },
+     "adjustment_factor": 1.1796,
+     "ask_margin": 0.06,
+     "expected_sold": 551264,
+     "asking_m2": 3368,
+     "expected_m2": 3075
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P9",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "apartment",
+    "asking_price": 150000,
+    "nis": "24062",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 95,
+    "plot_area": null,
+    "facades": null,
+    "build_year": null,
+    "epc": "B",
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "bare",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null
+   },
+   "result": {
+    "listing_id": "P9",
+    "expected_sold": 361941,
+    "expected_price": 376419,
+    "score": 0.6015,
+    "band": "not_comparable",
+    "strong": false,
+    "comparable_reason": "Bare ownership only (naakte eigendom): someone else keeps the use, so the price is not a full-ownership price.",
+    "confidence": "high",
+    "risk_level": "high",
+    "flags": [
+     {
+      "code": "ownership",
+      "level": "high",
+      "title": "Bare ownership only",
+      "detail": "You buy the property without the right to use it until the usufruct ends."
+     },
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood scores not given",
+      "detail": "Every listing must state the P-score (and G-score); ask for them."
+     }
+    ],
+    "costs": {
+     "price": 150000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12 %)",
+       "rate": 0.12,
+       "duties": 18000,
+       "notary": {
+        "scale": "J",
+        "fee": 1414,
+        "admin": 855,
+        "vat": 477,
+        "disbursements": 350,
+        "total": 3096
+       },
+       "total": 171096,
+       "extra_pct": 0.1406
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Only own home (2 %)",
+       "rate": 0.02,
+       "duties": 3000,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 1255,
+        "admin": 855,
+        "vat": 443,
+        "disbursements": 350,
+        "total": 2903
+       },
+       "total": 155903,
+       "extra_pct": 0.0394
+      }
+     ],
+     "note": "Estimate. The 2 % rate needs conditions (only home, full ownership, live there) and is announced to become 3 % for agreements from 1 Jan 2027. New builds pay VAT instead.",
+     "verified": "2026-11-25",
+     "basis": "asking"
+    },
+    "explanation": {
+     "key": "apartment",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 311500.0,
+     "ref_area": 85.0,
+     "baseline_m2": 3664.63,
+     "window_end": "2026Q2",
+     "periods": [
+      "2025Y",
+      "2026S1"
+     ],
+     "quarterly_trend": 0.0128,
+     "n_local": 1709,
+     "prior_weight": 0.012,
+     "fallback": "none",
+     "area": 95,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 0.9889,
+      "epc": 1.0513
+     },
+     "adjustment_factor": 1.0396,
+     "ask_margin": 0.04,
+     "expected_sold": 361941,
+     "asking_m2": 1579,
+     "expected_m2": 3962
+    }
+   }
+  }
+ ]
+}

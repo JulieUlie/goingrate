@@ -18,7 +18,8 @@ export default defineConfig({
     { name: 'phone', testMatch: /responsive\.spec\.ts/, use: { ...devices['Pixel 7'] } },
   ],
   webServer: local ? {
-    command: 'npx wrangler dev --port 8134 --ip 127.0.0.1',
+    // Seed the local KV with the test fixture (two real-shaped listings), then start the Worker.
+    command: 'npx wrangler kv key put live --binding LIVE --path tests/fixtures/live.json --local && npx wrangler dev --port 8134 --ip 127.0.0.1',
     url: 'http://127.0.0.1:8134/api/meta',
     reuseExistingServer: true,
     timeout: 120_000,

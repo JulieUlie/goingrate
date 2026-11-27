@@ -1,3 +1,7 @@
+import os
+
+os.environ["GR_LIVE"] = "0"          # unit tests never hit the government sites
+
 from fastapi.testclient import TestClient
 
 from goingrate.api import app

@@ -5,6 +5,8 @@
   "name": "goingrate",
   "main": "worker/index.js",
   "compatibility_date": "2026-10-01",
+  // Real listings live here for at most 36 hours (written by the daily collector).
+  "kv_namespaces": [{ "binding": "LIVE", "id": "06127cec40ed468eb65a3e840ae6e681" }],
   "assets": {
     "directory": "./site",
     "binding": "ASSETS",

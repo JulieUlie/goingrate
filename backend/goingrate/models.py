@@ -5,7 +5,7 @@ from dataclasses import dataclass, field, asdict
 from datetime import date, datetime
 from typing import Literal, Optional
 
-PropertyType = Literal["house", "apartment", "land"]
+PropertyType = Literal["house", "apartment", "land", "other"]   # other = offices, shops, special property
 # Baseline keys follow Statbel's types; houses split by number of facades when known.
 BaselineKey = Literal["house_23", "house_4", "house", "apartment", "land"]
 SaleType = Literal["private", "auction", "public_sale", "forced_sale"]
@@ -70,6 +70,15 @@ class Listing:
     on_vacancy_register: bool = False
     location_precision: str = "address"      # address | street | municipality
     description: str = ""
+    is_sample: bool = False                  # True for invented demo listings
+    source_name: str = ""                    # e.g. "Finimmoweb (FOD Financiën)"
+    status: str = "for_sale"                 # for_sale | option | sold
+    price_kind: str = "asking"               # asking | minimum_bid | starting_bid
+    address: str = ""
+    kind_label: str = ""                     # property type as published, e.g. "Te renoveren woning"
+    cost_pct: Optional[float] = None         # buyer costs stated by the seller (e.g. 0.14)
+    living_area_known: bool = True           # False when only the plot is published
+    fetched_at: Optional[str] = None
 
     @property
     def area(self) -> Optional[float]:
@@ -80,7 +89,7 @@ class Listing:
     def baseline_key(self) -> BaselineKey:
         if self.property_type == "house" and self.facades:
             return "house_4" if self.facades >= 4 else "house_23"
-        return self.property_type
+        return self.property_type                       # "other" has no baseline
 
     def to_dict(self) -> dict:
         d = asdict(self)

@@ -14,7 +14,7 @@
   const narrow = () => matchMedia('(max-width: 900px)').matches;
   const phone = () => matchMedia('(max-width: 600px)').matches;
 
-  const TYPE = { house: 'House', apartment: 'Apartment', land: 'Building land' };
+  const TYPE = { house: 'House', apartment: 'Apartment', land: 'Building land', other: 'Other property' };
   const KEY = { house_23: 'houses with 2–3 facades', house_4: 'detached houses (4 facades)', house: 'houses',
                 apartment: 'apartments', land: 'building land' };
   const SALE = { private: 'Private sale', auction: 'Online auction', public_sale: 'Government sale', forced_sale: 'Forced sale' };
@@ -55,7 +55,7 @@
   };
 
   function pinIcon(it) {
-    const cls = ['pin', it.band, it.strong ? 'strong' : '', it.risk_level === 'high' ? 'risk' : '',
+    const cls = ['pin', it.band, it.strong ? 'strong' : '', it.risk_level === 'high' ? 'risk' : '', it.is_sample ? 'sample' : '',
                  state.selected === it.id ? 'sel' : ''].join(' ');
     const label = map.getZoom() >= 13 ? `<b>${esc(shortScore(it))}</b>` : '';
     return L.divIcon({ className: cls, html: `<i></i>${label}`, iconSize: [26, 26], iconAnchor: [13, 13] });
@@ -112,7 +112,7 @@
       const high = it.risk_level === 'high';
       return `<li><button type="button" class="item" data-id="${esc(it.id)}" aria-current="${state.selected === it.id}">
         <span class="pill ${it.band} ${it.strong ? 'strong' : ''}"><span class="sr">${esc(scoreSentence(it))}</span><span aria-hidden="true">${it.band === 'not_comparable' ? 'n/a' : esc(shortScore(it))}</span></span>
-        <span class="item-text"><span class="item-title">${esc(it.title)}</span>
+        <span class="item-text"><span class="item-title">${it.is_sample ? '<span class="tag sample">sample</span> ' : ''}${esc(it.title)}</span>
           <span class="item-line"><span class="price">${eur.format(it.asking_price)}</span> · ${esc(areaText(it))} · ${esc(it.municipality)}</span>
           ${flag ? `<span class="item-line flagline ${high ? 'high' : ''}">${high ? '▲' : '●'} ${esc(flag)}${it.flags.length > 1 ? ` +${it.flags.length - 1}` : ''}</span>` : ''}
         </span></button></li>`;
@@ -130,8 +130,9 @@
 
   function query() {
     const f = new FormData(form), q = new URLSearchParams();
-    const types = f.getAll('type'), bands = f.getAll('band'), epc = f.getAll('epc');
-    if (types.length < 3) q.set('type', types.join(',') || 'none');
+    const types = f.getAll('type'), bands = f.getAll('band'), epc = f.getAll('epc'), src = f.getAll('source');
+    if (types.length < 4) q.set('type', types.join(',') || 'none');
+    if (src.length === 1) q.set('source', src[0]);
     if (bands.length < 4) q.set('band', bands.join(',') || 'none');
     if (epc.length < EPC_ALL.length) q.set('epc', epc.join(','));
     for (const k of ['min_price', 'max_price', 'min_area', 'max_area', 'max_risk']) if (f.get(k)) q.set(k, f.get(k));
@@ -147,9 +148,10 @@
   // One chip per active filter; the x removes that filter (sets it to "everything").
   function describe() {
     const f = new FormData(form), out = [];
-    const types = f.getAll('type'), bands = f.getAll('band'), epc = f.getAll('epc');
-    const names = { house: 'Houses', apartment: 'Apartments', land: 'Building land' };
-    if (types.length < 3) out.push({ key: 'type', text: types.length ? types.map(t => names[t]).join(', ') : 'No property type' });
+    const types = f.getAll('type'), bands = f.getAll('band'), epc = f.getAll('epc'), src = f.getAll('source');
+    const names = { house: 'Houses', apartment: 'Apartments', land: 'Building land', other: 'Other property' };
+    if (src.length === 1) out.push({ key: 'source', text: src[0] === 'real' ? 'Real listings only' : 'Sample listings only' });
+    if (types.length < 4) out.push({ key: 'type', text: types.length ? types.map(t => names[t]).join(', ') : 'No property type' });
     if (epc.length < EPC_ALL.length) {
       const labels = epc.filter(e => e.length === 1);
       const parts = [labels.length ? `EPC ${labels.join(', ')}` : ''];
@@ -171,14 +173,14 @@
     const set = (sel, fn) => form.querySelectorAll(sel).forEach(fn);
     const all = name => set(`input[name=${name}]`, i => { i.checked = true; });
     ({
-      type: () => all('type'), epc: () => all('epc'), band: () => all('band'),
+      type: () => all('type'), epc: () => all('epc'), band: () => all('band'), source: () => all('source'),
       area: () => { form.elements.min_area.value = ''; form.elements.max_area.value = ''; },
       price: () => { form.elements.min_price.value = ''; form.elements.max_price.value = ''; },
       discount: () => { form.elements.min_discount.value = 0; },
       risk: () => { form.elements.max_risk.value = ''; },
     })[key]();
   }
-  function clearAll() { for (const k of ['type', 'epc', 'band', 'area', 'price', 'discount', 'risk']) clearFilter(k); load(); }
+  function clearAll() { for (const k of ['source', 'type', 'epc', 'band', 'area', 'price', 'discount', 'risk']) clearFilter(k); load(); }
 
   function renderFilterBar(count) {
     const chips = describe(), def = isDefault(), total = state.meta?.counts?.listings;
@@ -192,6 +194,13 @@
     $('#fb-all').textContent = total ? `Show all ${total}` : 'Show all';
     const badge = $('#filter-count');
     badge.hidden = !chips.length; badge.textContent = chips.length;
+    const live = $('#fb-live'), m = state.meta;
+    if (m) {
+      live.hidden = false;
+      live.innerHTML = m.live_status === 'ok'
+        ? `<b>${m.counts.real} live government sales</b>, collected ${new Date(m.real_refreshed).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}, refreshed daily.`
+        : '<b>Live government sales are being refreshed.</b> They return after the next daily collection; switch on sample listings to explore meanwhile.';
+    }
   }
   $('#fb-chips').addEventListener('click', e => {
     const b = e.target.closest('button[data-key]');
@@ -209,7 +218,7 @@
     const q = query(), seq = ++loadSeq;
     $('#disc-out').textContent = form.elements.min_discount.value;
     try {
-      const data = checked('epc').length ? await api(`/api/listings?${q}`) : { count: 0, items: [] };
+      const data = checked('epc').length && checked('source').length ? await api(`/api/listings?${q}`) : { count: 0, items: [] };
       if (seq !== loadSeq) return;                     // a newer request won
       state.items = data.items;
       $('#apply-count').textContent = `${data.count} ${data.count === 1 ? 'listing' : 'listings'}`;
@@ -267,7 +276,7 @@
     if (!c?.scenarios?.length) return '';
     const rows = c.scenarios.map(s => {
       if (!s.notary) return `<div><h4>${esc(s.label)}</h4><table class="kv">
-        <tr><th>Price${c.basis === 'expected' ? ' (going rate, not the starting bid)' : ''}</th><td>${eur.format(c.price)}</td></tr>
+        <tr><th>Price${c.basis === 'expected' ? ' (going rate, not the minimum or starting bid)' : ''}</th><td>${eur.format(c.price)}</td></tr>
         <tr><th>Duties, notary and sale costs (≈ ${Math.round(s.extra_pct * 100)}%)</th><td>${eur.format(s.total - c.price)}</td></tr>
         <tr class="total"><th>Total</th><td>${eur.format(s.total)}</td></tr></table></div>`;
       return `<div><h4>${esc(s.label)}</h4><table class="kv">
@@ -299,17 +308,22 @@
     const conf = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' }[d.confidence];
     const n = d.explanation?.n_local;
     body.innerHTML = `
-      <p class="d-kicker">${esc(TYPE[d.property_type])} · ${esc(d.municipality)}, ${esc(d.province)}</p>
+      <p class="d-kicker"><span class="tag ${d.is_sample ? 'sample' : 'open'}">${d.is_sample ? 'Sample' : 'Real listing'}</span> ${esc(d.kind_label || TYPE[d.property_type])} · ${esc(d.municipality)}, ${esc(d.province)}</p>
       <h2 class="d-title" id="detail-title">${esc(d.title)}</h2>
-      <p class="d-sub">${area ? `${int.format(area)} m²${d.property_type === 'land' ? ' plot' : ' living area'}` : 'Area unknown'} · ${esc(SALE[d.sale_type])}</p>
+      ${d.is_sample
+        ? '<p class="goto disabled" aria-disabled="true">Sample listing: there is no real advert to open</p>'
+        : `<a class="goto" id="goto-listing" href="${esc(d.source_url)}" target="_blank" rel="noopener">View this listing on ${esc((d.source_name || 'the source').split(' (')[0])}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>`}
+      <p class="d-sub">${d.address ? `${esc(d.address)} · ` : ''}${area ? `${int.format(area)} m²${d.property_type === 'land' ? ' plot' : d.property_type === 'other' ? '' : ' living area'}` : d.plot_area ? `${int.format(d.plot_area)} m² plot` : 'Area unknown'} · ${esc(SALE[d.sale_type])}</p>
       <div class="scorecard ${d.band}">
         <div class="big">${esc(scoreSentence(d))}</div>
         ${d.comparable_reason ? `<p class="why">${esc(d.comparable_reason)}</p>` : ''}
+        ${d.band === 'not_comparable' && d.price_kind === 'minimum_bid' && d.score != null
+          ? `<p class="why">The minimum bid is ${Math.round(Math.abs(d.score) * 100)}% ${d.score >= 0 ? 'below' : 'above'} the going rate.</p>` : ''}
         ${d.band === 'under' && highCount(d) ? `<p class="why warn-line">▲ ${highCount(d)} high-risk ${highCount(d) === 1 ? 'flag' : 'flags'} below. Read ${highCount(d) === 1 ? 'it' : 'them'} before you treat this price as a deal.</p>` : ''}
         <dl class="figs">
-          <div><dt>${d.sale_type === 'auction' && d.band === 'not_comparable' ? 'Starting bid' : 'Asking price'}</dt><dd>${eur.format(d.asking_price)}</dd></div>
+          <div><dt>${d.price_kind === 'minimum_bid' ? 'Minimum bid' : d.sale_type === 'auction' && d.band === 'not_comparable' ? 'Starting bid' : 'Asking price'}</dt><dd>${eur.format(d.asking_price)}</dd></div>
           <div><dt>Going rate</dt><dd>${d.expected_price ? eur.format(d.expected_price) : '—'}</dd></div>
-          <div><dt>Asking per m²</dt><dd>${area ? eur.format(d.asking_price / area) : '—'}</dd></div>
+          <div><dt>Price per m²</dt><dd>${area && d.property_type !== 'other' ? eur.format(d.asking_price / area) : '—'}</dd></div>
           <div><dt>Going rate per m²</dt><dd>${d.expected_price && area ? eur.format(d.expected_price / area) : '—'}</dd></div>
         </dl>
         <div class="conf">${confBars(d.confidence)} ${conf}${n != null ? ` · ${int.format(n)} local sales` : ''}</div>
@@ -321,7 +335,9 @@
       ${costsHtml(d)}
       ${contextHtml(d)}
       ${explainHtml(d)}
-      <p class="src"><b>Source:</b> sample listing, invented for this demo (no link). Going rate from Statbel; zoning and flood status looked up on the real Flemish maps at this spot.</p>`;
+      ${d.is_sample
+        ? '<p class="src"><b>Source:</b> sample listing, invented for this demo (no link). Going rate from Statbel; zoning and flood status looked up on the real Flemish maps at this spot.</p>'
+        : `<p class="src"><b>Source:</b> ${esc(d.source_name)}. <a href="${esc(d.source_url)}" target="_blank" rel="noopener">Open the listing there ↗</a><br>Collected ${d.fetched_at ? fmtDate(d.fetched_at) : ''}. Facts only; check every detail on the source page. Going rate from Statbel; zoning and flood from the Flemish maps where the seller did not state them.</p>`}`;
   }
 
   async function select(id, fromList = false) {
@@ -472,8 +488,13 @@
 
   function renderAbout(meta) {
     $('#about-sources').innerHTML = meta.sources.map(s =>
-      `<li><b>${esc(s.name)}</b><span class="tag ${s.access}">${s.access === 'open' ? 'used' : s.access === 'sample' ? 'sample' : 'not used'}</span><small>${esc(s.terms)}</small></li>`).join('');
+      `<li><b>${esc(s.name)}</b><span class="tag ${s.access}">${s.access === 'open' ? 'used' : s.access === 'sample' ? 'optional demo' : 'not used'}</span><small>${esc(s.terms)}</small></li>`).join('');
     $('#about-coverage').textContent = `${meta.provinces.join(', ')}. West-Vlaanderen is not included yet.`;
+    const real = meta.counts?.real ?? 0, sample = meta.counts?.sample ?? 0;
+    $('#about-etl').textContent = meta.real_refreshed
+      ? `Last collected ${new Date(meta.real_refreshed).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}: ${real} real listings in the covered provinces (plus ${sample} optional sample listings).`
+      : '';
+    if (meta.real_refreshed) $('#foot-refreshed').textContent = `${real} real government sales · updated ${new Date(meta.real_refreshed).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`;
     $('#about-asof').textContent = `Going rates as of ${fmtDate(meta.as_of)}, from Statbel data up to ${meta.statbel_window_end}. Cost rules checked ${fmtDate(meta.method.costs.verified)}. Version ${meta.version}.`;
   }
 
@@ -487,10 +508,10 @@
     map.invalidateSize();
     if (state.items.length && map.getSize().x > 50) map.fitBounds(L.latLngBounds(state.items.map(it => [it.lat, it.lon])), { padding: [24, 24], maxZoom: 11 });
     const id = decodeURIComponent(location.hash.slice(1));
-    if (/^S\d{4}$/.test(id)) select(id, true);            // works even when filters hide the pin
+    if (/^(S\d{4}|FI-[\w-]+|VT-[\w-]+)$/.test(id)) select(id, true);            // works even when filters hide the pin
   })();
   addEventListener('hashchange', () => {
     const id = decodeURIComponent(location.hash.slice(1));
-    if (/^S\d{4}$/.test(id) && id !== state.selected) select(id, true);
+    if (/^(S\d{4}|FI-[\w-]+|VT-[\w-]+)$/.test(id) && id !== state.selected) select(id, true);
   });
 })();

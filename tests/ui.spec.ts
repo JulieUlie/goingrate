@@ -3,18 +3,26 @@ import AxeBuilder from '@axe-core/playwright';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.pin').first()).toBeVisible();
+  await expect(page.locator('#fb-count')).toContainText('showing');
 });
+
+// Most UI tests need plenty of pins: lift the default filters (real only, EPC A/B, 55 m²).
+async function showAll(page) {
+  await page.locator('#fb-all').click();
+  await expect(page.locator('#fb-title')).toHaveText('No filters');
+  await expect(page.locator('.pin').first()).toBeVisible();
+}
 
 test('entry applies the default filters and says so', async ({ page, request }) => {
   const all = (await (await request.get('/api/listings')).json()).count;
-  const { count } = await (await request.get('/api/listings', { params: { epc: 'A,B,land', min_area: 55 } })).json();
+  const { count } = await (await request.get('/api/listings', { params: { source: 'real', epc: 'A,B,land', min_area: 55 } })).json();
   expect(count).toBeLessThan(all);
   await expect(page.locator('.pin')).toHaveCount(count);
   const bar = page.locator('#filterbar');
   await expect(bar).toBeVisible();
   await expect(bar).toContainText('Default filters on');
   await expect(bar).toContainText(`showing ${count} of ${all} listings`);
+  await expect(bar.getByRole('button', { name: /Real listings only/ })).toBeVisible();
   await expect(bar.getByRole('button', { name: /EPC A, B or land/ })).toBeVisible();
   await expect(bar.getByRole('button', { name: /At least 55 m²/ })).toBeVisible();
   await bar.getByRole('button', { name: `Show all ${all}` }).click();
@@ -26,10 +34,20 @@ test('entry applies the default filters and says so', async ({ page, request }) 
 
 test('removing one filter chip widens the results', async ({ page }) => {
   const before = await page.locator('.pin').count();
-  await page.getByRole('button', { name: /Remove filter: EPC/ }).click();
+  await page.getByRole('button', { name: /Remove filter: Real listings only/ }).click();
   await expect.poll(() => page.locator('.pin').count()).toBeGreaterThan(before);
   await expect(page.locator('#fb-title')).toHaveText('Filters on');
-  await expect(page.locator('input[name=epc][value=E]')).toBeChecked();
+  await expect(page.locator('input[name=source][value=sample]')).toBeChecked();
+});
+
+test('real listings link to their government source', async ({ page, request }) => {
+  const { items } = await (await request.get('/api/listings', { params: { source: 'real' } })).json();
+  expect(items.length).toBeGreaterThan(0);
+  await page.goto(`/#${items[0].id}`);
+  const detail = page.locator('#detail');
+  await expect(detail.locator('.d-kicker')).toContainText('Real listing');
+  const link = detail.getByRole('link', { name: /Open the listing there/ });
+  await expect(link).toHaveAttribute('href', /^https:\/\/(www\.finimmoweb\.be|vastgoedtransacties\.be)\//);
 });
 
 test('map shows the disclaimer and sources', async ({ page }) => {
@@ -38,6 +56,7 @@ test('map shows the disclaimer and sources', async ({ page }) => {
 });
 
 test('opening a listing shows score, flags, costs and the going-rate breakdown', async ({ page }) => {
+  await showAll(page);
   await page.locator('.item').first().click();
   const detail = page.locator('#detail');
   await expect(detail).toBeVisible();
@@ -50,7 +69,7 @@ test('opening a listing shows score, flags, costs and the going-rate breakdown',
 });
 
 test('a low price is never shown without its flags', async ({ page }) => {
-  await page.locator('#fb-all').click();
+  await showAll(page);
   await page.locator('#sort').selectOption('score');
   await page.locator('.item').first().click();
   const card = page.locator('.scorecard');
@@ -60,6 +79,7 @@ test('a low price is never shown without its flags', async ({ page }) => {
 });
 
 test('filters update the map and the list', async ({ page }) => {
+  await showAll(page);
   const before = await page.locator('.pin').count();
   await page.locator('label:has(input[name=type][value=apartment])').click();
   await page.locator('label:has(input[name=type][value=land])').click();
@@ -69,11 +89,12 @@ test('filters update the map and the list', async ({ page }) => {
     const texts = await page.locator('.item .pill [aria-hidden]').allInnerTexts();
     return texts.every(t => /^−\d+%$/.test(t) && parseInt(t.slice(1)) >= 20);
   }).toBe(true);
-  await page.getByRole('button', { name: 'Default filters' }).click();
+  await page.locator('#filters-clear').click();
   await expect.poll(() => page.locator('.pin').count()).toBe(before);
 });
 
 test('deep link opens the listing', async ({ page }) => {
+  await showAll(page);
   const id = await page.locator('.item').first().getAttribute('data-id');
   await page.goto(`/#${id}`);
   await expect(page.locator('#detail')).toBeVisible();
@@ -84,7 +105,7 @@ test('about explains the method and lists sources with their status', async ({ p
   await page.getByRole('button', { name: /About/ }).click();
   const dlg = page.getByRole('dialog');
   await expect(dlg).toContainText('Not investment, legal or tax advice');
-  await expect(dlg.locator('.sources li')).toHaveCount(13);
+  await expect(dlg.locator('.sources li')).toHaveCount(15);
   await expect(dlg).toContainText('West-Vlaanderen is not included yet');
 });
 

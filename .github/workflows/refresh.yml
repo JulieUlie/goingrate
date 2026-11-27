@@ -1,0 +1,46 @@
+# Collects the live government-sale listings once a day, scores them and puts the result in
+# Workers KV with a 36-hour expiry. Nothing is committed or kept on the runner: the runner is
+# discarded after the job and the KV value deletes itself if a day is ever missed.
+# Runs every day at about 06:17 Brussels time and on demand (Actions > Refresh listings > Run workflow).
+# Needs two repository secrets: CLOUDFLARE_API_TOKEN (Workers KV edit) and CLOUDFLARE_ACCOUNT_ID.
+name: Refresh listings
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Wrangler
+        run: npm ci --no-audit --no-fund
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Collect, score and push to Workers KV (expires after 36 h)
+        working-directory: backend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::Add the CLOUDFLARE_API_TOKEN secret"; exit 1; fi
+          pip install numpy==2.3.5
+          python -m goingrate.cli live-push

@@ -46,14 +46,14 @@ def province_of(nis: str) -> tuple[str, str]:
     return PROVINCES.get(nis[:2]) or PROVINCES[nis[0]]
 
 
-def _get(url: str, timeout: int = 40) -> bytes:
+def _get(url: str, timeout: int = 40, attempts: int = 3) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    for attempt in range(3):
+    for attempt in range(attempts):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read()
         except Exception:
-            if attempt == 2:
+            if attempt == attempts - 1:
                 raise
             time.sleep(2 * (attempt + 1))
     raise RuntimeError("unreachable")
@@ -134,7 +134,7 @@ def _gfi(base: str, layer: str, lat: float, lon: float, fmt: str) -> bytes:
         "bbox": f"{lat - d},{lon - d},{lat + d},{lon + d}", "width": 101, "height": 101,
         "i": 50, "j": 50, "info_format": fmt, "feature_count": 5,
     })
-    return _get(f"{base}?{q}")
+    return _get(f"{base}?{q}", timeout=15, attempts=2)
 
 
 def zoning_at(lat: float, lon: float) -> Optional[dict]:

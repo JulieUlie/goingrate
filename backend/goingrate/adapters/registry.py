@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .base import BlockedSource, SourceInfo
-from . import sample
+from . import government, sample
 
 SOURCES: list[SourceInfo] = [
     SourceInfo("statbel", "Statbel – sales of real estate (notarial deeds)", "statistics", "open",
@@ -17,11 +17,13 @@ SOURCES: list[SourceInfo] = [
                "Modellicentie gratis hergebruik v1.0. Bron: GRB, Digitaal Vlaanderen."),
     sample.INFO,
     SourceInfo("biddit", "Biddit – notarial online auctions", "auction", "blocked",
-               "No public API; terms of use not verified. Needs an agreement with Fednot."),
-    SourceInfo("finimmoweb", "Finimmoweb – federal property sales", "government", "blocked",
-               "No feed or API; terms not checked."),
-    SourceInfo("vastgoedtransacties", "Flemish government property sales", "government", "blocked",
-               "Published on several sites, no feed; terms not checked."),
+               "Terms (7 May 2024) forbid reproducing or exploiting the listings (art. I.3, I.9)."),
+    SourceInfo("notaris", "immo.notaris.be – notaries' listings", "portal", "blocked",
+               "Terms allow personal use only; reuse of the database is forbidden."),
+    government.FINIMMOWEB,
+    government.VASTGOED,
+    SourceInfo("geolocation", "Digitaal Vlaanderen – geolocation service", "map", "open",
+               "Geocodes the addresses of government sales. Modellicentie gratis hergebruik."),
     SourceInfo("immoweb", "Immoweb", "portal", "blocked",
                "robots.txt disallows search and map pages; no API or data licence. Do not scrape."),
     SourceInfo("zimmo", "Zimmo", "portal", "blocked", "robots.txt disallows search pages; terms unreachable. Do not scrape."),

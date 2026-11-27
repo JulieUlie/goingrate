@@ -42,6 +42,21 @@ test('EPC filter keeps the chosen labels, land and the minimum area', async ({ r
   expect((await request.get('/api/listings?epc=G')).status()).toBe(400);
 });
 
+test('real listings are government sales with a source link', async ({ request }) => {
+  const { items } = await (await request.get('/api/listings', { params: { source: 'real' } })).json();
+  expect(items.length).toBeGreaterThan(0);
+  for (const it of items) {
+    expect(it.is_sample).toBe(false);
+    expect(it.price_kind).toBe('minimum_bid');
+    const d = await (await request.get(`/api/listings/${it.id}`)).json();
+    expect(d.source_url).toMatch(/^https:\/\/(www\.finimmoweb\.be|vastgoedtransacties\.be)\//);
+    expect(d.flags.some((f: any) => f.code === 'public_sale')).toBe(true);
+  }
+  const samples = (await (await request.get('/api/listings', { params: { source: 'sample' } })).json()).items;
+  for (const it of samples) expect(it.is_sample).toBe(true);
+  expect((await request.get('/api/listings?source=fake')).status()).toBe(400);
+});
+
 test('bbox limits results to the box', async ({ request }) => {
   const box = [4.3, 51.15, 4.5, 51.3];                    // around Antwerp
   const { items } = await (await request.get('/api/listings', { params: { bbox: box.join(',') } })).json();

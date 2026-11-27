@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=20261127-6">
+<link rel="stylesheet" href="style.css?v=20261127-10">
 </head>
 <body>
 <header class="top">
@@ -44,7 +44,7 @@
 </header>
 
 <div class="notice" id="notice" role="note">
-  <p><b>Not investment advice.</b> Scores compare an asking price with a statistical estimate and can be wrong. The listings are invented sample data; the going rates, zoning and flood maps are real.</p>
+  <p><b>Not investment advice.</b> Scores compare a price with a statistical estimate and can be wrong. Listings are real government property sales (Finimmoweb, Vastgoedtransacties), refreshed daily; invented demo listings are off unless you switch them on.</p>
   <button class="icon-btn" id="notice-close" aria-label="Hide this notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 
@@ -55,11 +55,17 @@
         <h2>Filters</h2>
         <button type="button" class="icon-btn" id="filters-close" aria-label="Close filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
+      <fieldset class="chips source">
+        <legend>Listings</legend>
+        <label><input type="checkbox" name="source" value="real" checked><span>Real (government sales)</span></label>
+        <label><input type="checkbox" name="source" value="sample"><span>Sample (demo)</span></label>
+      </fieldset>
       <fieldset class="chips">
         <legend>Property type</legend>
         <label><input type="checkbox" name="type" value="house" checked><span>Houses</span></label>
         <label><input type="checkbox" name="type" value="apartment" checked><span>Apartments</span></label>
         <label><input type="checkbox" name="type" value="land" checked><span>Building land</span></label>
+        <label><input type="checkbox" name="type" value="other" checked><span>Other</span></label>
       </fieldset>
       <div class="pair">
         <label>Min price (€)<input type="number" name="min_price" inputmode="numeric" min="0" step="10000" placeholder="0"></label>
@@ -124,6 +130,7 @@
     <div id="map" role="application" aria-label="Map of listings"></div>
     <div class="filterbar" id="filterbar" role="status" aria-live="polite">
       <p class="fb-head"><b id="fb-title">Default filters on</b> <span id="fb-count"></span></p>
+      <p class="fb-live" id="fb-live" hidden></p>
       <ul class="fb-chips" id="fb-chips" aria-label="Active filters"></ul>
       <div class="fb-actions">
         <button type="button" class="btn small ghost" id="fb-edit">Edit filters</button>
@@ -160,7 +167,7 @@
 </main>
 
 <footer class="foot hide-xs">
-  <span>Not investment advice · Sample listings</span>
+  <span>Not investment advice · <span id="foot-refreshed">Real government sales</span></span>
   <span id="foot-sources">Prices: Statbel (CC BY 4.0) · Maps: Digitaal Vlaanderen, Departement Omgeving, VMM · © OpenStreetMap</span>
 </footer>
 
@@ -168,8 +175,8 @@
   <div class="about-inner">
     <button class="icon-btn about-close" id="about-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2 id="about-title">About Going Rate</h2>
-    <p class="lead">A map of property listings in Flanders where every listing shows how its asking price compares with the going rate: what similar homes recently sold for nearby. It is a listings-and-data tool. It does not tell you what to buy.</p>
-    <div class="warn"><b>Not investment, legal or tax advice.</b> A score is a statistical estimate and can be wrong. The listings in this version are invented; the going rates, zoning and flood maps are real public data. Always visit, read the sale conditions and ask a notary.</div>
+    <p class="lead">A map of property listings in Flanders where every listing shows how its price compares with the going rate: what similar homes recently sold for nearby. It is a listings-and-data tool. It does not tell you what to buy.</p>
+    <div class="warn"><b>Not investment, legal or tax advice.</b> A score is a statistical estimate and can be wrong. Listings are real property sales by the federal and Flemish government, collected automatically from their public websites; their prices are minimum bids. Invented demo listings can be switched on and are always marked. Always visit, read the sale conditions and ask a notary.</div>
     <h3>How the score works</h3>
     <ol class="steps">
       <li><b>Baseline.</b> Statbel's median sale price from notarial deeds, per municipality and type (houses with 2–3 facades, detached houses, apartments). We pool the most recent quarters, half years or year with a published median.</li>
@@ -180,6 +187,9 @@
       <li><b>Thin data.</b> Few local sales? The estimate leans on nearby municipalities or the province, and the confidence label says so.</li>
     </ol>
     <p>A low price is never shown without its risk flags: zoning, flood maps, EPC and the renovation obligation, auctions and deadlines, ownership limits and scam patterns. Some prices are not comparable at all, such as an auction's starting bid, bare ownership or farmland.</p>
+    <h3>Where the listings come from</h3>
+    <p>Real estate portals (Immoweb, Zimmo, Immovlan) and the notaries' platforms (Biddit, immo.notaris.be) do not allow their listings to be reused, so Going Rate does not collect them. The real listings come from the two public sites where the government sells property: <b>Finimmoweb</b> (federal) and <b>Vastgoedtransacties</b> (Flemish). Only facts are kept (price, type, area, EPC, flood scores, zoning, deadline), and every listing links back to its page there.</p>
+    <p id="about-etl" class="fine"></p>
     <h3>Coverage</h3>
     <p id="about-coverage">Antwerpen, Limburg, Oost-Vlaanderen and Vlaams-Brabant. West-Vlaanderen is not included yet.</p>
     <h3>Sources and licences</h3>
@@ -189,6 +199,6 @@
 </dialog>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="app.js?v=20261127-6"></script>
+<script src="app.js?v=20261127-10"></script>
 </body>
 </html>
