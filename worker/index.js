@@ -1,0 +1,91 @@
+// Going Rate API on Cloudflare Workers. Same endpoints as backend/goingrate/api.py (FastAPI),
+// served from data.json, which the Python pipeline exports (python -m goingrate.cli export).
+// Everything else is a static file from ../site.
+import data from './data.json';
+
+const RISK = { low: 0, medium: 1, high: 2 };
+const SUMMARY = ['id', 'lat', 'lon', 'title', 'property_type', 'facades', 'asking_price', 'expected_price',
+  'score', 'band', 'strong', 'risk_level', 'confidence', 'municipality', 'sale_type', 'living_area', 'plot_area', 'epc'];
+const byId = new Map(data.listings.map(l => [l.id, l]));
+const munis = new Map(data.municipalities.map(m => [m.nis, m]));
+
+const areaOf = l => (l.property_type === 'land' ? l.plot_area : l.living_area);
+
+function summary(l) {
+  const s = {};
+  for (const k of SUMMARY) s[k] = l[k] ?? null;
+  s.area = areaOf(l);
+  s.flags = l.flags.filter(f => f.level === 'high' || f.level === 'medium').slice(0, 3).map(f => f.title);
+  s.flag_count = l.flags.length;
+  return s;
+}
+
+function num(q, k) {
+  const v = q.get(k);
+  if (v === null || v === '') return null;
+  const n = Number(v);
+  if (!Number.isFinite(n)) throw new HttpError(400, `${k} must be a number`);
+  return n;
+}
+
+class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+
+function filter(q) {
+  const types = q.get('type') ? new Set(q.get('type').split(',')) : null;
+  const bands = q.get('band') ? new Set(q.get('band').split(',')) : null;
+  const minPrice = num(q, 'min_price'), maxPrice = num(q, 'max_price');
+  const minArea = num(q, 'min_area'), maxArea = num(q, 'max_area');
+  const minDiscount = num(q, 'min_discount');
+  const maxRisk = q.get('max_risk');
+  if (maxRisk && !(maxRisk in RISK)) throw new HttpError(400, 'max_risk must be low, medium or high');
+  let box = null;
+  if (q.get('bbox')) {
+    box = q.get('bbox').split(',').map(Number);
+    if (box.length !== 4 || box.some(n => !Number.isFinite(n))) throw new HttpError(400, 'bbox must be west,south,east,north');
+  }
+  return data.listings.filter(l => {
+    const area = areaOf(l) || 0;
+    if (types && !types.has(l.property_type)) return false;
+    if (minPrice !== null && l.asking_price < minPrice) return false;
+    if (maxPrice !== null && l.asking_price > maxPrice) return false;
+    if (minArea !== null && area < minArea) return false;
+    if (maxArea !== null && area > maxArea) return false;
+    if (minDiscount !== null && (l.score === null || l.band === 'not_comparable' || l.score * 100 < minDiscount)) return false;
+    if (maxRisk && RISK[l.risk_level] > RISK[maxRisk]) return false;
+    if (bands && !bands.has(l.band)) return false;
+    if (box) { const [w, s, e, n] = box; if (l.lon < w || l.lon > e || l.lat < s || l.lat > n) return false; }
+    return true;
+  }).map(summary);
+}
+
+const json = (body, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300',
+             'access-control-allow-origin': '*' },
+});
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const p = url.pathname;
+    if (!p.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (request.method !== 'GET' && request.method !== 'HEAD') return json({ detail: 'method not allowed' }, 405);
+    try {
+      if (p === '/api/meta') return json(data.meta);
+      if (p === '/api/listings') { const items = filter(url.searchParams); return json({ count: items.length, items }); }
+      if (p.startsWith('/api/listings/')) {
+        const l = byId.get(decodeURIComponent(p.slice('/api/listings/'.length)));
+        return l ? json(l) : json({ detail: 'listing not found' }, 404);
+      }
+      if (p === '/api/municipalities') return json(data.municipalities);
+      if (p.startsWith('/api/municipalities/')) {
+        const m = munis.get(p.slice('/api/municipalities/'.length));
+        return m ? json(m) : json({ detail: 'municipality not found' }, 404);
+      }
+      return json({ detail: 'not found' }, 404);
+    } catch (e) {
+      if (e instanceof HttpError) return json({ detail: e.message }, e.status);
+      throw e;
+    }
+  },
+};

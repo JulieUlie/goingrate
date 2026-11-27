@@ -1,0 +1,35 @@
+from fastapi.testclient import TestClient
+
+from goingrate.api import app
+
+client = TestClient(app)
+
+
+def test_meta_has_disclaimer_and_sources():
+    m = client.get("/api/meta").json()
+    assert "not investment" in m["disclaimer"]
+    assert any(s["id"] == "statbel" and s["access"] == "open" for s in m["sources"])
+    assert "West-Vlaanderen" not in m["provinces"]
+
+
+def test_filters_narrow_the_list():
+    everything = client.get("/api/listings").json()["count"]
+    cheap = client.get("/api/listings", params={"max_price": 250000}).json()
+    assert 0 < cheap["count"] < everything
+    assert all(i["asking_price"] <= 250000 for i in cheap["items"])
+    deals = client.get("/api/listings", params={"min_discount": 10, "max_risk": "medium"}).json()["items"]
+    assert all(i["score"] >= 0.10 and i["risk_level"] != "high" for i in deals)
+    land = client.get("/api/listings", params={"type": "land"}).json()["items"]
+    assert land and all(i["property_type"] == "land" for i in land)
+
+
+def test_every_listing_under_the_going_rate_carries_flags():
+    for item in client.get("/api/listings", params={"band": "under"}).json()["items"]:
+        assert item["flag_count"] > 0
+
+
+def test_detail_and_404():
+    first = client.get("/api/listings").json()["items"][0]
+    detail = client.get(f"/api/listings/{first['id']}").json()
+    assert detail["costs"]["scenarios"] and "explanation" in detail
+    assert client.get("/api/listings/NOPE").status_code == 404

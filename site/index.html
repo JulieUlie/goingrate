@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Going Rate · Flemish property deal map</title>
+<meta name="description" content="A map of property listings in Flanders, each compared with the going rate from Statbel sale prices, with the risks a low price can hide. Not investment advice.">
+<meta name="theme-color" content="#f6f5f1">
+<meta property="og:title" content="Going Rate · Flemish property deal map">
+<meta property="og:description" content="Asking price versus the going rate from Statbel sale prices, with every risk flag next to the score.">
+<meta property="og:image" content="https://goingrate.julietous.workers.dev/og-20261127.png">
+<meta property="og:url" content="https://goingrate.julietous.workers.dev/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://goingrate.julietous.workers.dev/og-20261127.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css?v=20261127-4">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M9 19l5-5 4 4 6-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span><b>Going Rate</b><small>Flanders · asking price vs. going rate</small></span>
+  </a>
+  <nav class="top-actions">
+    <button class="btn ghost only-narrow" id="btn-filters" aria-controls="sidebar" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters<span class="count" id="filter-count" hidden></span>
+    </button>
+    <button class="btn ghost" id="btn-layers" aria-controls="layers" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg><span class="hide-xs">Map layers</span>
+    </button>
+    <button class="btn ghost" id="btn-about" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span class="hide-xs">About &amp; method</span>
+    </button>
+  </nav>
+</header>
+
+<div class="notice" id="notice" role="note">
+  <p><b>Not investment advice.</b> Scores compare an asking price with a statistical estimate and can be wrong. The listings are invented sample data; the going rates, zoning and flood maps are real.</p>
+  <button class="icon-btn" id="notice-close" aria-label="Hide this notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+
+<main class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Filters and results">
+    <form class="filters" id="filters" autocomplete="off">
+      <div class="sidebar-head only-narrow">
+        <h2>Filters</h2>
+        <button type="button" class="icon-btn" id="filters-close" aria-label="Close filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <fieldset class="chips">
+        <legend>Property type</legend>
+        <label><input type="checkbox" name="type" value="house" checked><span>Houses</span></label>
+        <label><input type="checkbox" name="type" value="apartment" checked><span>Apartments</span></label>
+        <label><input type="checkbox" name="type" value="land" checked><span>Building land</span></label>
+      </fieldset>
+      <div class="pair">
+        <label>Min price (€)<input type="number" name="min_price" inputmode="numeric" min="0" step="10000" placeholder="0"></label>
+        <label>Max price (€)<input type="number" name="max_price" inputmode="numeric" min="0" step="10000" placeholder="any"></label>
+      </div>
+      <div class="pair">
+        <label>Min area (m²)<input type="number" name="min_area" inputmode="numeric" min="0" step="10" placeholder="0"></label>
+        <label>Max area (m²)<input type="number" name="max_area" inputmode="numeric" min="0" step="10" placeholder="any"></label>
+      </div>
+      <label class="range">
+        <span>At least <output id="disc-out">0</output>% under the going rate</span>
+        <input type="range" name="min_discount" min="0" max="40" step="1" value="0" aria-describedby="disc-hint">
+        <small id="disc-hint">0 shows every listing, including fair and overpriced ones.</small>
+      </label>
+      <label>Risk level
+        <select name="max_risk">
+          <option value="">Any risk</option>
+          <option value="medium">Low and medium only</option>
+          <option value="low">Low only</option>
+        </select>
+      </label>
+      <fieldset class="chips bands">
+        <legend>Score</legend>
+        <label><input type="checkbox" name="band" value="under" checked><span><i class="dot under"></i>Under</span></label>
+        <label><input type="checkbox" name="band" value="fair" checked><span><i class="dot fair"></i>Fair</span></label>
+        <label><input type="checkbox" name="band" value="over" checked><span><i class="dot over"></i>Over</span></label>
+        <label><input type="checkbox" name="band" value="not_comparable" checked><span><i class="dot nc"></i>Not comparable</span></label>
+      </fieldset>
+      <div class="filter-foot">
+        <button type="reset" class="btn ghost small">Reset</button>
+        <button type="button" class="btn solid small only-narrow" id="filters-apply">Show <span id="apply-count">results</span></button>
+      </div>
+    </form>
+    <section class="results" aria-labelledby="results-title">
+      <div class="results-head">
+        <h2 id="results-title"><span id="result-count">…</span> in view</h2>
+        <select id="sort" aria-label="Sort results">
+          <option value="score">Most under the going rate</option>
+          <option value="price">Lowest price</option>
+          <option value="risk">Lowest risk</option>
+        </select>
+        <button type="button" class="btn ghost small only-narrow" id="list-close">Map</button>
+      </div>
+      <ol class="list" id="list" aria-live="polite"></ol>
+    </section>
+  </aside>
+
+  <section class="map-wrap" aria-label="Map">
+    <div id="map" role="application" aria-label="Map of listings"></div>
+    <div class="legend" id="legend" aria-label="Legend">
+      <span><i class="dot under strong"></i>Well under</span>
+      <span><i class="dot under"></i>Under</span>
+      <span><i class="dot fair"></i>Fair</span>
+      <span><i class="dot over"></i>Over</span>
+      <span><i class="dot nc"></i>Not comparable</span>
+      <span><i class="dot risk"></i>High risk</span>
+    </div>
+    <div class="layers" id="layers" hidden>
+      <h2>Map layers</h2>
+      <label><input type="checkbox" data-layer="choropleth"> Going rate per municipality <small>Statbel, houses</small></label>
+      <div class="ramp" id="ramp" hidden></div>
+      <label><input type="checkbox" data-layer="flood"> Flood-prone areas <small>VMM</small></label>
+      <label><input type="checkbox" data-layer="zoning"> Zoning plans <small>Departement Omgeving</small></label>
+      <label><input type="checkbox" data-layer="parcels"> Cadastral parcels <small>zoom in · Digitaal Vlaanderen</small></label>
+      <p class="fine">Zoning and flood maps are informative, not legally binding.</p>
+    </div>
+    <button class="btn solid list-toggle only-xs" id="btn-list" aria-controls="sidebar">List</button>
+  </section>
+
+  <aside class="detail" id="detail" aria-label="Listing details" hidden>
+    <div class="detail-bar">
+      <button class="grip only-xs" id="detail-grip" aria-label="Expand details"></button>
+      <button class="icon-btn" id="detail-close" aria-label="Close details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="detail-body" id="detail-body"></div>
+  </aside>
+</main>
+
+<footer class="foot hide-xs">
+  <span>Not investment advice · Sample listings</span>
+  <span id="foot-sources">Prices: Statbel (CC BY 4.0) · Maps: Digitaal Vlaanderen, Departement Omgeving, VMM · © OpenStreetMap</span>
+</footer>
+
+<dialog id="about" aria-labelledby="about-title">
+  <div class="about-inner">
+    <button class="icon-btn about-close" id="about-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="about-title">About Going Rate</h2>
+    <p class="lead">A map of property listings in Flanders where every listing shows how its asking price compares with the going rate: what similar homes recently sold for nearby. It is a listings-and-data tool. It does not tell you what to buy.</p>
+    <div class="warn"><b>Not investment, legal or tax advice.</b> A score is a statistical estimate and can be wrong. The listings in this version are invented; the going rates, zoning and flood maps are real public data. Always visit, read the sale conditions and ask a notary.</div>
+    <h3>How the score works</h3>
+    <ol class="steps">
+      <li><b>Baseline.</b> Statbel's median sale price from notarial deeds, per municipality and type (houses with 2–3 facades, detached houses, apartments). We pool the most recent quarters, half years or year with a published median.</li>
+      <li><b>Trend.</b> The province's quarterly price trend rolls that median forward to today.</li>
+      <li><b>Expected price.</b> The median is scaled to the listing's living area, then adjusted for size, EPC label, building age and plot size with a simple log-linear model.</li>
+      <li><b>Asking vs. sold.</b> Asking prices sit a few percent above final sale prices, so the going rate is raised by that margin before comparing.</li>
+      <li><b>Score</b> = (going rate − asking price) ÷ going rate. Within ±8 % is fair; that band widens to ±14 % where data is thin.</li>
+      <li><b>Thin data.</b> Few local sales? The estimate leans on nearby municipalities or the province, and the confidence label says so.</li>
+    </ol>
+    <p>A low price is never shown without its risk flags: zoning, flood maps, EPC and the renovation obligation, auctions and deadlines, ownership limits and scam patterns. Some prices are not comparable at all, such as an auction's starting bid, bare ownership or farmland.</p>
+    <h3>Coverage</h3>
+    <p id="about-coverage">Antwerpen, Limburg, Oost-Vlaanderen and Vlaams-Brabant. West-Vlaanderen is not included yet.</p>
+    <h3>Sources and licences</h3>
+    <ul class="sources" id="about-sources"></ul>
+    <p class="fine" id="about-asof"></p>
+  </div>
+</dialog>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js?v=20261127-4"></script>
+</body>
+</html>

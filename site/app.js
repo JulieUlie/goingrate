@@ -1,0 +1,413 @@
+/* Going Rate front end: Leaflet map + filters + detail panel, all data from /api. */
+(() => {
+  'use strict';
+
+  const $ = s => document.querySelector(s);
+  const eur = new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const int = new Intl.NumberFormat('nl-BE', { maximumFractionDigits: 0 });
+  const fmtDate = d => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+  };
+  const narrow = () => matchMedia('(max-width: 900px)').matches;
+  const phone = () => matchMedia('(max-width: 600px)').matches;
+
+  const TYPE = { house: 'House', apartment: 'Apartment', land: 'Building land' };
+  const KEY = { house_23: 'houses with 2–3 facades', house_4: 'detached houses (4 facades)', house: 'houses',
+                apartment: 'apartments', land: 'building land' };
+  const SALE = { private: 'Private sale', auction: 'Online auction', public_sale: 'Government sale', forced_sale: 'Forced sale' };
+  const RISK_ORDER = { low: 0, medium: 1, high: 2 };
+
+  const state = { meta: null, items: [], markers: new Map(), selected: null, munis: null, sort: 'score' };
+
+  async function api(path) {
+    const r = await fetch(path, { headers: { accept: 'application/json' } });
+    if (!r.ok) throw new Error(`${path}: ${r.status}`);
+    return r.json();
+  }
+
+  // ---------------------------------------------------------------- map
+  const map = L.map('map', { zoomControl: true, minZoom: 8, maxZoom: 19, preferCanvas: false })
+    .setView([51.03, 4.45], 9);
+  map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  }).addTo(map);
+  const pinLayer = L.layerGroup().addTo(map);
+  window.goingRateMap = map;   // used by scripts/og.mjs to frame the share banner
+
+  const wms = (url, layers, attribution, extra = {}) => L.tileLayer.wms(url, {
+    layers, format: 'image/png', transparent: true, version: '1.3.0', attribution, opacity: 0.6, ...extra });
+  const overlays = {
+    flood: L.layerGroup([
+      wms('https://inspirepub.waterinfo.be/arcgis/services/informatieplicht/overstromingsgevoelige_gebieden_fluviaal/MapServer/WMSServer', '0', 'Flood maps: Bron: VMM'),
+      wms('https://inspirepub.waterinfo.be/arcgis/services/informatieplicht/overstromingsgevoelige_gebieden_pluviaal/MapServer/WMSServer', '0', ''),
+      wms('https://inspirepub.waterinfo.be/arcgis/services/informatieplicht/overstromingsgevoelige_gebieden_vanuit_de_zee/MapServer/WMSServer', '0', ''),
+    ]),
+    zoning: wms('https://www.mercator.vlaanderen.be/raadpleegdienstenmercatorpubliek/ows', 'lu:lu_gwp_gv',
+      'Zoning: Bron: Departement Omgeving (informative)', { opacity: 0.5 }),
+    parcels: wms('https://geo.api.vlaanderen.be/Adpf/wms', 'Adpf',
+      'Parcels: Bron: GRB, Digitaal Vlaanderen', { minZoom: 15, opacity: 0.8 }),
+    choropleth: null,
+  };
+
+  function pinIcon(it) {
+    const cls = ['pin', it.band, it.strong ? 'strong' : '', it.risk_level === 'high' ? 'risk' : '',
+                 state.selected === it.id ? 'sel' : ''].join(' ');
+    const label = map.getZoom() >= 13 ? `<b>${esc(shortScore(it))}</b>` : '';
+    return L.divIcon({ className: cls, html: `<i></i>${label}`, iconSize: [26, 26], iconAnchor: [13, 13] });
+  }
+
+  function drawPins() {
+    pinLayer.clearLayers();
+    state.markers.clear();
+    for (const it of state.items) {
+      const m = L.marker([it.lat, it.lon], { icon: pinIcon(it), keyboard: true, title: `${it.title}, ${it.municipality}: ${shortScore(it)}`,
+        riseOnHover: true, zIndexOffset: it.band === 'under' ? 300 : it.band === 'fair' ? 0 : 150 });
+      m.on('click', () => select(it.id));
+      m.addTo(pinLayer);
+      state.markers.set(it.id, m);
+    }
+  }
+  map.on('zoomend', () => { for (const it of state.items) state.markers.get(it.id)?.setIcon(pinIcon(it)); });
+
+  // ---------------------------------------------------------------- texts
+  function shortScore(it) {
+    if (it.band === 'not_comparable' || it.score == null) return 'n/a';
+    const p = Math.round(Math.abs(it.score) * 100);
+    return it.score >= 0 ? `−${p}%` : `+${p}%`;
+  }
+  function scoreSentence(d) {
+    if (d.band === 'not_comparable' || d.score == null) return 'Not comparable with the going rate';
+    const p = Math.round(Math.abs(d.score) * 100);
+    if (d.band === 'fair') return p === 0 ? 'At the going rate' : `Around the going rate (${d.score >= 0 ? p + '% under' : p + '% over'})`;
+    if (d.band === 'under') return `${p}% under the going rate${d.strong ? ' (well under)' : ''}`;
+    return `${p}% over the going rate${d.strong ? ' (well over)' : ''}`;
+  }
+  const areaText = it => it.area ? `${int.format(it.area)} m²${it.property_type === 'land' ? ' plot' : ''}` : 'area unknown';
+
+  // ---------------------------------------------------------------- list
+  function sorted(items) {
+    const a = [...items];
+    if (state.sort === 'price') a.sort((x, y) => x.asking_price - y.asking_price);
+    else if (state.sort === 'risk') a.sort((x, y) => RISK_ORDER[x.risk_level] - RISK_ORDER[y.risk_level] || (y.score ?? -9) - (x.score ?? -9));
+    else a.sort((x, y) => (y.band === 'not_comparable' ? -9 : y.score ?? -9) - (x.band === 'not_comparable' ? -9 : x.score ?? -9));
+    return a;
+  }
+
+  function renderList() {
+    const b = map.getBounds();
+    const inView = state.items.filter(it => b.contains([it.lat, it.lon]));
+    $('#result-count').textContent = `${inView.length} ${inView.length === 1 ? 'listing' : 'listings'}`;
+    const list = $('#list');
+    if (!inView.length) {
+      list.innerHTML = `<li class="empty">${state.items.length ? 'No listings in this part of the map. Zoom out or move the map.' : 'No listings match these filters.'}</li>`;
+      return;
+    }
+    list.innerHTML = sorted(inView).slice(0, 150).map(it => {
+      const flag = it.flags[0];
+      const high = it.risk_level === 'high';
+      return `<li><button type="button" class="item" data-id="${esc(it.id)}" aria-current="${state.selected === it.id}">
+        <span class="pill ${it.band} ${it.strong ? 'strong' : ''}"><span class="sr">${esc(scoreSentence(it))}</span><span aria-hidden="true">${it.band === 'not_comparable' ? 'n/a' : esc(shortScore(it))}</span></span>
+        <span class="item-text"><span class="item-title">${esc(it.title)}</span>
+          <span class="item-line"><span class="price">${eur.format(it.asking_price)}</span> · ${esc(areaText(it))} · ${esc(it.municipality)}</span>
+          ${flag ? `<span class="item-line flagline ${high ? 'high' : ''}">${high ? '▲' : '●'} ${esc(flag)}${it.flags.length > 1 ? ` +${it.flags.length - 1}` : ''}</span>` : ''}
+        </span></button></li>`;
+    }).join('');
+  }
+  $('#list').addEventListener('click', e => { const li = e.target.closest('.item'); if (li) select(li.dataset.id, true); });
+  $('#sort').addEventListener('change', e => { state.sort = e.target.value; renderList(); });
+  let moveTimer;
+  map.on('moveend', () => { clearTimeout(moveTimer); moveTimer = setTimeout(renderList, 120); });
+
+  // ---------------------------------------------------------------- filters
+  const form = $('#filters');
+  function query() {
+    const f = new FormData(form), q = new URLSearchParams();
+    const types = f.getAll('type'), bands = f.getAll('band');
+    if (types.length < 3) q.set('type', types.join(',') || 'none');
+    if (bands.length < 4) q.set('band', bands.join(',') || 'none');
+    for (const k of ['min_price', 'max_price', 'min_area', 'max_area', 'max_risk']) if (f.get(k)) q.set(k, f.get(k));
+    if (Number(f.get('min_discount')) > 0) q.set('min_discount', f.get('min_discount'));
+    return q;
+  }
+  function activeFilters(q) { return [...q.keys()].length; }
+
+  let loadSeq = 0;
+  async function load() {
+    const q = query(), seq = ++loadSeq;
+    $('#disc-out').textContent = form.elements.min_discount.value;
+    const n = activeFilters(q);
+    const badge = $('#filter-count');
+    badge.hidden = !n; badge.textContent = n;
+    try {
+      const data = await api(`/api/listings?${q}`);
+      if (seq !== loadSeq) return;                     // a newer request won
+      state.items = data.items;
+      $('#apply-count').textContent = `${data.count} ${data.count === 1 ? 'listing' : 'listings'}`;
+      drawPins();
+      renderList();
+    } catch (err) {
+      $('#list').innerHTML = `<li class="empty">Could not load listings (${esc(err.message)}). Try again in a moment.</li>`;
+    }
+  }
+  let filterTimer;
+  form.addEventListener('input', () => { clearTimeout(filterTimer); filterTimer = setTimeout(load, 200); });
+  form.addEventListener('reset', () => setTimeout(load, 0));
+  form.addEventListener('submit', e => e.preventDefault());
+
+  // ---------------------------------------------------------------- detail
+  const detail = $('#detail'), body = $('#detail-body');
+
+  function confBars(c) {
+    const on = { high: 3, medium: 2, low: 1 }[c] || 1;
+    return `<i aria-hidden="true">${[1, 2, 3].map(i => `<b class="${i <= on ? 'on' : ''}"></b>`).join('')}</i>`;
+  }
+
+  function explainHtml(d) {
+    const x = d.explanation;
+    if (!x || !x.key) return '';
+    const adj = Object.entries(x.adjustments || {}).map(([k, v]) =>
+      `<tr><th>${esc({ size: 'Size', epc: 'EPC label', age: 'Building age', plot: 'Plot size' }[k] || k)}</th><td>${v >= 1 ? '+' : '−'}${Math.abs((v - 1) * 100).toFixed(1)}%</td></tr>`).join('');
+    const src = x.source === 'statbel'
+      ? `Statbel median for ${esc(KEY[x.key])} in ${esc(d.municipality)}`
+      : `Sample going rate for ${esc(KEY[x.key])}`;
+    const fallback = x.fallback === 'none' ? '' :
+      `<tr><th>Thin data</th><td>${Math.round(x.prior_weight * 100)}% from ${x.fallback === 'neighbours' ? 'nearby municipalities' : 'the province'}</td></tr>`;
+    return `<details class="section"><summary>How the going rate was calculated</summary>
+      <table class="kv">
+        ${x.median_price ? `<tr><th>${src}, today</th><td>${eur.format(x.median_price)}</td></tr>
+          <tr><th>Typical size behind that median</th><td>${int.format(x.ref_area)} m²</td></tr>` :
+          `<tr><th>${src}</th><td>${eur.format(x.baseline_m2)}/m²</td></tr>`}
+        <tr><th>Sales used</th><td>${int.format(x.n_local)}${x.periods?.length ? ` (${esc(x.periods.join(', '))})` : ''}</td></tr>
+        ${fallback}
+        <tr><th>Price trend (province)</th><td>${x.quarterly_trend >= 0 ? '+' : '−'}${Math.abs(x.quarterly_trend * 100).toFixed(1)}% / quarter</td></tr>
+        <tr><th>Going rate per m²</th><td>${eur.format(x.baseline_m2)}</td></tr>
+        <tr><th>× ${int.format(x.area)} m² ${x.area_kind}</th><td></td></tr>
+        ${adj}
+        <tr><th>Expected sale price</th><td>${eur.format(x.expected_sold)}</td></tr>
+        <tr><th>Asking prices run above sale prices</th><td>+${(x.ask_margin * 100).toFixed(0)}%</td></tr>
+        <tr class="total"><th>Going rate (asking scale)</th><td>${eur.format(d.expected_price)}</td></tr>
+      </table>
+      <p class="note">Statbel data up to ${esc(state.meta?.statbel_window_end || '')}. Size, EPC, age and plot effects are model assumptions, not fitted on local sales yet.</p>
+    </details>`;
+  }
+
+  function costsHtml(d) {
+    const c = d.costs;
+    if (!c?.scenarios?.length) return '';
+    const rows = c.scenarios.map(s => {
+      if (!s.notary) return `<div><h4>${esc(s.label)}</h4><table class="kv">
+        <tr><th>Price${c.basis === 'expected' ? ' (going rate, not the starting bid)' : ''}</th><td>${eur.format(c.price)}</td></tr>
+        <tr><th>Duties, notary and sale costs (≈ ${Math.round(s.extra_pct * 100)}%)</th><td>${eur.format(s.total - c.price)}</td></tr>
+        <tr class="total"><th>Total</th><td>${eur.format(s.total)}</td></tr></table></div>`;
+      return `<div><h4>${esc(s.label)}</h4><table class="kv">
+        <tr><th>Price</th><td>${eur.format(c.price)}</td></tr>
+        <tr><th>Registration duty</th><td>${eur.format(s.duties)}</td></tr>
+        <tr><th>Notary (fee, admin, VAT, costs)</th><td>${eur.format(s.notary.total)}</td></tr>
+        <tr class="total"><th>Total (+${(s.extra_pct * 100).toFixed(1)}%)</th><td>${eur.format(s.total)}</td></tr></table></div>`;
+    }).join('');
+    return `<section class="section"><h3>Total cost to buy</h3><div class="costs">${rows}</div><p class="note">${esc(c.note)}</p></section>`;
+  }
+
+  function contextHtml(d) {
+    const rows = [];
+    rows.push(['Zoning', d.zoning_name ? `${esc(d.zoning_name)}<br><small>${esc(d.zoning_source || '')}</small>` : 'not checked']);
+    rows.push(['Flood map (VMM)', d.flood_zone ? `flood-prone: ${esc(d.flood_zone.replace('river', 'rivers').replace('rain', 'heavy rain'))}` : 'not in a flood-prone area']);
+    rows.push(['Flood scores (seller)', d.flood_p ? `P ${esc(d.flood_p)}${d.flood_g ? ` · G ${esc(d.flood_g)}` : ''}` : 'not given']);
+    if (d.property_type !== 'land') rows.push(['EPC label', d.epc ? esc(d.epc) : 'missing']);
+    if (d.build_year) rows.push(['Built', d.build_year]);
+    if (d.plot_area && d.property_type !== 'land') rows.push(['Plot', `${int.format(d.plot_area)} m²`]);
+    if (d.facades) rows.push(['Facades', d.facades >= 4 ? '4 (detached)' : d.facades]);
+    rows.push(['Sale', `${esc(SALE[d.sale_type])}${d.deadline ? `, ends ${fmtDate(d.deadline)}` : ''}`]);
+    return `<section class="section"><h3>Property and location</h3><table class="kv">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table></section>`;
+  }
+
+  const highCount = d => d.flags.filter(f => f.level === 'high').length;
+
+  function renderDetail(d) {
+    const area = d.property_type === 'land' ? d.plot_area : d.living_area;
+    const conf = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' }[d.confidence];
+    const n = d.explanation?.n_local;
+    body.innerHTML = `
+      <p class="d-kicker">${esc(TYPE[d.property_type])} · ${esc(d.municipality)}, ${esc(d.province)}</p>
+      <h2 class="d-title" id="detail-title">${esc(d.title)}</h2>
+      <p class="d-sub">${area ? `${int.format(area)} m²${d.property_type === 'land' ? ' plot' : ' living area'}` : 'Area unknown'} · ${esc(SALE[d.sale_type])}</p>
+      <div class="scorecard ${d.band}">
+        <div class="big">${esc(scoreSentence(d))}</div>
+        ${d.comparable_reason ? `<p class="why">${esc(d.comparable_reason)}</p>` : ''}
+        ${d.band === 'under' && highCount(d) ? `<p class="why warn-line">▲ ${highCount(d)} high-risk ${highCount(d) === 1 ? 'flag' : 'flags'} below. Read ${highCount(d) === 1 ? 'it' : 'them'} before you treat this price as a deal.</p>` : ''}
+        <dl class="figs">
+          <div><dt>${d.sale_type === 'auction' && d.band === 'not_comparable' ? 'Starting bid' : 'Asking price'}</dt><dd>${eur.format(d.asking_price)}</dd></div>
+          <div><dt>Going rate</dt><dd>${d.expected_price ? eur.format(d.expected_price) : '—'}</dd></div>
+          <div><dt>Asking per m²</dt><dd>${area ? eur.format(d.asking_price / area) : '—'}</dd></div>
+          <div><dt>Going rate per m²</dt><dd>${d.expected_price && area ? eur.format(d.expected_price / area) : '—'}</dd></div>
+        </dl>
+        <div class="conf">${confBars(d.confidence)} ${conf}${n != null ? ` · ${int.format(n)} local sales` : ''}</div>
+      </div>
+      <section class="section" aria-labelledby="flags-h">
+        <h3 id="flags-h">Risk flags (${d.flags.length})</h3>
+        <ul class="flags">${d.flags.map(f => `<li class="flag ${f.level}"><b><em>${esc(f.level)}</em>${esc(f.title)}</b><span>${esc(f.detail)}</span></li>`).join('')}</ul>
+      </section>
+      ${costsHtml(d)}
+      ${contextHtml(d)}
+      ${explainHtml(d)}
+      <p class="src"><b>Source:</b> sample listing, invented for this demo (no link). Going rate from Statbel; zoning and flood status looked up on the real Flemish maps at this spot.</p>`;
+  }
+
+  async function select(id, fromList = false) {
+    if (!id) return;
+    const prev = state.selected;
+    state.selected = id;
+    for (const pid of [prev, id]) {
+      const it = state.items.find(x => x.id === pid);
+      if (it) state.markers.get(pid)?.setIcon(pinIcon(it));
+    }
+    document.querySelectorAll('.item[aria-current="true"]').forEach(li => li.setAttribute('aria-current', 'false'));
+    document.querySelector(`.item[data-id="${CSS.escape(id)}"]`)?.setAttribute('aria-current', 'true');
+    detail.hidden = false;
+    detail.classList.remove('full');
+    body.innerHTML = '<p class="note">Loading…</p>';
+    if (history.replaceState) history.replaceState(null, '', `#${id}`);
+    if (fromList && narrow()) closeSidebar();
+    try {
+      const d = await api(`/api/listings/${encodeURIComponent(id)}`);
+      if (state.selected !== id) return;
+      renderDetail(d);
+      body.scrollTop = 0;
+      const ll = L.latLng(d.lat, d.lon);
+      if (fromList || !map.getBounds().pad(-0.15).contains(ll)) focusOn(ll, fromList ? Math.max(map.getZoom(), 13) : map.getZoom());
+    } catch (err) {
+      body.innerHTML = `<p class="note">Could not load this listing (${esc(err.message)}).</p>`;
+    }
+  }
+
+  function focusOn(ll, zoom) {
+    // Keep the pin visible next to the panel or above the bottom sheet.
+    const size = map.getSize();
+    const offset = phone() ? L.point(0, size.y * 0.27) : narrow() ? L.point(Math.min(detail.offsetWidth, size.x) / 2, 0)
+      : L.point(detail.offsetWidth / 2, 0);
+    const target = map.project(ll, zoom).add(offset);
+    map.setView(map.unproject(target, zoom), zoom, { animate: true });
+  }
+
+  function closeDetail() {
+    const prev = state.selected;
+    state.selected = null;
+    detail.hidden = true;
+    const it = state.items.find(x => x.id === prev);
+    if (it) state.markers.get(prev)?.setIcon(pinIcon(it));
+    document.querySelectorAll('.item[aria-current="true"]').forEach(li => li.setAttribute('aria-current', 'false'));
+    if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+  }
+  $('#detail-close').addEventListener('click', closeDetail);
+  $('#detail-grip').addEventListener('click', () => {
+    detail.classList.toggle('full');
+    $('#detail-grip').setAttribute('aria-label', detail.classList.contains('full') ? 'Shrink details' : 'Expand details');
+  });
+  // Swipe the bottom sheet up/down on phones.
+  let touchY = null;
+  detail.addEventListener('touchstart', e => { if (body.scrollTop <= 0) touchY = e.touches[0].clientY; }, { passive: true });
+  detail.addEventListener('touchend', e => {
+    if (touchY == null || !phone()) return;
+    const dy = e.changedTouches[0].clientY - touchY; touchY = null;
+    if (dy < -50) detail.classList.add('full');
+    else if (dy > 70) { if (detail.classList.contains('full')) detail.classList.remove('full'); else closeDetail(); }
+  }, { passive: true });
+
+  // ---------------------------------------------------------------- sidebar (narrow screens)
+  function openSidebar() { document.body.classList.add('show-sidebar'); $('#btn-filters').setAttribute('aria-expanded', 'true'); }
+  function closeSidebar() { document.body.classList.remove('show-sidebar'); $('#btn-filters').setAttribute('aria-expanded', 'false'); }
+  $('#btn-filters').addEventListener('click', () => document.body.classList.contains('show-sidebar') ? closeSidebar() : openSidebar());
+  $('#btn-list').addEventListener('click', () => { openSidebar(); $('#results-title').scrollIntoView({ block: 'start' }); });
+  $('#filters-close').addEventListener('click', closeSidebar);
+  $('#list-close').addEventListener('click', closeSidebar);
+  $('#filters-apply').addEventListener('click', closeSidebar);
+  map.on('click', () => { if (narrow()) closeSidebar(); });
+
+  // ---------------------------------------------------------------- layers
+  const layersBox = $('#layers');
+  $('#btn-layers').addEventListener('click', () => {
+    layersBox.hidden = !layersBox.hidden;
+    $('#btn-layers').setAttribute('aria-expanded', String(!layersBox.hidden));
+  });
+  layersBox.addEventListener('change', async e => {
+    const name = e.target.dataset.layer;
+    if (!name) return;
+    if (name === 'choropleth' && !overlays.choropleth) overlays.choropleth = await buildChoropleth();
+    const layer = overlays[name];
+    if (e.target.checked) { layer.addTo(map); if (name === 'choropleth') layer.bringToBack(); }
+    else map.removeLayer(layer);
+    if (name === 'choropleth') $('#ramp').hidden = !e.target.checked;
+    if (name === 'parcels' && e.target.checked && map.getZoom() < 15) map.setZoom(16);
+  });
+
+  const RAMP = ['#eef3fb', '#c9daf2', '#9dbce6', '#6d98d6', '#3f72bf', '#1f4f99'];
+  async function buildChoropleth() {
+    const [geo, munis] = await Promise.all([fetch('data/municipalities.geojson').then(r => r.json()), api('/api/municipalities')]);
+    const byNis = new Map(munis.map(m => [m.nis, m]));
+    const vals = munis.map(m => m.house?.median).filter(Boolean).sort((a, b) => a - b);
+    const q = i => vals[Math.min(vals.length - 1, Math.floor(vals.length * i / RAMP.length))];
+    const breaks = RAMP.map((_, i) => q(i));
+    const color = v => { let c = RAMP[0]; breaks.forEach((b, i) => { if (v >= b) c = RAMP[i]; }); return c; };
+    $('#ramp').innerHTML = `<div class="bar" style="background:linear-gradient(90deg,${RAMP.join(',')})"></div>
+      <div class="ends"><span>${eur.format(vals[0])}</span><span>median house price</span><span>${eur.format(vals[vals.length - 1])}</span></div>`;
+    return L.geoJSON(geo, {
+      attribution: 'Prices: Statbel (CC BY 4.0) · Boundaries: Digitaal Vlaanderen',
+      style: f => {
+        const m = byNis.get(f.properties.nis);
+        return { color: '#5d6b80', weight: 0.6, fillOpacity: 0.55, fillColor: m?.house?.median ? color(m.house.median) : '#ddd' };
+      },
+      onEachFeature: (f, layer) => {
+        const m = byNis.get(f.properties.nis);
+        if (!m) return;
+        const line = (k, label) => m[k]?.median ? `<br>${label}: ${eur.format(m[k].median)} <small>(${m[k].confidence})</small>` : '';
+        layer.bindTooltip(`<b>${esc(m.name)}</b>${line('house_23', 'Houses, 2–3 facades')}${line('house_4', 'Detached houses')}${line('apartment', 'Apartments')}`,
+          { className: 'muni', sticky: true });
+      },
+    });
+  }
+
+  // ---------------------------------------------------------------- about + notice
+  const about = $('#about');
+  $('#btn-about').addEventListener('click', () => about.showModal());
+  $('#about-close').addEventListener('click', () => about.close());
+  about.addEventListener('click', e => { if (e.target === about) about.close(); });
+
+  if (store.get('gr-notice') === 'hidden') $('#notice').hidden = true;
+  $('#notice-close').addEventListener('click', () => { $('#notice').hidden = true; store.set('gr-notice', 'hidden'); map.invalidateSize(); });
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!layersBox.hidden) { layersBox.hidden = true; $('#btn-layers').setAttribute('aria-expanded', 'false'); }
+    else if (document.body.classList.contains('show-sidebar')) closeSidebar();
+    else if (!detail.hidden) closeDetail();
+  });
+  addEventListener('resize', () => map.invalidateSize());
+
+  function renderAbout(meta) {
+    $('#about-sources').innerHTML = meta.sources.map(s =>
+      `<li><b>${esc(s.name)}</b><span class="tag ${s.access}">${s.access === 'open' ? 'used' : s.access === 'sample' ? 'sample' : 'not used'}</span><small>${esc(s.terms)}</small></li>`).join('');
+    $('#about-coverage').textContent = `${meta.provinces.join(', ')}. West-Vlaanderen is not included yet.`;
+    $('#about-asof').textContent = `Going rates as of ${fmtDate(meta.as_of)}, from Statbel data up to ${meta.statbel_window_end}. Cost rules checked ${fmtDate(meta.method.costs.verified)}. Version ${meta.version}.`;
+  }
+
+  // ---------------------------------------------------------------- start
+  (async () => {
+    try {
+      state.meta = await api('/api/meta');
+      renderAbout(state.meta);
+    } catch { /* the list shows the error */ }
+    await load();
+    if (state.items.length) map.fitBounds(L.latLngBounds(state.items.map(it => [it.lat, it.lon])), { padding: [24, 24] });
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (id && state.items.some(it => it.id === id)) select(id, true);
+  })();
+  addEventListener('hashchange', () => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (id && id !== state.selected && state.items.some(it => it.id === id)) select(id, true);
+  });
+})();

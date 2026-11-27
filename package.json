@@ -1,0 +1,17 @@
+{
+  "name": "goingrate",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8133 --ip 127.0.0.1",
+    "test": "playwright test",
+    "test:py": "cd backend && .venv/Scripts/python -m pytest -q",
+    "export": "cd backend && .venv/Scripts/python -m goingrate.cli export",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.65.1",
+    "wrangler": "^4.168.0"
+  }
+}

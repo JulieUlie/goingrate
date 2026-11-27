@@ -1,0 +1,110 @@
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from goingrate.geo import MUNICIPALITIES
+from goingrate.scoring.baseline import StatsIndex
+from goingrate.scoring.score import FAIR_BAND, Scorer, classify
+
+from conftest import AS_OF, cells, make_listing
+
+NOW = datetime(2026, 6, 30, 12, tzinfo=timezone.utc)
+ANTWERPEN = "11002"
+PROV = MUNICIPALITIES[ANTWERPEN].province_nis
+
+
+@pytest.fixture
+def scorer():
+    stats = (cells(ANTWERPEN, "house_23", 300_000, 400) + cells(PROV, "house_23", 300_000, 3000)
+             + cells(ANTWERPEN, "apartment", 250_000, 400) + cells(PROV, "apartment", 250_000, 3000)
+             + cells(ANTWERPEN, "land", 500, 60, unit="m2", source="sample")
+             + cells(PROV, "land", 500, 900, unit="m2", source="sample"))
+    return Scorer(StatsIndex(stats), AS_OF)
+
+
+def going_rate(scorer, **kw):
+    l = make_listing(asking_price=1, **kw)
+    return scorer.score(l, NOW).expected_price
+
+
+def test_classify_bands_and_wider_band_for_thin_data():
+    assert classify(0.0, "high") == ("fair", False)
+    assert classify(0.09, "high") == ("under", False)
+    assert classify(0.09, "low") == ("fair", False)              # thin data: wider fair band
+    assert classify(-0.2, "high") == ("over", True)
+    assert FAIR_BAND["low"] > FAIR_BAND["medium"] > FAIR_BAND["high"]
+
+
+def test_reference_house_is_priced_at_the_median_plus_ask_margin(scorer):
+    r = scorer.score(make_listing(), NOW)
+    # 145 m2 house_23 at the reference size, EPC C (+2 %), built 1998 (ref band), plot 250 (= ref)
+    assert r.expected_sold == pytest.approx(300_000 * 1.0202, rel=2e-3)
+    assert r.expected_price == pytest.approx(r.expected_sold * 1.06, rel=1e-3)
+
+
+def test_score_formula_and_fair_band(scorer):
+    exp = going_rate(scorer)
+    r = scorer.score(make_listing(asking_price=exp), NOW)
+    assert r.score == pytest.approx(0, abs=1e-4) and r.band == "fair"
+    r = scorer.score(make_listing(asking_price=round(exp * 0.75)), NOW)
+    assert r.score == pytest.approx(0.25, abs=1e-3)
+    assert r.band == "under" and r.strong
+
+
+def test_low_price_always_comes_with_a_flag(scorer):
+    exp = going_rate(scorer)
+    r = scorer.score(make_listing(asking_price=round(exp * 0.78)), NOW)
+    codes = {f.code for f in r.flags}
+    assert "low_price" in codes
+    r = scorer.score(make_listing(asking_price=round(exp * 0.88)), NOW)
+    assert r.band == "under" and r.flags, "an 'under' listing must never be shown without flags"
+
+
+def test_overpriced_listing_is_red(scorer):
+    exp = going_rate(scorer)
+    assert scorer.score(make_listing(asking_price=round(exp * 1.2)), NOW).band == "over"
+
+
+def test_bare_ownership_is_not_comparable(scorer):
+    r = scorer.score(make_listing(asking_price=150_000, ownership="bare"), NOW)
+    assert r.band == "not_comparable" and r.risk_level == "high"
+    assert "Bare ownership" in r.comparable_reason
+
+
+def test_farmland_is_not_building_land(scorer):
+    r = scorer.score(make_listing(property_type="land", living_area=None, plot_area=2000, facades=None,
+                                  epc=None, build_year=None, zoning="agricultural", asking_price=40_000), NOW)
+    assert r.band == "not_comparable"
+    assert any(f.code == "zoning" and f.level == "high" for f in r.flags)
+    assert any(f.code == "sample_baseline" for f in r.flags)
+
+
+def test_auction_starting_bid_is_not_a_price_and_costs_use_the_going_rate(scorer):
+    r = scorer.score(make_listing(asking_price=200_000, sale_type="auction", auction_phase="bidding",
+                                  deadline=NOW + timedelta(days=5)), NOW)
+    assert r.band == "not_comparable" and r.costs["basis"] == "expected"
+    auction = next(f for f in r.flags if f.code == "auction")
+    assert "in 5 days" in auction.detail
+
+
+def test_epc_f_triggers_the_six_year_renovation_obligation(scorer):
+    r = scorer.score(make_listing(epc="F"), NOW)
+    flag = next(f for f in r.flags if f.code == "renovation")
+    assert flag.level == "high" and "6 years" in flag.detail
+
+
+def test_flood_map_hit_is_flagged(scorer):
+    r = scorer.score(make_listing(flood_zone="river,rain"), NOW)
+    assert any(f.code == "flood" and f.level == "high" for f in r.flags)
+
+
+def test_scam_pattern_is_flagged(scorer):
+    exp = going_rate(scorer)
+    r = scorer.score(make_listing(asking_price=round(exp * 0.5), location_precision="municipality",
+                                  description="Contact via WhatsApp"), NOW)
+    assert r.flags[0].code == "scam" and r.risk_level == "high"
+
+
+def test_unknown_area_is_not_comparable(scorer):
+    r = scorer.score(make_listing(living_area=None), NOW)
+    assert r.band == "not_comparable" and r.score is None

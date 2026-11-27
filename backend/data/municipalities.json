@@ -1,0 +1,1786 @@
+[
+{
+"nis": "11001",
+"name": "Aartselaar",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.13268,
+"lon": 4.38443
+},
+{
+"nis": "11002",
+"name": "Antwerpen",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.23303,
+"lon": 4.39482
+},
+{
+"nis": "11004",
+"name": "Boechout",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.16359,
+"lon": 4.52654
+},
+{
+"nis": "11005",
+"name": "Boom",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.09108,
+"lon": 4.37704
+},
+{
+"nis": "11008",
+"name": "Brasschaat",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.30427,
+"lon": 4.4976
+},
+{
+"nis": "11009",
+"name": "Brecht",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.31313,
+"lon": 4.60905
+},
+{
+"nis": "11013",
+"name": "Edegem",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.15635,
+"lon": 4.43257
+},
+{
+"nis": "11016",
+"name": "Essen",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.44193,
+"lon": 4.44284
+},
+{
+"nis": "11018",
+"name": "Hemiksem",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.14101,
+"lon": 4.33963
+},
+{
+"nis": "11021",
+"name": "Hove",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.14456,
+"lon": 4.48221
+},
+{
+"nis": "11022",
+"name": "Kalmthout",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.40469,
+"lon": 4.4692
+},
+{
+"nis": "11023",
+"name": "Kapellen",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.32383,
+"lon": 4.44252
+},
+{
+"nis": "11024",
+"name": "Kontich",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.12334,
+"lon": 4.43424
+},
+{
+"nis": "11025",
+"name": "Lint",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.1309,
+"lon": 4.49975
+},
+{
+"nis": "11029",
+"name": "Mortsel",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.17511,
+"lon": 4.45468
+},
+{
+"nis": "11030",
+"name": "Niel",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.1078,
+"lon": 4.33323
+},
+{
+"nis": "11035",
+"name": "Ranst",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.19028,
+"lon": 4.582
+},
+{
+"nis": "11037",
+"name": "Rumst",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.09479,
+"lon": 4.42581
+},
+{
+"nis": "11038",
+"name": "Schelle",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.12299,
+"lon": 4.34328
+},
+{
+"nis": "11039",
+"name": "Schilde",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.25242,
+"lon": 4.57462
+},
+{
+"nis": "11040",
+"name": "Schoten",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.25867,
+"lon": 4.50361
+},
+{
+"nis": "11044",
+"name": "Stabroek",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.32655,
+"lon": 4.37784
+},
+{
+"nis": "11050",
+"name": "Wijnegem",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.2297,
+"lon": 4.51347
+},
+{
+"nis": "11052",
+"name": "Wommelgem",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.20565,
+"lon": 4.52162
+},
+{
+"nis": "11053",
+"name": "Wuustwezel",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.39328,
+"lon": 4.57548
+},
+{
+"nis": "11054",
+"name": "Zandhoven",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.21397,
+"lon": 4.6886
+},
+{
+"nis": "11055",
+"name": "Zoersel",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.25209,
+"lon": 4.68314
+},
+{
+"nis": "11057",
+"name": "Malle",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.27761,
+"lon": 4.73034
+},
+{
+"nis": "12002",
+"name": "Berlaar",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.10761,
+"lon": 4.653
+},
+{
+"nis": "12005",
+"name": "Bonheiden",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.01808,
+"lon": 4.56228
+},
+{
+"nis": "12007",
+"name": "Bornem",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.08966,
+"lon": 4.25583
+},
+{
+"nis": "12009",
+"name": "Duffel",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.09468,
+"lon": 4.51739
+},
+{
+"nis": "12014",
+"name": "Heist-op-den-Berg",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.07723,
+"lon": 4.73106
+},
+{
+"nis": "12021",
+"name": "Lier",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.11597,
+"lon": 4.56965
+},
+{
+"nis": "12025",
+"name": "Mechelen",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.02926,
+"lon": 4.45499
+},
+{
+"nis": "12026",
+"name": "Nijlen",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.14452,
+"lon": 4.65847
+},
+{
+"nis": "12029",
+"name": "Putte",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.05432,
+"lon": 4.63612
+},
+{
+"nis": "12035",
+"name": "Sint-Katelijne-Waver",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.05753,
+"lon": 4.53037
+},
+{
+"nis": "12040",
+"name": "Willebroek",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.04617,
+"lon": 4.3828
+},
+{
+"nis": "12041",
+"name": "Puurs-Sint-Amands",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.06197,
+"lon": 4.26583
+},
+{
+"nis": "13001",
+"name": "Arendonk",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.32296,
+"lon": 5.0842
+},
+{
+"nis": "13002",
+"name": "Baarle-Hertog",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.43974,
+"lon": 4.93044
+},
+{
+"nis": "13003",
+"name": "Balen",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.16182,
+"lon": 5.16938
+},
+{
+"nis": "13004",
+"name": "Beerse",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.30104,
+"lon": 4.81687
+},
+{
+"nis": "13006",
+"name": "Dessel",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.23503,
+"lon": 5.12144
+},
+{
+"nis": "13008",
+"name": "Geel",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.16221,
+"lon": 4.99144
+},
+{
+"nis": "13010",
+"name": "Grobbendonk",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.18052,
+"lon": 4.7441
+},
+{
+"nis": "13011",
+"name": "Herentals",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.15808,
+"lon": 4.82716
+},
+{
+"nis": "13012",
+"name": "Herenthout",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.13891,
+"lon": 4.76041
+},
+{
+"nis": "13013",
+"name": "Herselt",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.04936,
+"lon": 4.8775
+},
+{
+"nis": "13014",
+"name": "Hoogstraten",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.43404,
+"lon": 4.77572
+},
+{
+"nis": "13016",
+"name": "Hulshout",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.05946,
+"lon": 4.81341
+},
+{
+"nis": "13017",
+"name": "Kasterlee",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.24651,
+"lon": 4.95316
+},
+{
+"nis": "13019",
+"name": "Lille",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.2517,
+"lon": 4.83672
+},
+{
+"nis": "13021",
+"name": "Meerhout",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.13367,
+"lon": 5.07733
+},
+{
+"nis": "13023",
+"name": "Merksplas",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.37529,
+"lon": 4.86297
+},
+{
+"nis": "13025",
+"name": "Mol",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.21187,
+"lon": 5.14354
+},
+{
+"nis": "13029",
+"name": "Olen",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.1595,
+"lon": 4.87295
+},
+{
+"nis": "13031",
+"name": "Oud-Turnhout",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.31388,
+"lon": 4.99341
+},
+{
+"nis": "13035",
+"name": "Ravels",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.41789,
+"lon": 5.01077
+},
+{
+"nis": "13036",
+"name": "Retie",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.25933,
+"lon": 5.05771
+},
+{
+"nis": "13037",
+"name": "Rijkevorsel",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.37071,
+"lon": 4.78159
+},
+{
+"nis": "13040",
+"name": "Turnhout",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.3198,
+"lon": 4.94361
+},
+{
+"nis": "13044",
+"name": "Vorselaar",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.21354,
+"lon": 4.77604
+},
+{
+"nis": "13046",
+"name": "Vosselaar",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.30798,
+"lon": 4.88707
+},
+{
+"nis": "13049",
+"name": "Westerlo",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.10334,
+"lon": 4.87313
+},
+{
+"nis": "13053",
+"name": "Laakdal",
+"province": "Antwerpen",
+"province_nis": "10000",
+"lat": 51.07793,
+"lon": 4.99286
+},
+{
+"nis": "23002",
+"name": "Asse",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.90968,
+"lon": 4.21135
+},
+{
+"nis": "23003",
+"name": "Beersel",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.7467,
+"lon": 4.30657
+},
+{
+"nis": "23009",
+"name": "Bever",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.71026,
+"lon": 3.92261
+},
+{
+"nis": "23016",
+"name": "Dilbeek",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.8509,
+"lon": 4.23322
+},
+{
+"nis": "23025",
+"name": "Grimbergen",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.9479,
+"lon": 4.38385
+},
+{
+"nis": "23027",
+"name": "Halle",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.73054,
+"lon": 4.23787
+},
+{
+"nis": "23033",
+"name": "Hoeilaart",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.76529,
+"lon": 4.46768
+},
+{
+"nis": "23038",
+"name": "Kampenhout",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.93668,
+"lon": 4.5573
+},
+{
+"nis": "23039",
+"name": "Kapelle-op-den-Bos",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 51.00772,
+"lon": 4.36128
+},
+{
+"nis": "23044",
+"name": "Liedekerke",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.86599,
+"lon": 4.09025
+},
+{
+"nis": "23045",
+"name": "Londerzeel",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 51.00913,
+"lon": 4.27607
+},
+{
+"nis": "23047",
+"name": "Machelen",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.90307,
+"lon": 4.44855
+},
+{
+"nis": "23050",
+"name": "Meise",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.95699,
+"lon": 4.31348
+},
+{
+"nis": "23052",
+"name": "Merchtem",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.94656,
+"lon": 4.23813
+},
+{
+"nis": "23060",
+"name": "Opwijk",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.95852,
+"lon": 4.1791
+},
+{
+"nis": "23062",
+"name": "Overijse",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.77036,
+"lon": 4.53346
+},
+{
+"nis": "23064",
+"name": "Pepingen",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.74939,
+"lon": 4.15296
+},
+{
+"nis": "23077",
+"name": "Sint-Pieters-Leeuw",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.7898,
+"lon": 4.24219
+},
+{
+"nis": "23081",
+"name": "Steenokkerzeel",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.92164,
+"lon": 4.50491
+},
+{
+"nis": "23086",
+"name": "Ternat",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.86713,
+"lon": 4.15981
+},
+{
+"nis": "23088",
+"name": "Vilvoorde",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.93135,
+"lon": 4.42997
+},
+{
+"nis": "23094",
+"name": "Zaventem",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.86615,
+"lon": 4.48343
+},
+{
+"nis": "23096",
+"name": "Zemst",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.97631,
+"lon": 4.44253
+},
+{
+"nis": "23097",
+"name": "Roosdaal",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.83796,
+"lon": 4.10192
+},
+{
+"nis": "23098",
+"name": "Drogenbos",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.79391,
+"lon": 4.30787
+},
+{
+"nis": "23099",
+"name": "Kraainem",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.84787,
+"lon": 4.4696
+},
+{
+"nis": "23100",
+"name": "Linkebeek",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.76852,
+"lon": 4.34196
+},
+{
+"nis": "23101",
+"name": "Sint-Genesius-Rode",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.74,
+"lon": 4.3542
+},
+{
+"nis": "23102",
+"name": "Wemmel",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.90715,
+"lon": 4.30838
+},
+{
+"nis": "23103",
+"name": "Wezembeek-Oppem",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.84078,
+"lon": 4.49452
+},
+{
+"nis": "23104",
+"name": "Lennik",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.80729,
+"lon": 4.15809
+},
+{
+"nis": "23105",
+"name": "Affligem",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.90451,
+"lon": 4.11569
+},
+{
+"nis": "23106",
+"name": "Pajottegem",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.75965,
+"lon": 4.05683
+},
+{
+"nis": "24001",
+"name": "Aarschot",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.98904,
+"lon": 4.8578
+},
+{
+"nis": "24007",
+"name": "Begijnendijk",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.99721,
+"lon": 4.78875
+},
+{
+"nis": "24008",
+"name": "Bekkevoort",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.93051,
+"lon": 4.97563
+},
+{
+"nis": "24009",
+"name": "Bertem",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.85339,
+"lon": 4.62113
+},
+{
+"nis": "24011",
+"name": "Bierbeek",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.82332,
+"lon": 4.7614
+},
+{
+"nis": "24014",
+"name": "Boortmeerbeek",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.98456,
+"lon": 4.56566
+},
+{
+"nis": "24016",
+"name": "Boutersem",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.8266,
+"lon": 4.83181
+},
+{
+"nis": "24020",
+"name": "Diest",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.99933,
+"lon": 5.0648
+},
+{
+"nis": "24028",
+"name": "Geetbets",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.88668,
+"lon": 5.12485
+},
+{
+"nis": "24033",
+"name": "Haacht",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.96843,
+"lon": 4.63727
+},
+{
+"nis": "24038",
+"name": "Herent",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.91081,
+"lon": 4.64783
+},
+{
+"nis": "24041",
+"name": "Hoegaarden",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.77388,
+"lon": 4.86613
+},
+{
+"nis": "24043",
+"name": "Holsbeek",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.92986,
+"lon": 4.79352
+},
+{
+"nis": "24045",
+"name": "Huldenberg",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.78533,
+"lon": 4.61707
+},
+{
+"nis": "24048",
+"name": "Keerbergen",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 51.0009,
+"lon": 4.64483
+},
+{
+"nis": "24054",
+"name": "Kortenaken",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.88691,
+"lon": 5.02114
+},
+{
+"nis": "24055",
+"name": "Kortenberg",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.89863,
+"lon": 4.57481
+},
+{
+"nis": "24059",
+"name": "Landen",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.75299,
+"lon": 5.06764
+},
+{
+"nis": "24062",
+"name": "Leuven",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.88039,
+"lon": 4.69856
+},
+{
+"nis": "24066",
+"name": "Lubbeek",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.88195,
+"lon": 4.83074
+},
+{
+"nis": "24086",
+"name": "Oud-Heverlee",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.82467,
+"lon": 4.6779
+},
+{
+"nis": "24094",
+"name": "Rotselaar",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.95765,
+"lon": 4.73106
+},
+{
+"nis": "24104",
+"name": "Tervuren",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.82569,
+"lon": 4.51768
+},
+{
+"nis": "24107",
+"name": "Tienen",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.81733,
+"lon": 4.94915
+},
+{
+"nis": "24109",
+"name": "Tremelo",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.99544,
+"lon": 4.71678
+},
+{
+"nis": "24130",
+"name": "Zoutleeuw",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.83133,
+"lon": 5.10087
+},
+{
+"nis": "24133",
+"name": "Linter",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.81977,
+"lon": 5.04271
+},
+{
+"nis": "24134",
+"name": "Scherpenheuvel-Zichem",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 51.00279,
+"lon": 4.96294
+},
+{
+"nis": "24135",
+"name": "Tielt-Winge",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.92252,
+"lon": 4.8914
+},
+{
+"nis": "24137",
+"name": "Glabbeek",
+"province": "Vlaams-Brabant",
+"province_nis": "20001",
+"lat": 50.86126,
+"lon": 4.94722
+},
+{
+"nis": "41002",
+"name": "Aalst",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.94428,
+"lon": 4.06884
+},
+{
+"nis": "41011",
+"name": "Denderleeuw",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.88385,
+"lon": 4.05686
+},
+{
+"nis": "41018",
+"name": "Geraardsbergen",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.78081,
+"lon": 3.89175
+},
+{
+"nis": "41024",
+"name": "Haaltert",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.8847,
+"lon": 3.99087
+},
+{
+"nis": "41027",
+"name": "Herzele",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.87097,
+"lon": 3.89349
+},
+{
+"nis": "41034",
+"name": "Lede",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.9669,
+"lon": 3.94577
+},
+{
+"nis": "41048",
+"name": "Ninove",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.82894,
+"lon": 4.00267
+},
+{
+"nis": "41063",
+"name": "Sint-Lievens-Houtem",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.93077,
+"lon": 3.8716
+},
+{
+"nis": "41081",
+"name": "Zottegem",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.87095,
+"lon": 3.8132
+},
+{
+"nis": "41082",
+"name": "Erpe-Mere",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.91486,
+"lon": 3.9489
+},
+{
+"nis": "42003",
+"name": "Berlare",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.0306,
+"lon": 3.98294
+},
+{
+"nis": "42004",
+"name": "Buggenhout",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.01498,
+"lon": 4.20829
+},
+{
+"nis": "42006",
+"name": "Dendermonde",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.02823,
+"lon": 4.08867
+},
+{
+"nis": "42008",
+"name": "Hamme",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.08134,
+"lon": 4.12651
+},
+{
+"nis": "42010",
+"name": "Laarne",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.03893,
+"lon": 3.87524
+},
+{
+"nis": "42011",
+"name": "Lebbeke",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.99107,
+"lon": 4.12343
+},
+{
+"nis": "42023",
+"name": "Waasmunster",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.11274,
+"lon": 4.08425
+},
+{
+"nis": "42025",
+"name": "Wetteren",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.98882,
+"lon": 3.86682
+},
+{
+"nis": "42026",
+"name": "Wichelen",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.00288,
+"lon": 3.94895
+},
+{
+"nis": "42028",
+"name": "Zele",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.0621,
+"lon": 4.04107
+},
+{
+"nis": "43002",
+"name": "Assenede",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.22326,
+"lon": 3.70687
+},
+{
+"nis": "43005",
+"name": "Eeklo",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.19059,
+"lon": 3.56864
+},
+{
+"nis": "43007",
+"name": "Kaprijke",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.21141,
+"lon": 3.63139
+},
+{
+"nis": "43010",
+"name": "Maldegem",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.21123,
+"lon": 3.42997
+},
+{
+"nis": "43014",
+"name": "Sint-Laureins",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.2703,
+"lon": 3.58169
+},
+{
+"nis": "43018",
+"name": "Zelzate",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.19667,
+"lon": 3.80542
+},
+{
+"nis": "44013",
+"name": "Destelbergen",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.04199,
+"lon": 3.81239
+},
+{
+"nis": "44019",
+"name": "Evergem",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.15991,
+"lon": 3.72821
+},
+{
+"nis": "44020",
+"name": "Gavere",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.92602,
+"lon": 3.69546
+},
+{
+"nis": "44021",
+"name": "Gent",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.08249,
+"lon": 3.73309
+},
+{
+"nis": "44052",
+"name": "Oosterzele",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.93932,
+"lon": 3.8039
+},
+{
+"nis": "44064",
+"name": "Sint-Martens-Latem",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.00835,
+"lon": 3.61588
+},
+{
+"nis": "44081",
+"name": "Zulte",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.93452,
+"lon": 3.46535
+},
+{
+"nis": "44083",
+"name": "Deinze",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.01212,
+"lon": 3.52494
+},
+{
+"nis": "44084",
+"name": "Aalter",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.0773,
+"lon": 3.44909
+},
+{
+"nis": "44085",
+"name": "Lievegem",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.1183,
+"lon": 3.59677
+},
+{
+"nis": "44086",
+"name": "Nazareth-De Pinte",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.96366,
+"lon": 3.62639
+},
+{
+"nis": "44087",
+"name": "Lochristi",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.13209,
+"lon": 3.85942
+},
+{
+"nis": "44088",
+"name": "Merelbeke-Melle",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.9779,
+"lon": 3.75455
+},
+{
+"nis": "45035",
+"name": "Oudenaarde",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.84385,
+"lon": 3.61562
+},
+{
+"nis": "45041",
+"name": "Ronse",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.75479,
+"lon": 3.61775
+},
+{
+"nis": "45059",
+"name": "Brakel",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.79914,
+"lon": 3.75816
+},
+{
+"nis": "45060",
+"name": "Kluisbergen",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.7796,
+"lon": 3.53586
+},
+{
+"nis": "45061",
+"name": "Wortegem-Petegem",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.84823,
+"lon": 3.52074
+},
+{
+"nis": "45062",
+"name": "Horebeke",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.82272,
+"lon": 3.69228
+},
+{
+"nis": "45063",
+"name": "Lierde",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.80535,
+"lon": 3.8448
+},
+{
+"nis": "45064",
+"name": "Maarkedal",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.79561,
+"lon": 3.64631
+},
+{
+"nis": "45065",
+"name": "Zwalm",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.87466,
+"lon": 3.72018
+},
+{
+"nis": "45068",
+"name": "Kruisem",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 50.90537,
+"lon": 3.57066
+},
+{
+"nis": "46020",
+"name": "Sint-Gillis-Waas",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.21528,
+"lon": 4.10772
+},
+{
+"nis": "46021",
+"name": "Sint-Niklaas",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.16242,
+"lon": 4.1149
+},
+{
+"nis": "46024",
+"name": "Stekene",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.21372,
+"lon": 4.03405
+},
+{
+"nis": "46025",
+"name": "Temse",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.13156,
+"lon": 4.2058
+},
+{
+"nis": "46029",
+"name": "Lokeren",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.15232,
+"lon": 3.95734
+},
+{
+"nis": "46030",
+"name": "Beveren-Kruibeke-Zwijndrecht",
+"province": "Oost-Vlaanderen",
+"province_nis": "40000",
+"lat": 51.20786,
+"lon": 4.26203
+},
+{
+"nis": "71002",
+"name": "As",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.00668,
+"lon": 5.5901
+},
+{
+"nis": "71004",
+"name": "Beringen",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.06262,
+"lon": 5.22878
+},
+{
+"nis": "71011",
+"name": "Diepenbeek",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.90598,
+"lon": 5.4121
+},
+{
+"nis": "71016",
+"name": "Genk",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.96334,
+"lon": 5.49487
+},
+{
+"nis": "71017",
+"name": "Gingelom",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.73539,
+"lon": 5.16389
+},
+{
+"nis": "71020",
+"name": "Halen",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.95774,
+"lon": 5.09824
+},
+{
+"nis": "71024",
+"name": "Herk-de-Stad",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.92689,
+"lon": 5.18547
+},
+{
+"nis": "71034",
+"name": "Leopoldsburg",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.11731,
+"lon": 5.23413
+},
+{
+"nis": "71037",
+"name": "Lummen",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.99362,
+"lon": 5.18131
+},
+{
+"nis": "71045",
+"name": "Nieuwerkerken",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.88169,
+"lon": 5.20439
+},
+{
+"nis": "71053",
+"name": "Sint-Truiden",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.8002,
+"lon": 5.20404
+},
+{
+"nis": "71066",
+"name": "Zonhoven",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.98436,
+"lon": 5.35315
+},
+{
+"nis": "71067",
+"name": "Zutendaal",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.93079,
+"lon": 5.56953
+},
+{
+"nis": "71070",
+"name": "Heusden-Zolder",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.01188,
+"lon": 5.28124
+},
+{
+"nis": "71071",
+"name": "Tessenderlo-Ham",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.07335,
+"lon": 5.11262
+},
+{
+"nis": "71072",
+"name": "Hasselt",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.90561,
+"lon": 5.33753
+},
+{
+"nis": "72003",
+"name": "Bocholt",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.18182,
+"lon": 5.56199
+},
+{
+"nis": "72004",
+"name": "Bree",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.13402,
+"lon": 5.65359
+},
+{
+"nis": "72018",
+"name": "Kinrooi",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.16213,
+"lon": 5.75479
+},
+{
+"nis": "72020",
+"name": "Lommel",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.21981,
+"lon": 5.28279
+},
+{
+"nis": "72021",
+"name": "Maaseik",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.0853,
+"lon": 5.71582
+},
+{
+"nis": "72030",
+"name": "Peer",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.13048,
+"lon": 5.46655
+},
+{
+"nis": "72037",
+"name": "Hamont-Achel",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.25314,
+"lon": 5.50881
+},
+{
+"nis": "72038",
+"name": "Hechtel-Eksel",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.13547,
+"lon": 5.37031
+},
+{
+"nis": "72039",
+"name": "Houthalen-Helchteren",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.05694,
+"lon": 5.40775
+},
+{
+"nis": "72041",
+"name": "Dilsen-Stokkem",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.03746,
+"lon": 5.73617
+},
+{
+"nis": "72042",
+"name": "Oudsbergen",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.07779,
+"lon": 5.58309
+},
+{
+"nis": "72043",
+"name": "Pelt",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 51.2042,
+"lon": 5.44871
+},
+{
+"nis": "73001",
+"name": "Alken",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.88292,
+"lon": 5.28424
+},
+{
+"nis": "73022",
+"name": "Heers",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.7531,
+"lon": 5.30421
+},
+{
+"nis": "73028",
+"name": "Herstappe",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.72366,
+"lon": 5.42686
+},
+{
+"nis": "73042",
+"name": "Lanaken",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.88918,
+"lon": 5.64831
+},
+{
+"nis": "73066",
+"name": "Riemst",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.80452,
+"lon": 5.60496
+},
+{
+"nis": "73098",
+"name": "Wellen",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.83817,
+"lon": 5.32145
+},
+{
+"nis": "73107",
+"name": "Maasmechelen",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.96558,
+"lon": 5.70805
+},
+{
+"nis": "73109",
+"name": "Voeren",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.75048,
+"lon": 5.78859
+},
+{
+"nis": "73110",
+"name": "Bilzen-Hoeselt",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.8547,
+"lon": 5.51839
+},
+{
+"nis": "73111",
+"name": "Tongeren-Borgloon",
+"province": "Limburg",
+"province_nis": "70000",
+"lat": 50.78054,
+"lon": 5.40711
+}
+]

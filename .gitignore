@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+playwright-report/
+test-results/
+backend/.venv/
+__pycache__/
+.pytest_cache/
+*.zip
