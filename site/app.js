@@ -312,7 +312,8 @@
       <h2 class="d-title" id="detail-title">${esc(d.title)}</h2>
       ${d.is_sample
         ? '<p class="goto disabled" aria-disabled="true">Sample listing: there is no real advert to open</p>'
-        : `<a class="goto" id="goto-listing" href="${esc(d.source_url)}" target="_blank" rel="noopener">View this listing on ${esc((d.source_name || 'the source').split(' (')[0])}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>`}
+        : `<a class="goto" id="goto-listing" href="${esc(d.source_url)}" target="_blank" rel="noopener">View this listing on ${esc((d.source_name || 'the source').split(' (')[0])}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+          ${(d.also_on || []).map(o => `<a class="goto also" href="${esc(o.source_url)}" target="_blank" rel="noopener">Also listed on ${esc(o.source_name.split(' (')[0])} ↗</a>`).join('')}`}
       <p class="d-sub">${d.address ? `${esc(d.address)} · ` : ''}${area ? `${int.format(area)} m²${d.property_type === 'land' ? ' plot' : d.property_type === 'other' ? '' : ' living area'}` : d.plot_area ? `${int.format(d.plot_area)} m² plot` : 'Area unknown'} · ${esc(SALE[d.sale_type])}</p>
       <div class="scorecard ${d.band}">
         <div class="big">${esc(scoreSentence(d))}</div>

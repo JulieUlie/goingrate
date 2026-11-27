@@ -55,3 +55,20 @@ def test_vastgoedtransacties_detail_page(monkeypatch):
 def test_points_outside_the_covered_provinces_are_dropped():
     assert government.municipality_at(51.209, 3.225) is None       # Brugge, West-Vlaanderen
     assert government.municipality_at(50.633, 5.567) is None       # Liège
+
+
+def test_same_property_on_both_sites_is_shown_once():
+    from goingrate.models import Listing
+    a = Listing(id="FI-x", source="finimmoweb", source_url="https://www.finimmoweb.be/nl/aanbod/x", title="Provinciehuis",
+                property_type="other", asking_price=11_000_000, nis="44021", lat=51.0540, lon=3.7250,
+                source_name="Finimmoweb (FOD Financiën)", living_area=5329)
+    b = Listing(id="VT-y", source="vastgoedtransacties", source_url="https://vastgoedtransacties.be/x/", title="Provinciehuis",
+                property_type="other", asking_price=11_000_000, nis="44021", lat=51.0545, lon=3.7255,
+                source_name="Vastgoedtransacties (Vlaamse Belastingdienst)")
+    c = Listing(id="VT-z", source="vastgoedtransacties", source_url="https://vastgoedtransacties.be/z/", title="Other",
+                property_type="house", asking_price=300_000, nis="44021", lat=51.0545, lon=3.7255)
+    out = government.dedupe([b, a, c])
+    assert len(out) == 2
+    kept = next(l for l in out if l.asking_price == 11_000_000)
+    assert kept.id == "FI-x"                                            # richer record kept
+    assert kept.also_on == [{"source_name": b.source_name, "source_url": b.source_url}]

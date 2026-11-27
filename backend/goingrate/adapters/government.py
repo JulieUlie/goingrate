@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import re
+import urllib.error
 import urllib.parse
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -121,6 +122,8 @@ class EtlReport:
     kept: int = 0
     outside: int = 0
     sold: int = 0
+    removed: int = 0          # still in the sitemap, but the page is gone (404)
+    no_price: int = 0         # price on request
     failed: int = 0
 
 
@@ -216,6 +219,10 @@ def extract_finimmoweb(now: datetime) -> tuple[list[Listing], EtlReport]:
         rep.seen += 1
         try:
             l = parse_finimmoweb(url, fetch(url, max_age_s=3 * 3600), now)
+        except urllib.error.HTTPError as e:
+            rep.removed += e.code in (404, 410)
+            rep.failed += e.code not in (404, 410)
+            continue
         except Exception:
             rep.failed += 1
             continue
@@ -301,12 +308,23 @@ def extract_vastgoed(now: datetime) -> tuple[list[Listing], EtlReport]:
     for url in vastgoed_urls():
         rep.seen += 1
         try:
-            l = parse_vastgoed(url, fetch(url, max_age_s=3 * 3600), now)
+            page = fetch(url, max_age_s=3 * 3600)
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 410):
+                rep.removed += 1
+            else:
+                rep.failed += 1
+            continue
         except Exception:
             rep.failed += 1
             continue
+        l = parse_vastgoed(url, page, now)
         if l is None:
-            rep.failed += 1
+            lines = text_lines(page)
+            if not euro(after(lines, "Minimaal schriftelijk bod")) and not euro(after(lines, "Instelprijs")):
+                rep.no_price += 1
+            else:
+                rep.failed += 1
             continue
         if l.status == "sold" or (l.deadline and l.deadline < now):
             rep.sold += 1
@@ -319,8 +337,29 @@ def extract_vastgoed(now: datetime) -> tuple[list[Listing], EtlReport]:
     return out, rep
 
 
+def _richness(l: Listing) -> int:
+    return sum(x is not None for x in (l.living_area, l.plot_area, l.epc, l.flood_p, l.zoning, l.deadline))
+
+
+def dedupe(items: list[Listing], max_m: float = 150, max_price_gap: float = 0.10) -> list[Listing]:
+    """The same property on two sites (within 150 m, prices within 10 %) becomes one listing.
+
+    The richest record is kept; the other source is added to `also_on` so both links show."""
+    from ..geo import haversine_km
+    kept: list[Listing] = []
+    for l in sorted(items, key=_richness, reverse=True):
+        twin = next((k for k in kept
+                     if haversine_km(k.lat, k.lon, l.lat, l.lon) * 1000 <= max_m
+                     and abs(k.asking_price - l.asking_price) <= max_price_gap * max(k.asking_price, l.asking_price)), None)
+        if twin is None:
+            kept.append(l)
+        elif l.source_url != twin.source_url and all(a["source_url"] != l.source_url for a in twin.also_on):
+            twin.also_on.append({"source_name": l.source_name, "source_url": l.source_url})
+    return kept
+
+
 def extract_all(now: Optional[datetime] = None) -> tuple[list[Listing], list[EtlReport]]:
     now = now or datetime.now(timezone.utc)
     a, ra = extract_finimmoweb(now)
     b, rb = extract_vastgoed(now)
-    return a + b, [ra, rb]
+    return dedupe(a + b), [ra, rb]

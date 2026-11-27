@@ -81,7 +81,7 @@ def export(out_dir: Path, as_of: Optional[date] = None) -> dict:
     from .scoring.hedonic import REF_PLOT_BY_KEY
     from .scoring.score import STRONG_MULTIPLIER
     meta = {
-        "app": "Going Rate", "version": "1.1.0", "as_of": as_of.isoformat(),
+        "app": "Going Rate", "version": "2.0.0", "as_of": as_of.isoformat(),
         "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "statbel_window_end": f"{index.last // 4}Q{index.last % 4 + 1}",
         "provinces": [PROVINCES[p] for p in sorted(INCLUDED_PROVINCES)],

@@ -6,6 +6,7 @@ from __future__ import annotations
 import html as htmllib
 import re
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import urllib.robotparser
@@ -56,6 +57,9 @@ def fetch(url: str, max_age_s: Optional[float] = None) -> str:
             with urllib.request.urlopen(req, timeout=60) as r:
                 text = r.read().decode("utf8", "replace")
             break
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 410) or attempt == 2:
+                raise                                     # removed pages: no retry
         except Exception:
             if attempt == 2:
                 raise

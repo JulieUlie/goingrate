@@ -79,6 +79,7 @@ class Listing:
     cost_pct: Optional[float] = None         # buyer costs stated by the seller (e.g. 0.14)
     living_area_known: bool = True           # False when only the plot is published
     fetched_at: Optional[str] = None
+    also_on: list = field(default_factory=list)   # same property on another source: [{source_name, source_url}]
 
     @property
     def area(self) -> Optional[float]:
