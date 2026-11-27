@@ -7,8 +7,8 @@
 - Flood-prone areas: VMM informatieplicht maps (river, rain, sea). Licence: Modellicentie
   gratis hergebruik. "Bron: VMM".
 
-All calls are offline build steps; results are cached in backend/data so the export and the
-tests never need the network.
+Municipality boundaries are fetched once into backend/data (no listing data). Zoning and flood
+status are looked up live for each government listing during live-push and never written to disk.
 """
 from __future__ import annotations
 

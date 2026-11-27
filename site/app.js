@@ -55,7 +55,7 @@
   };
 
   function pinIcon(it) {
-    const cls = ['pin', it.band, it.strong ? 'strong' : '', it.risk_level === 'high' ? 'risk' : '', it.is_sample ? 'sample' : '',
+    const cls = ['pin', it.band, it.strong ? 'strong' : '', it.risk_level === 'high' ? 'risk' : '',
                  state.selected === it.id ? 'sel' : ''].join(' ');
     const label = map.getZoom() >= 13 ? `<b>${esc(shortScore(it))}</b>` : '';
     return L.divIcon({ className: cls, html: `<i></i>${label}`, iconSize: [26, 26], iconAnchor: [13, 13] });
@@ -112,7 +112,7 @@
       const high = it.risk_level === 'high';
       return `<li><button type="button" class="item" data-id="${esc(it.id)}" aria-current="${state.selected === it.id}">
         <span class="pill ${it.band} ${it.strong ? 'strong' : ''}"><span class="sr">${esc(scoreSentence(it))}</span><span aria-hidden="true">${it.band === 'not_comparable' ? 'n/a' : esc(shortScore(it))}</span></span>
-        <span class="item-text"><span class="item-title">${it.is_sample ? '<span class="tag sample">sample</span> ' : ''}${esc(it.title)}</span>
+        <span class="item-text"><span class="item-title">${esc(it.title)}</span>
           <span class="item-line"><span class="price">${eur.format(it.asking_price)}</span> · ${esc(areaText(it))} · ${esc(it.municipality)}</span>
           ${flag ? `<span class="item-line flagline ${high ? 'high' : ''}">${high ? '▲' : '●'} ${esc(flag)}${it.flags.length > 1 ? ` +${it.flags.length - 1}` : ''}</span>` : ''}
         </span></button></li>`;
@@ -130,9 +130,8 @@
 
   function query() {
     const f = new FormData(form), q = new URLSearchParams();
-    const types = f.getAll('type'), bands = f.getAll('band'), epc = f.getAll('epc'), src = f.getAll('source');
+    const types = f.getAll('type'), bands = f.getAll('band'), epc = f.getAll('epc');
     if (types.length < 4) q.set('type', types.join(',') || 'none');
-    if (src.length === 1) q.set('source', src[0]);
     if (bands.length < 4) q.set('band', bands.join(',') || 'none');
     if (epc.length < EPC_ALL.length) q.set('epc', epc.join(','));
     for (const k of ['min_price', 'max_price', 'min_area', 'max_area', 'max_risk']) if (f.get(k)) q.set(k, f.get(k));
@@ -148,9 +147,8 @@
   // One chip per active filter; the x removes that filter (sets it to "everything").
   function describe() {
     const f = new FormData(form), out = [];
-    const types = f.getAll('type'), bands = f.getAll('band'), epc = f.getAll('epc'), src = f.getAll('source');
+    const types = f.getAll('type'), bands = f.getAll('band'), epc = f.getAll('epc');
     const names = { house: 'Houses', apartment: 'Apartments', land: 'Building land', other: 'Other property' };
-    if (src.length === 1) out.push({ key: 'source', text: src[0] === 'real' ? 'Real listings only' : 'Sample listings only' });
     if (types.length < 4) out.push({ key: 'type', text: types.length ? types.map(t => names[t]).join(', ') : 'No property type' });
     if (epc.length < EPC_ALL.length) {
       const labels = epc.filter(e => e.length === 1);
@@ -173,14 +171,14 @@
     const set = (sel, fn) => form.querySelectorAll(sel).forEach(fn);
     const all = name => set(`input[name=${name}]`, i => { i.checked = true; });
     ({
-      type: () => all('type'), epc: () => all('epc'), band: () => all('band'), source: () => all('source'),
+      type: () => all('type'), epc: () => all('epc'), band: () => all('band'),
       area: () => { form.elements.min_area.value = ''; form.elements.max_area.value = ''; },
       price: () => { form.elements.min_price.value = ''; form.elements.max_price.value = ''; },
       discount: () => { form.elements.min_discount.value = 0; },
       risk: () => { form.elements.max_risk.value = ''; },
     })[key]();
   }
-  function clearAll() { for (const k of ['source', 'type', 'epc', 'band', 'area', 'price', 'discount', 'risk']) clearFilter(k); load(); }
+  function clearAll() { for (const k of ['type', 'epc', 'band', 'area', 'price', 'discount', 'risk']) clearFilter(k); load(); }
 
   function renderFilterBar(count) {
     const chips = describe(), def = isDefault(), total = state.meta?.counts?.listings;
@@ -199,7 +197,7 @@
       live.hidden = false;
       live.innerHTML = m.live_status === 'ok'
         ? `<b>${m.counts.real} live government sales</b>, collected ${new Date(m.real_refreshed).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}, refreshed daily.`
-        : '<b>Live government sales are being refreshed.</b> They return after the next daily collection; switch on sample listings to explore meanwhile.';
+        : '<b>Live government sales are being refreshed.</b> They return after the next daily collection.';
     }
   }
   $('#fb-chips').addEventListener('click', e => {
@@ -218,7 +216,7 @@
     const q = query(), seq = ++loadSeq;
     $('#disc-out').textContent = form.elements.min_discount.value;
     try {
-      const data = checked('epc').length && checked('source').length ? await api(`/api/listings?${q}`) : { count: 0, items: [] };
+      const data = checked('epc').length ? await api(`/api/listings?${q}`) : { count: 0, items: [] };
       if (seq !== loadSeq) return;                     // a newer request won
       state.items = data.items;
       $('#apply-count').textContent = `${data.count} ${data.count === 1 ? 'listing' : 'listings'}`;
@@ -308,11 +306,9 @@
     const conf = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' }[d.confidence];
     const n = d.explanation?.n_local;
     body.innerHTML = `
-      <p class="d-kicker"><span class="tag ${d.is_sample ? 'sample' : 'open'}">${d.is_sample ? 'Sample' : 'Real listing'}</span> ${esc(d.kind_label || TYPE[d.property_type])} · ${esc(d.municipality)}, ${esc(d.province)}</p>
+      <p class="d-kicker"><span class="tag open">Real listing</span> ${esc(d.kind_label || TYPE[d.property_type])} · ${esc(d.municipality)}, ${esc(d.province)}</p>
       <h2 class="d-title" id="detail-title">${esc(d.title)}</h2>
-      ${d.is_sample
-        ? '<p class="goto disabled" aria-disabled="true">Sample listing: there is no real advert to open</p>'
-        : `<a class="goto" id="goto-listing" href="${esc(d.source_url)}" target="_blank" rel="noopener">View this listing on ${esc((d.source_name || 'the source').split(' (')[0])}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+      ${`<a class="goto" id="goto-listing" href="${esc(d.source_url)}" target="_blank" rel="noopener">View this listing on ${esc((d.source_name || 'the source').split(' (')[0])}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
           ${(d.also_on || []).map(o => `<a class="goto also" href="${esc(o.source_url)}" target="_blank" rel="noopener">Also listed on ${esc(o.source_name.split(' (')[0])} ↗</a>`).join('')}`}
       <p class="d-sub">${d.address ? `${esc(d.address)} · ` : ''}${area ? `${int.format(area)} m²${d.property_type === 'land' ? ' plot' : d.property_type === 'other' ? '' : ' living area'}` : d.plot_area ? `${int.format(d.plot_area)} m² plot` : 'Area unknown'} · ${esc(SALE[d.sale_type])}</p>
       <div class="scorecard ${d.band}">
@@ -336,9 +332,7 @@
       ${costsHtml(d)}
       ${contextHtml(d)}
       ${explainHtml(d)}
-      ${d.is_sample
-        ? '<p class="src"><b>Source:</b> sample listing, invented for this demo (no link). Going rate from Statbel; zoning and flood status looked up on the real Flemish maps at this spot.</p>'
-        : `<p class="src"><b>Source:</b> ${esc(d.source_name)}. <a href="${esc(d.source_url)}" target="_blank" rel="noopener">Open the listing there ↗</a><br>Collected ${d.fetched_at ? fmtDate(d.fetched_at) : ''}. Facts only; check every detail on the source page. Going rate from Statbel; zoning and flood from the Flemish maps where the seller did not state them.</p>`}`;
+      ${`<p class="src"><b>Source:</b> ${esc(d.source_name)}. <a href="${esc(d.source_url)}" target="_blank" rel="noopener">Open the listing there ↗</a><br>Collected ${d.fetched_at ? fmtDate(d.fetched_at) : ''}. Facts only; check every detail on the source page. Going rate from Statbel; zoning and flood from the Flemish maps where the seller did not state them.</p>`}`;
   }
 
   async function select(id, fromList = false) {
@@ -471,6 +465,14 @@
   });
 
   // ---------------------------------------------------------------- about + notice
+  const immo = $('#immoweb');
+  $('#btn-immoweb').addEventListener('click', () => immo.showModal());
+  document.addEventListener('click', e => {
+    const o = e.target.closest('[data-open="immoweb"]');
+    if (o) { e.preventDefault(); if (about.open) about.close(); immo.showModal(); }
+  });
+  immo.querySelector('[data-close]').addEventListener('click', () => immo.close());
+  immo.addEventListener('click', e => { if (e.target === immo) immo.close(); });
   const about = $('#about');
   $('#btn-about').addEventListener('click', () => about.showModal());
   $('#about-close').addEventListener('click', () => about.close());
@@ -489,11 +491,11 @@
 
   function renderAbout(meta) {
     $('#about-sources').innerHTML = meta.sources.map(s =>
-      `<li><b>${esc(s.name)}</b><span class="tag ${s.access}">${s.access === 'open' ? 'used' : s.access === 'sample' ? 'optional demo' : 'not used'}</span><small>${esc(s.terms)}</small></li>`).join('');
+      `<li><b>${esc(s.name)}</b><span class="tag ${s.access}">${s.access === 'open' ? 'used' : 'not used'}</span><small>${esc(s.terms)}</small></li>`).join('');
     $('#about-coverage').textContent = `${meta.provinces.join(', ')}. West-Vlaanderen is not included yet.`;
-    const real = meta.counts?.real ?? 0, sample = meta.counts?.sample ?? 0;
+    const real = meta.counts?.real ?? 0;
     $('#about-etl').textContent = meta.real_refreshed
-      ? `Last collected ${new Date(meta.real_refreshed).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}: ${real} real listings in the covered provinces (plus ${sample} optional sample listings).`
+      ? `Last collected ${new Date(meta.real_refreshed).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}: ${real} real listings in the covered provinces.`
       : '';
     if (meta.real_refreshed) $('#foot-refreshed').textContent = `${real} real government sales · updated ${new Date(meta.real_refreshed).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`;
     $('#about-asof').textContent = `Going rates as of ${fmtDate(meta.as_of)}, from Statbel data up to ${meta.statbel_window_end}. Cost rules checked ${fmtDate(meta.method.costs.verified)}. Version ${meta.version}.`;
@@ -509,10 +511,10 @@
     map.invalidateSize();
     if (state.items.length && map.getSize().x > 50) map.fitBounds(L.latLngBounds(state.items.map(it => [it.lat, it.lon])), { padding: [24, 24], maxZoom: 11 });
     const id = decodeURIComponent(location.hash.slice(1));
-    if (/^(S\d{4}|FI-[\w-]+|VT-[\w-]+)$/.test(id)) select(id, true);            // works even when filters hide the pin
+    if (/^[A-Za-z0-9][\w-]{1,80}$/.test(id)) select(id, true);            // works even when filters hide the pin
   })();
   addEventListener('hashchange', () => {
     const id = decodeURIComponent(location.hash.slice(1));
-    if (/^(S\d{4}|FI-[\w-]+|VT-[\w-]+)$/.test(id) && id !== state.selected) select(id, true);
+    if (/^[A-Za-z0-9][\w-]{1,80}$/.test(id) && id !== state.selected) select(id, true);
   });
 })();

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .base import BlockedSource, SourceInfo
-from . import government, sample
+from . import government
 
 SOURCES: list[SourceInfo] = [
     SourceInfo("statbel", "Statbel – sales of real estate (notarial deeds)", "statistics", "open",
@@ -15,7 +15,6 @@ SOURCES: list[SourceInfo] = [
                "Modellicentie gratis hergebruik. Bron: VMM."),
     SourceInfo("grb", "Digitaal Vlaanderen – cadastral parcels (Adpf)", "map", "open",
                "Modellicentie gratis hergebruik v1.0. Bron: GRB, Digitaal Vlaanderen."),
-    sample.INFO,
     SourceInfo("biddit", "Biddit – notarial online auctions", "auction", "blocked",
                "Terms (7 May 2024) forbid reproducing or exploiting the listings (art. I.3, I.9)."),
     SourceInfo("notaris", "immo.notaris.be – notaries' listings", "portal", "blocked",

@@ -8,7 +8,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-from .adapters import sample, statbel
+from .adapters import statbel
 from .adapters.registry import SOURCES
 from .config import DATA_DIR, INCLUDED_PROVINCES
 from .geo import MUNICIPALITIES, PROVINCES
@@ -21,31 +21,13 @@ from .scoring.score import FAIR_BAND, Scorer
 DISCLAIMER = (
     "Going Rate is a listings-and-data tool, not investment, legal or tax advice. Scores compare an asking "
     "price with a statistical estimate from public sale statistics and can be wrong. "
-    "Real listings come from government property sales (Finimmoweb, Vastgoedtransacties); sample listings are invented "
-    "and marked as such. Always visit the property, read the sale conditions and ask a notary."
+    "Listings are real government property sales (Finimmoweb, Vastgoedtransacties), loaded live. "
+    "Always visit the property, read the sale conditions and ask a notary."
 )
 
 
 def build_index() -> StatsIndex:
-    stats = statbel.read_csv(DATA_DIR / "statbel_sales.csv")
-    base = StatsIndex(stats)
-    return StatsIndex(stats + sample.land_stats(base))
-
-
-def build(as_of: Optional[date] = None, now: Optional[datetime] = None):
-    as_of = as_of or date.today()
-    index = build_index()
-    scorer = Scorer(index, as_of)
-
-    def price_of(l: Listing):
-        l.asking_price = 1
-        return scorer.score(l, now).expected_price
-
-    items = sample.listings(index, price_of)
-    for l in items:
-        l.is_sample, l.source_name = True, "Sample listing (invented)"
-    scored = [(l, scorer.score(l, now)) for l in items]
-    return index, scorer, scored
+    return StatsIndex(statbel.read_csv(DATA_DIR / "statbel_sales.csv"))
 
 
 def _listing_json(l: Listing, r) -> dict:
@@ -57,18 +39,15 @@ def _listing_json(l: Listing, r) -> dict:
 
 
 def export(out_dir: Path, as_of: Optional[date] = None) -> dict:
-    """Write what the Worker needs and nothing about real places:
-    model.json  - Statbel going rates per municipality and type, model settings, cost rules
-    sample.json - the invented demo listings, already scored
-    Real listings are collected live by the Worker (worker/live.js) and never written to disk."""
+    """Write worker/model.json: Statbel going rates per municipality and type, model settings and
+    cost rules. No listings: real listings are collected live (live-push) and never written to disk."""
     as_of = as_of or date.today()
-    index, scorer, scored = build(as_of)
-    samples = [_listing_json(l, r) for l, r in scored]
-
+    index = build_index()
+    scorer = Scorer(index, as_of)
     munis = []
     for nis, m in sorted(MUNICIPALITIES.items()):
         row = {"nis": nis, "name": m.name, "province": m.province}
-        for key in ("house_23", "house_4", "house", "apartment", "land"):
+        for key in ("house_23", "house_4", "house", "apartment"):
             b = scorer.baseline(nis, key)
             if b:
                 row[key] = {"median": b.median_price, "m2": round(b.price_m2), "price_m2": b.price_m2,
@@ -81,7 +60,7 @@ def export(out_dir: Path, as_of: Optional[date] = None) -> dict:
     from .scoring.hedonic import REF_PLOT_BY_KEY
     from .scoring.score import STRONG_MULTIPLIER
     meta = {
-        "app": "Going Rate", "version": "2.0.0", "as_of": as_of.isoformat(),
+        "app": "Going Rate", "version": "2.1.0", "as_of": as_of.isoformat(),
         "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "statbel_window_end": f"{index.last // 4}Q{index.last % 4 + 1}",
         "provinces": [PROVINCES[p] for p in sorted(INCLUDED_PROVINCES)],
@@ -90,15 +69,14 @@ def export(out_dir: Path, as_of: Optional[date] = None) -> dict:
                    "ref_plot": REF_PLOT_BY_KEY, "ask_margin": DEFAULT_ASK_MARGIN,
                    "coefficients": DEFAULT_COEFS.to_dict(), "costs": {**RULES, "breaks": _BREAKS}},
         "sources": [asdict(s) for s in SOURCES],
-        "counts": {"municipalities": len(munis), "sample": len(samples)},
+        "counts": {"municipalities": len(munis)},
     }
     out_dir.mkdir(parents=True, exist_ok=True)
     dump = lambda obj: json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
     (out_dir / "model.json").write_text(dump({"meta": meta, "municipalities": munis}), encoding="utf8")
-    (out_dir / "sample.json").write_text(dump({"listings": samples}), encoding="utf8")
-    old = out_dir / "data.json"
-    if old.exists():
-        old.unlink()
+    for old in ("data.json", "sample.json"):
+        if (out_dir / old).exists():
+            (out_dir / old).unlink()
     return meta
 
 
@@ -121,6 +99,19 @@ def parity_cases(out: Path) -> int:
              description="contact via WhatsApp"),
         dict(id="P8", property_type="house", nis="13040", living_area=190, plot_area=900, facades=4, epc="A", build_year=2020, asking_price=640_000, zoning=None),
         dict(id="P9", property_type="apartment", nis="24062", living_area=95, epc="B", ownership="bare", asking_price=150_000),
+        dict(id="P10", property_type="house", nis="12025", living_area=140, plot_area=250, facades=3, epc="C", build_year=1975,
+             sale_type="auction", asking_price=210_000),
+        dict(id="P11", property_type="apartment", nis="44021", living_area=80, epc="D", build_year=1990, asking_price=240_000,
+             sale_type="auction", price_kind="starting_bid", auction_phase="closed"),
+        # auction without a phase (generic public-sale flag) and a Biddit auction, both with a deadline
+        dict(id="P12", property_type="house", nis="71016", living_area=160, plot_area=400, facades=3, epc="D", build_year=1980,
+             zoning="residential", sale_type="auction", asking_price=180_000, deadline=now + timedelta(days=4, hours=2)),
+        dict(id="P13", property_type="house", nis="23062", living_area=150, plot_area=350, facades=2, epc="C", build_year=2001,
+             zoning="residential", flood_p="A", flood_g="A", sale_type="auction", auction_phase="bidding",
+             asking_price=250_000, deadline=now + timedelta(days=6)),
+        # Immoweb interactive sale: a private listing with a starting price (costs on the going rate)
+        dict(id="P14", property_type="apartment", nis="11002", living_area=90, epc="B", build_year=2010, zoning="residential",
+             flood_p="A", flood_g="A", price_kind="starting_bid", asking_price=150_000),
     ]
     out_rows = []
     for c in cases:

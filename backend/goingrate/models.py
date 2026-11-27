@@ -70,7 +70,7 @@ class Listing:
     on_vacancy_register: bool = False
     location_precision: str = "address"      # address | street | municipality
     description: str = ""
-    is_sample: bool = False                  # True for invented demo listings
+    is_sample: bool = False                  # always False: the app holds no invented listings
     source_name: str = ""                    # e.g. "Finimmoweb (FOD Financiën)"
     status: str = "for_sale"                 # for_sale | option | sold
     price_kind: str = "asking"               # asking | minimum_bid | starting_bid

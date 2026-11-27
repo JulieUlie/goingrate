@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=20261127-11">
+<link rel="stylesheet" href="style.css?v=20261127-13">
 </head>
 <body>
 <header class="top">
@@ -37,6 +37,9 @@
       <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
     </button>
+    <button class="btn ghost" id="btn-immoweb" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10l8-6 8 6v10h-5v-6H9v6z"/></svg><span class="hide-xs">Use on Immoweb</span>
+    </button>
     <button class="btn ghost" id="btn-about" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span class="hide-xs">About &amp; method</span>
     </button>
@@ -44,7 +47,7 @@
 </header>
 
 <div class="notice" id="notice" role="note">
-  <p><b>Not investment advice.</b> Scores compare a price with a statistical estimate and can be wrong. Listings are real government property sales (Finimmoweb, Vastgoedtransacties), refreshed daily; invented demo listings are off unless you switch them on.</p>
+  <p><b>Not investment advice.</b> Scores compare a price with a statistical estimate and can be wrong. The map shows real government property sales, loaded live. For Immoweb listings, use the <button type="button" class="linklike" data-open="immoweb">Going Rate extension</button>.</p>
   <button class="icon-btn" id="notice-close" aria-label="Hide this notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 
@@ -55,11 +58,6 @@
         <h2>Filters</h2>
         <button type="button" class="icon-btn" id="filters-close" aria-label="Close filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
-      <fieldset class="chips source">
-        <legend>Listings</legend>
-        <label><input type="checkbox" name="source" value="real" checked><span>Real (government sales)</span></label>
-        <label><input type="checkbox" name="source" value="sample"><span>Sample (demo)</span></label>
-      </fieldset>
       <fieldset class="chips">
         <legend>Property type</legend>
         <label><input type="checkbox" name="type" value="house" checked><span>Houses</span></label>
@@ -171,12 +169,31 @@
   <span id="foot-sources">Prices: Statbel (CC BY 4.0) · Maps: Digitaal Vlaanderen, Departement Omgeving, VMM · © OpenStreetMap</span>
 </footer>
 
+<dialog id="immoweb" aria-labelledby="immoweb-title">
+  <div class="about-inner">
+    <button class="icon-btn about-close" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="immoweb-title">Going Rate on Immoweb</h2>
+    <p class="lead">Browse Immoweb as usual. On every listing you open, a Going Rate panel shows the going rate, how far the price is above or below it, the risk flags and the total cost to buy.</p>
+    <p><a class="goto" id="ext-download" href="downloads/going-rate-immoweb.zip" download>Download the extension (Chrome, Edge, Brave)</a></p>
+    <h3>Install in one minute</h3>
+    <ol class="steps">
+      <li>Unzip the download to a folder you keep.</li>
+      <li>Open <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>) and switch on <b>Developer mode</b>.</li>
+      <li>Click <b>Load unpacked</b> and choose the unzipped folder.</li>
+      <li>Open any house, apartment or plot for sale on Immoweb in Antwerpen, Limburg, Oost-Vlaanderen or Vlaams-Brabant.</li>
+    </ol>
+    <h3>What it sends, and what it does not</h3>
+    <p>The extension runs only in your own browser, on the Immoweb page you opened yourself. From that one page it sends Going Rate only the facts it needs for the score: property type, asking price, postcode, municipality, street and house number, living and plot area, number of facades, building year, EPC label, sale type, map position and the P and G flood scores. Going Rate uses the address only to look up the municipality with the Digitaal Vlaanderen geolocation service, and stores nothing. It never copies, stores or publishes Immoweb listings, never opens other pages, and sends no link, photos, descriptions or contact details.</p>
+    <p class="fine">Not investment advice. Going rates come from Statbel's notarial sale prices.</p>
+  </div>
+</dialog>
+
 <dialog id="about" aria-labelledby="about-title">
   <div class="about-inner">
     <button class="icon-btn about-close" id="about-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2 id="about-title">About Going Rate</h2>
     <p class="lead">A map of property listings in Flanders where every listing shows how its price compares with the going rate: what similar homes recently sold for nearby. It is a listings-and-data tool. It does not tell you what to buy.</p>
-    <div class="warn"><b>Not investment, legal or tax advice.</b> A score is a statistical estimate and can be wrong. Listings are real property sales by the federal and Flemish government, collected automatically from their public websites; their prices are minimum bids. Invented demo listings can be switched on and are always marked. Always visit, read the sale conditions and ask a notary.</div>
+    <div class="warn"><b>Not investment, legal or tax advice.</b> A score is a statistical estimate and can be wrong. The map shows real property sales by the federal and Flemish government, loaded live from their public websites; their prices are minimum bids. Always visit, read the sale conditions and ask a notary.</div>
     <h3>How the score works</h3>
     <ol class="steps">
       <li><b>Baseline.</b> Statbel's median sale price from notarial deeds, per municipality and type (houses with 2–3 facades, detached houses, apartments). We pool the most recent quarters, half years or year with a published median.</li>
@@ -188,7 +205,7 @@
     </ol>
     <p>A low price is never shown without its risk flags: zoning, flood maps, EPC and the renovation obligation, auctions and deadlines, ownership limits and scam patterns. Some prices are not comparable at all, such as an auction's starting bid, bare ownership or farmland.</p>
     <h3>Where the listings come from</h3>
-    <p>Real estate portals (Immoweb, Zimmo, Immovlan) and the notaries' platforms (Biddit, immo.notaris.be) do not allow their listings to be reused, so Going Rate does not collect them. The real listings come from the two public sites where the government sells property: <b>Finimmoweb</b> (federal) and <b>Vastgoedtransacties</b> (Flemish). Only facts are kept (price, type, area, EPC, flood scores, zoning, deadline), and every listing links back to its page there.</p>
+    <p>Real estate portals (Immoweb, Zimmo, Immovlan) and the notaries' platforms (Biddit, immo.notaris.be) do not allow their listings to be reused, so Going Rate does not collect them. To see the going rate on Immoweb itself, use the <button type="button" class="linklike" data-open="immoweb">Going Rate extension</button>. The real listings come from the two public sites where the government sells property: <b>Finimmoweb</b> (federal) and <b>Vastgoedtransacties</b> (Flemish). Only facts are kept (price, type, area, EPC, flood scores, zoning, deadline), and every listing links back to its page there.</p>
     <p id="about-etl" class="fine"></p>
     <h3>Coverage</h3>
     <p id="about-coverage">Antwerpen, Limburg, Oost-Vlaanderen and Vlaams-Brabant. West-Vlaanderen is not included yet.</p>
@@ -199,6 +216,6 @@
 </dialog>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="app.js?v=20261127-11"></script>
+<script src="app.js?v=20261127-13"></script>
 </body>
 </html>

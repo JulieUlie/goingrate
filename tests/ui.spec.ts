@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('#fb-count')).toContainText('showing');
 });
 
-// Most UI tests need plenty of pins: lift the default filters (real only, EPC A/B, 55 m²).
+// Most UI tests need every pin: lift the default filters (EPC A/B or land, 55 m²).
 async function showAll(page) {
   await page.locator('#fb-all').click();
   await expect(page.locator('#fb-title')).toHaveText('No filters');
@@ -15,14 +15,13 @@ async function showAll(page) {
 
 test('entry applies the default filters and says so', async ({ page, request }) => {
   const all = (await (await request.get('/api/listings')).json()).count;
-  const { count } = await (await request.get('/api/listings', { params: { source: 'real', epc: 'A,B,land', min_area: 55 } })).json();
+  const { count } = await (await request.get('/api/listings', { params: { epc: 'A,B,land', min_area: 55 } })).json();
   expect(count).toBeLessThan(all);
   await expect(page.locator('.pin')).toHaveCount(count);
   const bar = page.locator('#filterbar');
   await expect(bar).toBeVisible();
   await expect(bar).toContainText('Default filters on');
   await expect(bar).toContainText(`showing ${count} of ${all} listings`);
-  await expect(bar.getByRole('button', { name: /Real listings only/ })).toBeVisible();
   await expect(bar.getByRole('button', { name: /EPC A, B or land/ })).toBeVisible();
   await expect(bar.getByRole('button', { name: /At least 55 m²/ })).toBeVisible();
   await bar.getByRole('button', { name: `Show all ${all}` }).click();
@@ -34,16 +33,17 @@ test('entry applies the default filters and says so', async ({ page, request }) 
 
 test('removing one filter chip widens the results', async ({ page }) => {
   const before = await page.locator('.pin').count();
-  await page.getByRole('button', { name: /Remove filter: Real listings only/ }).click();
+  await page.getByRole('button', { name: /Remove filter: EPC/ }).click();
   await expect.poll(() => page.locator('.pin').count()).toBeGreaterThan(before);
   await expect(page.locator('#fb-title')).toHaveText('Filters on');
-  await expect(page.locator('input[name=source][value=sample]')).toBeChecked();
+  await expect(page.locator('input[name=epc][value=E]')).toBeChecked();
 });
 
 test('real listings link to their government source', async ({ page, request }) => {
-  const { items } = await (await request.get('/api/listings', { params: { source: 'real' } })).json();
-  expect(items.length).toBeGreaterThan(0);
-  await page.goto(`/#${items[0].id}`);
+  const { items } = await (await request.get('/api/listings')).json();
+  const gov = items.find((i: any) => i.source_name && /Finimmoweb|Vastgoedtransacties/.test(i.source_name));
+  expect(gov).toBeTruthy();
+  await page.goto(`/#${gov.id}`);
   const detail = page.locator('#detail');
   await expect(detail.locator('.d-kicker')).toContainText('Real listing');
   const link = detail.getByRole('link', { name: /Open the listing there/ });
@@ -63,7 +63,7 @@ test('opening a listing shows score, flags, costs and the going-rate breakdown',
   await expect(detail.locator('.scorecard .big')).toHaveText(/going rate|Not comparable/);
   await expect(detail.locator('.flag').first()).toBeVisible();
   await expect(detail.getByRole('heading', { name: 'Total cost to buy' })).toBeVisible();
-  await expect(page).toHaveURL(/#S\d{4}$/);
+  await expect(page).toHaveURL(/#[\w-]+$/);
   await page.keyboard.press('Escape');
   await expect(detail).toBeHidden();
 });
@@ -105,7 +105,7 @@ test('about explains the method and lists sources with their status', async ({ p
   await page.getByRole('button', { name: /About/ }).click();
   const dlg = page.getByRole('dialog');
   await expect(dlg).toContainText('Not investment, legal or tax advice');
-  await expect(dlg.locator('.sources li')).toHaveCount(15);
+  await expect(dlg.locator('.sources li')).toHaveCount(14);
   await expect(dlg).toContainText('West-Vlaanderen is not included yet');
 });
 
@@ -120,6 +120,22 @@ test('no serious accessibility violations', async ({ page }) => {
   const results = await new AxeBuilder({ page }).exclude('.leaflet-container').analyze();
   const serious = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical');
   expect(serious.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+});
+
+test('Immoweb dialog offers the extension download and explains what it sends', async ({ page }) => {
+  await page.getByRole('button', { name: /Use on Immoweb/ }).click();
+  const dlg = page.getByRole('dialog', { name: 'Going Rate on Immoweb' });
+  await expect(dlg).toBeVisible();
+  await expect(dlg.getByRole('link', { name: /Download the extension/ })).toHaveAttribute('href', 'downloads/going-rate-immoweb.zip');
+  await expect(dlg).toContainText('never copies, stores or publishes Immoweb listings');
+});
+
+test('no invented listings anywhere', async ({ page, request }) => {
+  await showAll(page);
+  await expect(page.locator('.tag.sample')).toHaveCount(0);
+  await expect(page.locator('input[name=source]')).toHaveCount(0);
+  const meta = await (await request.get('/api/meta')).json();
+  expect(meta.counts.sample ?? 0).toBe(0);
 });
 
 test('dark mode by default, light mode on request and remembered', async ({ page }) => {

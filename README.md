@@ -19,7 +19,7 @@ The listings are **real property sales by the government**, collected once a day
   - It reads the facts, fills in zoning and flood status from the Flemish maps where the seller did not state them, and scores each listing.
   - It puts the result into **Workers KV with a 36-hour expiry**.
 - **Nothing stored:** the GitHub runner is discarded after each run, and nothing is committed. If a day is missed, the data deletes itself.
-- **Serving:** the Worker reads that KV value, keeps it in memory for at most 5 minutes, and merges it with the optional sample listings.
+- **Serving:** the Worker reads that KV value and keeps it in memory for at most 5 minutes.
 - **Why not collect inside Cloudflare:** the free Workers plan allows 10 ms of computing time per request, too little to read about 15 MB of government pages.
 - **Prices are minimum bids**, so a real listing is never scored as a deal. The panel shows how far the minimum bid sits below the going rate, the "Government sale, minimum bid" flag, and the costs calculated on the going rate.
 - **Houses without a living area:** when only the plot is published, the going rate assumes a typical house for the municipality, at low confidence.
@@ -28,12 +28,20 @@ The listings are **real property sales by the government**, collected once a day
 
 **Not collected:** Immoweb, Zimmo and Immovlan block automated access or forbid reuse. Biddit's terms (7 May 2024, art. I.3 and I.9) and immo.notaris.be's terms forbid reusing their listings.
 
-The invented **sample listings** are still there for the demo. They are off by default and marked "sample" wherever they appear.
+## Going Rate on Immoweb (browser extension)
+Immoweb's terms forbid automated copying and reuse of its listings, so they never appear on the Going Rate map. Instead, `extension/` is a Chrome/Edge extension ("Going Rate for Immoweb"):
+- You browse Immoweb yourself. On a listing you open, the extension reads that one page's price, type, area, postcode, EPC and building year in your own browser.
+- It sends only those facts to `POST /api/score`, which returns the going rate, the score, the risk flags and the total cost.
+- It shows the result in a panel on the Immoweb page.
+- Nothing is stored, crawled or published.
+
+Download it from the site ("Use on Immoweb"), or from `site/downloads/going-rate-immoweb.zip`. Install via `chrome://extensions` → Developer mode → Load unpacked.
+
+There are **no invented listings** in the app: the map shows only live government sales.
 
 ## Using the map
 - **Dark mode by default**, with a light/dark toggle in the top bar. The choice is remembered.
 - **Default filters**:
-  - Real listings only. Sample listings can be switched on.
   - EPC **A or B**, or building land, which needs no EPC (E and F carry a renovation obligation).
   - At least **55 m²**.
 - A bar on the map says that these filters are on and how many listings they hide. Each filter is a chip you can remove, and *Show all* lifts them all.
@@ -62,7 +70,7 @@ The invented **sample listings** are still there for the demo. They are off by d
 - **Ownership:** bare ownership and leasehold.
 - **Registers:** vacancy and neglect registers.
 - **Price signals:** unusually low prices, and scam patterns (far below the going rate plus no exact address or odd payment wording).
-- **Data:** thin price data, approximate location, sample going rate.
+- **Data:** thin price data, approximate location.
 
 ### Total cost
 Every listing shows the registration duties and notary costs:
@@ -81,7 +89,7 @@ Rules and sources are in `backend/goingrate/scoring/costs.py`.
 | Departement Omgeving, gewestplan/RUP (Gratis open data licentie Vlaanderen v1.2) | Zoning at each pin, map layer | **used**. Informative, not legally binding. |
 | VMM informatieplicht flood maps (Modellicentie gratis hergebruik) | Flood flag, map layer | **used** |
 | Digitaal Vlaanderen Adpf parcels | Map layer | **used** |
-| Building land | Going rate for land | **sample**. Statbel has no current series. |
+| Building land | Going rate for land | **none**. Statbel publishes no current series, so land gets no going rate. |
 | Finimmoweb, Vastgoedtransacties (public government sites) | Real listings | **used**. Facts only, linked back. |
 | Digitaal Vlaanderen geolocation | Geocoding government-sale addresses | **used** |
 | Immoweb, Zimmo, Immovlan, Biddit, immo.notaris.be, vacancy registers | Listings | **blocked**. Terms or bot protection forbid reuse. |
@@ -92,13 +100,14 @@ Attribution: *Source: Statbel (Directorate-General Statistics – Statistics Bel
 
 ```
 backend/                 Python 3.14: ingestion, scoring, FastAPI
-  goingrate/adapters/    statbel.py, vlaanderen.py (boundaries, zoning, flood), sample.py, registry.py (blocked portals)
+  goingrate/adapters/    statbel.py, vlaanderen.py (boundaries, zoning, flood), government.py + web.py (live listings), registry.py (blocked portals)
   goingrate/scoring/     baseline.py, hedonic.py, costs.py, flags.py, score.py
   goingrate/api.py       FastAPI: /api/meta, /api/listings, /api/listings/{id}, /api/municipalities
   db/schema.sql          PostgreSQL + PostGIS schema (listings, price stats, baselines, scores, watchlists)
-  data/                  Statbel extract, municipalities, cached zoning/flood lookups
+  data/                  Statbel extract and municipality boundaries (no listings)
   tests/                 pytest: 45 tests
-worker/index.js          The same API on Cloudflare Workers: model.json (going rates) + sample.json + live listings from KV
+worker/index.js          The same API on Cloudflare Workers: model.json (going rates) + live listings from KV + /api/score
+extension/               Chrome/Edge extension: Going Rate panel on Immoweb listing pages
 site/                    Leaflet front end (responsive: desktop, tablet, phone)
 tests/                   Playwright: API, desktop UI, tablet and phone (30 tests)
 ```
@@ -110,8 +119,7 @@ cd backend
 python -m venv .venv && .venv/Scripts/pip install fastapi uvicorn pytest numpy httpx
 .venv/Scripts/python -m goingrate.cli fetch-statbel          # optional: refresh the Statbel extract
 .venv/Scripts/python -m goingrate.cli fetch-municipalities   # optional: refresh boundaries
-.venv/Scripts/python -m goingrate.cli build-context          # optional: zoning/flood lookups (network)
-.venv/Scripts/python -m goingrate.cli export                 # write worker/model.json (going rates) + worker/sample.json
+.venv/Scripts/python -m goingrate.cli export                 # write worker/model.json (Statbel going rates; no listings)
 .venv/Scripts/python -m goingrate.cli live-push              # collect real listings now and put them in KV for 36 h
 .venv/Scripts/python -m pytest -q
 .venv/Scripts/python -m goingrate.cli serve                  # FastAPI on :8132 (/docs)

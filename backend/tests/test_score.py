@@ -76,7 +76,7 @@ def test_farmland_is_not_building_land(scorer):
                                   epc=None, build_year=None, zoning="agricultural", asking_price=40_000), NOW)
     assert r.band == "not_comparable"
     assert any(f.code == "zoning" and f.level == "high" for f in r.flags)
-    assert any(f.code == "sample_baseline" for f in r.flags)
+    assert not any(f.code == "sample_baseline" for f in r.flags)
 
 
 def test_auction_starting_bid_is_not_a_price_and_costs_use_the_going_rate(scorer):
@@ -85,6 +85,42 @@ def test_auction_starting_bid_is_not_a_price_and_costs_use_the_going_rate(scorer
     assert r.band == "not_comparable" and r.costs["basis"] == "expected"
     auction = next(f for f in r.flags if f.code == "auction")
     assert "in 5 days" in auction.detail
+    assert auction.title == "Online auction (bidding)" and "8 days" in auction.detail
+
+
+STARTING = "Starting price of a public sale or auction, not a selling price: bidding usually ends higher."
+
+
+def test_auction_without_a_phase_gets_a_generic_public_sale_flag(scorer):
+    r = scorer.score(make_listing(asking_price=200_000, sale_type="auction", deadline=NOW + timedelta(days=5)), NOW)
+    assert r.band == "not_comparable" and r.comparable_reason == STARTING
+    auction = next(f for f in r.flags if f.code == "auction")
+    assert (auction.level, auction.title) == ("medium", "Public sale")
+    assert auction.detail.startswith("Sold at a public sale (notary or online auction). The price shown is a starting price;")
+    assert "in 5 days" in auction.detail
+    for biddit_only in ("8 days", "5 minutes", "loan condition", "6 weeks"):
+        assert biddit_only not in auction.detail
+    assert r.costs["scenarios"][0]["key"] == "public_sale" and r.costs["basis"] == "expected"
+
+
+def test_closed_auction_keeps_the_biddit_text_and_is_comparable(scorer):
+    r = scorer.score(make_listing(sale_type="auction", auction_phase="closed"), NOW)
+    assert r.comparable_reason is None and r.band in ("under", "fair", "over")
+    auction = next(f for f in r.flags if f.code == "auction")
+    assert auction.title == "Online auction (closed)" and "5 minutes" in auction.detail
+
+
+def test_private_listing_with_a_starting_price_is_not_comparable(scorer):
+    # Immoweb interactive sale: a private sale published with a starting price.
+    exp = going_rate(scorer)
+    r = scorer.score(make_listing(asking_price=round(exp * 0.7), price_kind="starting_bid"), NOW)
+    assert r.band == "not_comparable" and r.comparable_reason == STARTING
+    assert not any(f.code in ("auction", "low_price", "scam") for f in r.flags)
+    assert [s["key"] for s in r.costs["scenarios"]] == ["duties_standard", "duties_own_home"]
+    assert r.costs["basis"] == "expected" and r.costs["price"] == round(exp)
+    # a starting price above the going rate: the costs stay on the price itself
+    r = scorer.score(make_listing(asking_price=round(exp * 1.2), price_kind="starting_bid"), NOW)
+    assert r.comparable_reason == STARTING and r.costs["basis"] == "asking"
 
 
 def test_epc_f_triggers_the_six_year_renovation_obligation(scorer):

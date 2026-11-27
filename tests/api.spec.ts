@@ -15,16 +15,16 @@ test('meta carries the disclaimer, coverage and licences', async ({ request }) =
 
 test('filters combine and every result respects them', async ({ request }) => {
   const all = await (await request.get('/api/listings')).json();
-  expect(all.count).toBeGreaterThan(200);
+  expect(all.count).toBeGreaterThan(5);
   const res = await request.get('/api/listings', {
-    params: { type: 'house,apartment', max_price: 400000, min_discount: 10, max_risk: 'medium' },
+    params: { type: 'house,apartment', max_price: 600000, min_discount: 10, max_risk: 'medium' },
   });
   const data = await res.json();
   expect(data.count).toBeGreaterThan(0);
   expect(data.count).toBeLessThan(all.count);
   for (const it of data.items) {
     expect(['house', 'apartment']).toContain(it.property_type);
-    expect(it.asking_price).toBeLessThanOrEqual(400000);
+    expect(it.asking_price).toBeLessThanOrEqual(600000);
     expect(it.score).toBeGreaterThanOrEqual(0.10);
     expect(it.risk_level).not.toBe('high');
   }
@@ -42,19 +42,19 @@ test('EPC filter keeps the chosen labels, land and the minimum area', async ({ r
   expect((await request.get('/api/listings?epc=G')).status()).toBe(400);
 });
 
-test('real listings are government sales with a source link', async ({ request }) => {
-  const { items } = await (await request.get('/api/listings', { params: { source: 'real' } })).json();
-  expect(items.length).toBeGreaterThan(0);
-  for (const it of items) {
+test('government listings are minimum bids with a source link', async ({ request }) => {
+  const { items } = await (await request.get('/api/listings')).json();
+  const gov = items.filter((i: any) => /Finimmoweb|Vastgoedtransacties/.test(i.source_name || ''));
+  expect(gov.length).toBeGreaterThan(0);
+  for (const it of gov) {
     expect(it.is_sample).toBe(false);
     expect(it.price_kind).toBe('minimum_bid');
+    expect(it.band).toBe('not_comparable');
     const d = await (await request.get(`/api/listings/${it.id}`)).json();
     expect(d.source_url).toMatch(/^https:\/\/(www\.finimmoweb\.be|vastgoedtransacties\.be)\//);
     expect(d.flags.some((f: any) => f.code === 'public_sale')).toBe(true);
   }
-  const samples = (await (await request.get('/api/listings', { params: { source: 'sample' } })).json()).items;
-  for (const it of samples) expect(it.is_sample).toBe(true);
-  expect((await request.get('/api/listings?source=fake')).status()).toBe(400);
+  for (const it of items) expect(it.is_sample).toBe(false);
 });
 
 test('bbox limits results to the box', async ({ request }) => {

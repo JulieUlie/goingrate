@@ -1,6 +1,7 @@
-"""Transform tests for the real-listing adapters, on saved pages (no network).
+"""Transform tests for the real-listing adapters, on synthetic pages (no network).
 
-The two fixture pages are anonymised copies: fictitious street, no names, e-mail or phone numbers."""
+The two fixture pages are small hand-written pages: only the layout and labels the parsers need
+mimic the real sites; every value (street, coordinates, prices, URLs) is invented."""
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -28,28 +29,31 @@ def test_euro_parsing(text, expected):
 
 
 def test_finimmoweb_detail_page():
-    url = "https://www.finimmoweb.be/nl/aanbod/deinze_nevele_voorbeeldstraat_1_bus_101"
-    l = government.parse_finimmoweb(url, (FIX / "finimmoweb_deinze.html").read_text(encoding="utf8"), NOW)
+    url = "https://www.finimmoweb.be/nl/aanbod/voorbeeld"
+    l = government.parse_finimmoweb(url, (FIX / "finimmoweb_synthetic.html").read_text(encoding="utf8"), NOW)
     assert l.property_type == "apartment" and l.asking_price == 98000 and l.living_area == 108
-    assert l.epc == "C" and l.flood_p == "C" and l.zoning == "residential"
+    assert l.epc == "C" and (l.flood_p, l.flood_g) == ("C", "C") and l.zoning == "residential"
+    assert l.cost_pct == 0.14 and l.address == "Voorbeeldstraat 1, 9800 Deinze" and l.kind_label == "Appartement"
+    assert l.id == "FI-voorbeeld" and l.title == "Appartement met twee slaapkamers"
     assert l.price_kind == "minimum_bid" and l.sale_type == "public_sale" and l.status == "for_sale"
     assert l.deadline.date().isoformat() == "2026-11-30"
-    assert (round(l.lat, 3), round(l.lon, 3)) == (51.032, 3.546)
-    assert government._place(l) is not None and l.nis.startswith("44")     # Deinze, Oost-Vlaanderen
+    assert (round(l.lat, 3), round(l.lon, 3)) == (50.985, 3.53)
+    assert government._place(l) is not None and l.nis.startswith("44")     # Deinze centre, Oost-Vlaanderen
     assert not l.is_sample and l.source_url == url
 
 
 def test_vastgoedtransacties_detail_page(monkeypatch):
-    monkeypatch.setattr(government, "geocode", lambda address: (51.3963, 4.4710))
-    url = "https://vastgoedtransacties.be/gebouwen_te_koop/woning-te-2920-kalmthout-voorbeelddreef-1/"
-    l = government.parse_vastgoed(url, (FIX / "vastgoed_kalmthout.html").read_text(encoding="utf8"), NOW)
-    assert l.address == "Voorbeelddreef 1, 2920 Kalmthout"
+    monkeypatch.setattr(government, "geocode", lambda address: (51.3840, 4.4740))
+    url = "https://vastgoedtransacties.be/gebouwen_te_koop/voorbeeld/"
+    l = government.parse_vastgoed(url, (FIX / "vastgoed_synthetic.html").read_text(encoding="utf8"), NOW)
+    assert l.address == "Voorbeeldstraat 1, 2920 Kalmthout" and l.id == "VT-voorbeeld"
     assert l.property_type == "house" and l.asking_price == 195000
     assert l.plot_area == 507 and l.living_area is None and not l.living_area_known   # only the plot is published
     assert l.epc == "D" and (l.flood_p, l.flood_g) == ("B", "B")
-    assert l.zoning == "residential" and l.cost_pct == 0.14
+    assert l.zoning == "residential" and l.zoning_name == "Woongebied" and l.cost_pct == 0.14
+    assert l.title == "Te renoveren woning" and l.status == "for_sale"
     assert l.deadline == datetime(2026, 11, 30, 12, 0, tzinfo=timezone.utc)
-    assert government._place(l) is not None and l.nis.startswith("11")     # Kalmthout, Antwerpen
+    assert government._place(l) is not None and l.nis.startswith("11")     # Kalmthout centre, Antwerpen
 
 
 def test_points_outside_the_covered_provinces_are_dropped():

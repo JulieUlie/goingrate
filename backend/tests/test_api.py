@@ -1,6 +1,9 @@
 import os
 
-os.environ["GR_LIVE"] = "0"          # unit tests never hit the government sites
+from pathlib import Path
+
+# Unit tests never hit the government sites: serve the live-shaped test fixture instead.
+os.environ["GR_LIVE_FILE"] = str(Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "live.json")
 
 from fastapi.testclient import TestClient
 
@@ -13,14 +16,15 @@ def test_meta_has_disclaimer_and_sources():
     m = client.get("/api/meta").json()
     assert "not investment" in m["disclaimer"]
     assert any(s["id"] == "statbel" and s["access"] == "open" for s in m["sources"])
+    assert not any(s["access"] == "sample" for s in m["sources"])
     assert "West-Vlaanderen" not in m["provinces"]
 
 
 def test_filters_narrow_the_list():
     everything = client.get("/api/listings").json()["count"]
-    cheap = client.get("/api/listings", params={"max_price": 250000}).json()
+    cheap = client.get("/api/listings", params={"max_price": 200000}).json()
     assert 0 < cheap["count"] < everything
-    assert all(i["asking_price"] <= 250000 for i in cheap["items"])
+    assert all(i["asking_price"] <= 200000 for i in cheap["items"])
     deals = client.get("/api/listings", params={"min_discount": 10, "max_risk": "medium"}).json()["items"]
     assert all(i["score"] >= 0.10 and i["risk_level"] != "high" for i in deals)
     land = client.get("/api/listings", params={"type": "land"}).json()["items"]

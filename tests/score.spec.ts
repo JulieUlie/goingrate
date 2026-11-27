@@ -1,0 +1,247 @@
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { scoreListing } from '../worker/score.js';
+
+// JS port of the Python scorer (worker/score.js) and the /api/score endpoint for the extension.
+const read = (rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
+const model = read('../worker/model.json');
+const parity = read('./fixtures/parity.json');
+
+const codes = (flags: any[]) => flags.map(f => `${f.code}:${f.level}`);
+
+test.describe('parity with the Python scorer', () => {
+  for (const c of parity.cases) {
+    test(`case ${c.listing.id} (${c.listing.property_type})`, () => {
+      const js = scoreListing(c.listing, model, parity.now);
+      const py = c.result;
+      for (const k of ['listing_id', 'band', 'strong', 'comparable_reason', 'confidence', 'risk_level']) {
+        expect(js[k], k).toEqual(py[k]);
+      }
+      for (const k of ['expected_price', 'expected_sold']) {
+        if (py[k] === null) expect(js[k], k).toBeNull();
+        else expect(Math.abs(js[k] - py[k]), k).toBeLessThanOrEqual(1);
+      }
+      if (py.score === null) expect(js.score).toBeNull();
+      else expect(Math.abs(js.score - py.score)).toBeLessThanOrEqual(0.0005);
+      expect(codes(js.flags)).toEqual(codes(py.flags));
+      expect(js.flags).toEqual(py.flags);                              // same titles and details too
+      expect(js.costs.basis).toBe(py.costs.basis);
+      expect(js.costs.scenarios.map((s: any) => s.key)).toEqual(py.costs.scenarios.map((s: any) => s.key));
+      js.costs.scenarios.forEach((s: any, i: number) => {
+        expect(Math.abs(s.total - py.costs.scenarios[i].total)).toBeLessThanOrEqual(1);
+      });
+      expect(js.costs.note).toBe(py.costs.note);
+      expect(Object.keys(js)).toEqual(Object.keys(py));
+    });
+  }
+
+  test('a missing baseline is not comparable, like Python', () => {
+    const muni = model.municipalities.find((m: any) => m.nis === '12025');
+    const { land, apartment, ...rest } = muni;
+    const thin = { ...model, municipalities: [rest] };
+    const r = scoreListing({ id: 'X', property_type: 'land', nis: '12025', asking_price: 220000, plot_area: 650,
+      zoning: 'residential' }, thin, parity.now);
+    expect(r.band).toBe('not_comparable');
+    expect(r.comparable_reason).toBe('Statbel publishes no current building-land prices, so there is no going rate for land.');
+    expect(r.expected_price).toBeNull();
+    expect(r.score).toBeNull();
+    expect(r.confidence).toBe('low');
+    expect(codes(r.flags)).toEqual(['flood:low', 'thin_data:low']);
+    expect(r.costs.scenarios.map((s: any) => s.key)).toEqual(['duties_standard']);
+    expect(r.explanation).toEqual({});
+    const flat = scoreListing({ id: 'Z', property_type: 'apartment', nis: '12025', asking_price: 200000, living_area: 80,
+      epc: 'B', zoning: 'residential' }, thin, parity.now);
+    expect(flat.comparable_reason).toBe('No price data for this municipality and type.');
+    // another reason wins over the missing baseline
+    const agri = scoreListing({ id: 'Y', property_type: 'land', nis: '12025', asking_price: 60000, plot_area: 700,
+      zoning: 'agricultural' }, thin, parity.now);
+    expect(agri.comparable_reason).toBe('Zoned as agricultural area: building-land prices do not apply.');
+  });
+});
+
+test.describe('/api/score', () => {
+  const p1 = { nis: '11002', property_type: 'house', asking_price: 300000, living_area: 150, plot_area: 300, facades: 2,
+    epc: 'C', build_year: 1998, zoning: 'residential', flood_p: 'A', flood_g: 'A', location_precision: 'address' };
+
+  test('with nis: same score by GET and POST, CORS and no-store', async ({ request }) => {
+    const get = await request.get('/api/score', { params: p1 });
+    expect(get.status()).toBe(200);
+    expect(get.headers()['access-control-allow-origin']).toBe('*');
+    expect(get.headers()['cache-control']).toBe('no-store');
+    const g = await get.json();
+    expect(g.covered).toBe(true);
+    expect(g.municipality).toEqual({ nis: '11002', name: 'Antwerpen', province: 'Antwerpen' });
+    const local = scoreListing({ ...p1, id: null }, model, new Date());
+    expect(g.band).toBe(local.band);
+    expect(g.score).toBe(local.score);
+    expect(g.expected_price).toBe(local.expected_price);
+    expect(codes(g.flags)).toEqual(codes(local.flags));
+    expect(g.costs.scenarios.length).toBe(2);
+    expect(g.explanation.key).toBe('house_23');
+
+    const post = await request.post('/api/score', { data: p1 });
+    expect(post.status()).toBe(200);
+    expect(post.headers()['access-control-allow-origin']).toBe('*');
+    const b = await post.json();
+    for (const k of ['band', 'score', 'expected_price', 'expected_sold', 'risk_level', 'flags', 'costs']) expect(b[k], k).toEqual(g[k]);
+  });
+
+  test('EPC A++/A+ count as A and G as F; no address means an approximate location', async ({ request }) => {
+    const base = { nis: '24062', property_type: 'apartment', asking_price: 250000, living_area: 85, zoning: 'residential' };
+    const aa = await (await request.get('/api/score', { params: { ...base, epc: 'A++' } })).json();
+    const a = await (await request.get('/api/score', { params: { ...base, epc: 'a' } })).json();
+    expect(aa.explanation.adjustments.epc).toBe(a.explanation.adjustments.epc);
+    expect(aa.score).toBe(a.score);
+    const g = await (await request.post('/api/score', { data: { ...base, epc: 'G' } })).json();
+    expect(g.flags.find((f: any) => f.code === 'renovation').title).toBe('Renovation obligation (EPC F)');
+    expect(g.location_precision).toBe('municipality');
+    expect(codes(g.flags)).toContain('location:low');
+  });
+
+  test('auction with a deadline: starting bid is not comparable, costs on the going rate', async ({ request }) => {
+    const deadline = new Date(Date.now() + 5 * 86400000).toISOString();
+    const r = await (await request.post('/api/score', { data: { nis: '44021', property_type: 'house', asking_price: 150000,
+      living_area: 140, facades: 3, sale_type: 'auction', auction_phase: 'bidding', deadline } })).json();
+    expect(r.band).toBe('not_comparable');
+    expect(r.comparable_reason).toBe('Starting price of a public sale or auction, not a selling price: bidding usually ends higher.');
+    expect(r.costs.basis).toBe('expected');
+    expect(r.costs.scenarios[0].key).toBe('public_sale');
+    const auction = r.flags.find((f: any) => f.code === 'auction');
+    expect(auction.title).toBe('Online auction (bidding)');
+    expect(auction.detail).toMatch(/Bidding ends .* \(in 5 days\)\./);
+  });
+
+  test('auction without a phase or with a starting bid is not comparable; a closed one is', async ({ request }) => {
+    const base = { nis: '44021', property_type: 'house', asking_price: 300000, living_area: 140, facades: 3, sale_type: 'auction' };
+    const reason = 'Starting price of a public sale or auction, not a selling price: bidding usually ends higher.';
+    const noPhase = await (await request.get('/api/score', { params: base })).json();
+    expect(noPhase.comparable_reason).toBe(reason);
+    // no phase: a generic public-sale flag, not the Biddit rules (8 days, 5-minute extension, ...)
+    const generic = noPhase.flags.find((f: any) => f.code === 'auction');
+    expect(generic).toEqual({ code: 'auction', level: 'medium', title: 'Public sale',
+      detail: 'Sold at a public sale (notary or online auction). The price shown is a starting price; the final price is usually '
+        + 'higher. Read the sale conditions: bids are binding and costs are higher than for a private sale.' });
+    const starting = await (await request.get('/api/score', { params: { ...base, auction_phase: 'closed', price_kind: 'starting_bid' } })).json();
+    expect(starting.comparable_reason).toBe(reason);
+    const closed = await (await request.get('/api/score', { params: { ...base, auction_phase: 'closed' } })).json();
+    expect(closed.comparable_reason).toBeNull();
+    expect(['under', 'fair', 'over']).toContain(closed.band);
+    const biddit = closed.flags.find((f: any) => f.code === 'auction');
+    expect(biddit.title).toBe('Online auction (closed)');
+    expect(biddit.detail).toContain('extends it by 5 minutes');
+  });
+
+  test('a private listing with a starting price (Immoweb interactive sale) is not comparable', async ({ request }) => {
+    const base = { nis: '44021', property_type: 'house', asking_price: 150000, living_area: 140, facades: 3, price_kind: 'starting_bid' };
+    const r = await (await request.post('/api/score', { data: base })).json();
+    expect(r.band).toBe('not_comparable');
+    expect(r.comparable_reason).toBe('Starting price of a public sale or auction, not a selling price: bidding usually ends higher.');
+    expect(r.flags.map((f: any) => f.code)).not.toContain('auction');
+    // private-sale costs (12 % / 2 % + notary), on the going rate because it is above the starting price
+    expect(r.costs.scenarios.map((s: any) => s.key)).toEqual(['duties_standard', 'duties_own_home']);
+    expect(r.costs.basis).toBe('expected');
+    expect(r.costs.price).toBe(r.expected_price);
+    const high = await (await request.post('/api/score', { data: { ...base, asking_price: 2000000 } })).json();
+    expect(high.band).toBe('not_comparable');
+    expect(high.costs.basis).toBe('asking');
+    expect(high.costs.price).toBe(2000000);
+  });
+
+  test('with postcode 9000 Gent (live geocoder)', async ({ request }) => {
+    const up = await fetch('https://geo.api.vlaanderen.be/geolocation/v4/Location?q=9000&c=1', {
+      headers: { 'user-agent': 'GoingRate/1.0 (+https://goingrate.julietous.workers.dev)' },
+      signal: AbortSignal.timeout(8000),
+    }).then(r => r.ok).catch(() => false);
+    test.skip(!up, 'Digitaal Vlaanderen geocoder unreachable (offline?)');
+
+    const r = await (await request.get('/api/score', { params: { postcode: '9000', locality: 'Gent', property_type: 'apartment',
+      asking_price: 250000, living_area: 80, epc: 'B' } })).json();
+    expect(r.covered).toBe(true);
+    expect(r.municipality).toEqual({ nis: '44021', name: 'Gent', province: 'Oost-Vlaanderen' });
+    expect(r.lat).toBeGreaterThan(50.9);
+    expect(r.lat).toBeLessThan(51.2);
+    expect(r.lon).toBeGreaterThan(3.5);
+    expect(r.lon).toBeLessThan(3.9);
+    expect(r.geocoded.precision).toBe('municipality');
+    expect(['under', 'fair', 'over']).toContain(r.band);
+
+    const addr = await (await request.post('/api/score', { data: { postcode: '9000', locality: 'Gent', street: 'Veldstraat',
+      number: '10', property_type: 'apartment', asking_price: 250000, living_area: 80, epc: 'B' } })).json();
+    expect(addr.municipality.nis).toBe('44021');
+    expect(addr.geocoded.precision).toBe('address');
+    expect(addr.location_precision).toBe('address');
+    expect(codes(addr.flags)).not.toContain('location:low');
+
+    // the geocoder drops the box and answers house number 10: that is the street, not the requested address
+    const box = await (await request.post('/api/score', { data: { postcode: '9000', locality: 'Gent', street: 'Veldstraat',
+      number: '10 bus 1', property_type: 'apartment', asking_price: 250000, living_area: 80, epc: 'B' } })).json();
+    expect(box.municipality.nis).toBe('44021');
+    expect(box.geocoded.precision).toBe('street');
+
+    // a sub-municipality (Heverlee) and a merged municipality (Kruibeke) resolve to today's municipality
+    const hev = await (await request.get('/api/score', { params: { postcode: '3001', locality: 'Heverlee', property_type: 'house',
+      asking_price: 400000, living_area: 150 } })).json();
+    expect(hev.municipality.name).toBe('Leuven');
+    const kru = await (await request.get('/api/score', { params: { postcode: '9150', locality: 'Kruibeke', property_type: 'house',
+      asking_price: 400000, living_area: 150 } })).json();
+    expect(kru.municipality.name).toBe('Beveren-Kruibeke-Zwijndrecht');
+  });
+
+  test('outside the covered provinces', async ({ request }) => {
+    const reason = 'Outside the covered provinces (Antwerpen, Limburg, Oost-Vlaanderen, Vlaams-Brabant)';
+    const brugge = await request.get('/api/score', { params: { postcode: '8000', locality: 'Brugge', property_type: 'house', asking_price: 300000, living_area: 150 } });
+    expect(brugge.status()).toBe(200);
+    expect(await brugge.json()).toEqual({ covered: false, reason });
+    for (const nis of ['31005', '21004', '25005', '57081', '62063', '92094']) {   // W-Vl., Brussels, Wallonia
+      const byNis = await (await request.post('/api/score', { data: { nis, property_type: 'house', asking_price: 300000 } })).json();
+      expect(byNis, nis).toEqual({ covered: false, reason });
+    }
+  });
+
+  test('an unknown NIS code in a covered province asks for the postcode', async ({ request }) => {
+    const detail = 'Unknown or outdated NIS code (municipalities merged on 1 Jan 2025); send the postcode instead';
+    // 46013 (Kruibeke) and 12030 (Puurs) are pre-2025 codes of merged municipalities; the others never existed
+    for (const nis of ['46013', '12030', '23999', '24999', '71999', '44999']) {
+      const res = await request.post('/api/score', { data: { nis, property_type: 'house', asking_price: 300000, living_area: 150 } });
+      expect(res.status(), nis).toBe(400);
+      expect(res.headers()['access-control-allow-origin']).toBe('*');
+      expect(await res.json()).toEqual({ detail });
+    }
+  });
+
+  test('bad input gives 400 with a detail', async ({ request }) => {
+    const ok = { nis: '11002', property_type: 'house', asking_price: '300000', living_area: '150' };
+    const bad: Record<string, string | null>[] = [
+      { asking_price: null }, { asking_price: 'cheap' }, { asking_price: '-5' }, { asking_price: '0' },
+      { property_type: null }, { property_type: 'castle' }, { epc: 'H' }, { nis: '123' }, { nis: null },
+      { postcode: '90000' }, { facades: '7' }, { build_year: '19x5' }, { deadline: 'next week' },
+      { sale_type: 'lottery' }, { zoning: 'moon' }, { flood_p: 'E' }, { living_area: '-1' },
+    ];
+    for (const change of bad) {
+      const params: Record<string, string> = {};
+      for (const [k, v] of Object.entries({ ...ok, ...change })) if (v !== null) params[k] = v;
+      const res = await request.get('/api/score', { params });
+      expect(res.status(), JSON.stringify(change)).toBe(400);
+      expect(res.headers()['access-control-allow-origin']).toBe('*');
+      expect(typeof (await res.json()).detail).toBe('string');
+    }
+    const notJson = await request.post('/api/score', { data: 'nope', headers: { 'content-type': 'application/json' } });
+    expect(notJson.status()).toBe(400);
+    const array = await request.post('/api/score', { data: [ok] });
+    expect(array.status()).toBe(400);
+    expect((await request.put('/api/score', { data: ok })).status()).toBe(405);
+  });
+
+  test('OPTIONS preflight allows a JSON POST from any origin', async ({ request }) => {
+    const res = await request.fetch('/api/score', {
+      method: 'OPTIONS',
+      headers: { origin: 'https://www.immoweb.be', 'access-control-request-method': 'POST',
+        'access-control-request-headers': 'content-type' },
+    });
+    expect(res.status()).toBe(204);
+    const h = res.headers();
+    expect(h['access-control-allow-origin']).toBe('*');
+    expect(h['access-control-allow-methods']).toContain('POST');
+    expect(h['access-control-allow-headers'].toLowerCase()).toContain('content-type');
+  });
+});

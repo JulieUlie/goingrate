@@ -27,6 +27,7 @@ ZONING_NOTE = "From the gewestplan/RUP map of Departement Omgeving; informative,
 PRIORITY = ["scam", "zoning", "ownership", "forced_sale", "flood", "flood_score", "renovation", "auction",
             "low_price", "public_sale", "deadline", "vacancy", "epc"]
 LEVEL_ORDER = {"info": 0, "low": 1, "medium": 2, "high": 3}
+BIDDIT_PHASES = ("announced", "bidding", "closed")   # phases of a notarial online auction (Biddit)
 SCAM_WORDS = re.compile(r"whats\s?app|western union|moneygram|deposit before|voorschot|crypto|abroad|buitenland", re.I)
 
 
@@ -43,8 +44,11 @@ def comparability(listing: Listing) -> Optional[str]:
         return "Leasehold or building right (erfpacht/opstal): not comparable with full ownership."
     if listing.property_type == "land" and listing.zoning in UNBUILDABLE_ZONES:
         return f"Zoned as {UNBUILDABLE_ZONES[listing.zoning]}: building-land prices do not apply."
-    if listing.sale_type == "auction" and listing.auction_phase in ("announced", "bidding"):
-        return "Starting bid of an online auction, not a selling price."
+    # A starting price is never a selling price, whatever the sale type (Immoweb interactive sales
+    # are listed as private sales with a starting price).
+    if listing.price_kind == "starting_bid" or (
+            listing.sale_type == "auction" and listing.auction_phase in ("announced", "bidding", None)):
+        return "Starting price of a public sale or auction, not a selling price: bidding usually ends higher."
     if listing.price_kind == "minimum_bid":
         return "Minimum bid of a government sale, not a selling price: bidding starts here and usually ends well above it."
     return None
@@ -105,10 +109,17 @@ def risk_flags(listing: Listing, score: Optional[float], confidence: str,
         if listing.deadline:
             days = (listing.deadline - now).total_seconds() / 86400
             when = f" Bidding ends {listing.deadline:%d %b %Y %H:%M}" + (f" (in {days:.0f} days)." if days >= 0 else " (closed).")
-        add("auction", "medium", f"Online auction ({listing.auction_phase or 'phase unknown'})",
-            "Notarial online auction: the price shown is the starting bid. Bidding runs 8 days, a late bid "
-            "extends it by 5 minutes, bids are binding, there is no loan condition and the price is due "
-            "within about 6 weeks." + when)
+        if listing.auction_phase in BIDDIT_PHASES:
+            add("auction", "medium", f"Online auction ({listing.auction_phase})",
+                "Notarial online auction: the price shown is the starting bid. Bidding runs 8 days, a late bid "
+                "extends it by 5 minutes, bids are binding, there is no loan condition and the price is due "
+                "within about 6 weeks." + when)
+        else:
+            # Phase unknown: could be a notary's room sale or any online auction, so no Biddit rules.
+            add("auction", "medium", "Public sale",
+                "Sold at a public sale (notary or online auction). The price shown is a starting price; the "
+                "final price is usually higher. Read the sale conditions: bids are binding and costs are "
+                "higher than for a private sale." + when)
     elif listing.sale_type == "public_sale":
         detail = ("Sold by a public body to the highest bidder under its own procedure. "
                   + ("The price shown is the minimum bid; the final price is usually higher. " if listing.price_kind == "minimum_bid" else "")

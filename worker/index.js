@@ -1,12 +1,13 @@
 // Going Rate API on Cloudflare Workers. Same endpoints as backend/goingrate/api.py (FastAPI).
 // - model.json : Statbel going rates per municipality + model settings (no listing data)
-// - sample.json: invented demo listings
 // - real listings: read live from Workers KV (key "live"), which the daily collector
 //   (python -m goingrate.cli live-push) fills with a 36-hour expiry. Nothing about real
 //   places is stored in this code or the repository.
+// - /api/score : scores any property on request (score.js, a port of the Python scorer), for
+//   the browser extension. Stateless: nothing from a request is stored or logged.
 // Everything else is a static file from ../site.
 import model from './model.json';
-import sample from './sample.json';
+import { scoreListing, parseDeadline } from './score.js';
 
 const RISK = { low: 0, medium: 1, high: 2 };
 const SUMMARY = ['id', 'lat', 'lon', 'title', 'property_type', 'facades', 'asking_price', 'expected_price',
@@ -24,10 +25,10 @@ async function loadData(env) {
   }
   const live = memo.live;
   const real = live?.listings || [];
-  const listings = real.concat(sample.listings);
+  const listings = real;
   const meta = {
     ...model.meta,
-    counts: { municipalities: model.municipalities.length, real: real.length, sample: sample.listings.length, listings: listings.length },
+    counts: { municipalities: model.municipalities.length, real: real.length, listings: listings.length },
     real_refreshed: live?.fetched_at || null,
     live_status: live ? 'ok' : 'empty',
     etl: live?.reports || [],
@@ -100,11 +101,246 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
              'access-control-allow-origin': '*' },
 });
 
+// ---------------------------------------------------------------- /api/score
+// GET query params or POST JSON with the same fields. Called from content scripts on other
+// sites (immoweb.be), so CORS is open and every answer is no-store.
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, POST, OPTIONS',
+  'access-control-allow-headers': 'Content-Type',
+  'access-control-max-age': '86400',
+};
+const fresh = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), {
+  status,
+  headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS, ...extra },
+});
+
+const GEOCODER = 'https://geo.api.vlaanderen.be/geolocation/v4/Location';
+const USER_AGENT = 'GoingRate/1.0 (+https://goingrate.julietous.workers.dev)';
+const NOT_COVERED = 'Outside the covered provinces (Antwerpen, Limburg, Oost-Vlaanderen, Vlaams-Brabant)';
+const MAX_BODY = 16 * 1024;
+const normName = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const muniByName = new Map(model.municipalities.map(m => [normName(m.name), m]));
+// Postcodes of the covered provinces: Vlaams-Brabant 1500-1999 and 3000-3499, Antwerpen 2000-2999,
+// Limburg 3500-3999, Oost-Vlaanderen 9000-9999. Anything else needs no geocoder call.
+const coveredPostcode = pc => (pc >= 1500 && pc <= 3999) || (pc >= 9000 && pc <= 9999);
+
+const EPC_INPUT = { 'A++': 'A', 'A+': 'A', A: 'A', B: 'B', C: 'C', D: 'D', E: 'E', F: 'F', G: 'F' };
+const ENUMS = {
+  property_type: ['house', 'apartment', 'land', 'other'],
+  sale_type: ['private', 'auction', 'public_sale', 'forced_sale'],
+  auction_phase: ['announced', 'bidding', 'closed'],
+  price_kind: ['asking', 'minimum_bid', 'starting_bid'],
+  ownership: ['full', 'bare', 'leasehold'],
+  zoning: ['residential', 'agricultural', 'forest', 'nature', 'park', 'recreation', 'industrial', 'community',
+    'infrastructure', 'other'],
+  location_precision: ['address', 'street', 'municipality'],
+  status: ['for_sale', 'option', 'sold'],
+};
+
+const blank = v => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
+
+function textIn(raw, k, max = 120) {
+  const v = raw[k];
+  if (blank(v)) return null;
+  if (typeof v !== 'string' && typeof v !== 'number') throw new HttpError(400, `${k} must be text`);
+  const s = String(v).trim();
+  if (s.length > max) throw new HttpError(400, `${k} is too long (max ${max} characters)`);
+  return s;
+}
+
+function numIn(raw, k, { min, max, int = false, above = false } = {}) {
+  const v = raw[k];
+  if (blank(v)) return null;
+  const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v.trim()) : NaN;
+  if (!Number.isFinite(n)) throw new HttpError(400, `${k} must be a number`);
+  if (int && !Number.isInteger(n)) throw new HttpError(400, `${k} must be a whole number`);
+  if ((above ? n <= min : n < min) || n > max) throw new HttpError(400, `${k} must be ${above ? 'above' : 'at least'} ${min} and at most ${max}`);
+  return n;
+}
+
+function enumIn(raw, k, fallback = null) {
+  const s = textIn(raw, k);
+  if (s === null) return fallback;
+  const v = s.toLowerCase();
+  if (!ENUMS[k].includes(v)) throw new HttpError(400, `${k} must be one of ${ENUMS[k].join(', ')}`);
+  return v;
+}
+
+function letterIn(raw, k, allowed) {
+  const s = textIn(raw, k);
+  if (s === null) return null;
+  const v = s.toUpperCase();
+  if (!allowed.includes(v)) throw new HttpError(400, `${k} must be one of ${allowed.join(', ')}`);
+  return v;
+}
+
+function boolIn(raw, k) {
+  const v = raw[k];
+  if (blank(v)) return false;
+  if (v === true || v === false) return v;
+  const s = String(v).trim().toLowerCase();
+  if (['true', '1', 'yes'].includes(s)) return true;
+  if (['false', '0', 'no'].includes(s)) return false;
+  throw new HttpError(400, `${k} must be true or false`);
+}
+
+// Validate the request fields into a Listing-shaped object (plus the address to resolve).
+function parseScoreInput(raw, now) {
+  const property_type = enumIn(raw, 'property_type');
+  if (!property_type) throw new HttpError(400, `property_type is required (${ENUMS.property_type.join(', ')})`);
+  const asking_price = numIn(raw, 'asking_price', { min: 0, max: 1e9, above: true });
+  if (asking_price === null) throw new HttpError(400, 'asking_price is required');
+
+  const nis = textIn(raw, 'nis', 5);
+  if (nis !== null && !/^\d{5}$/.test(nis)) throw new HttpError(400, 'nis must be a 5-digit NIS code');
+  const postcode = textIn(raw, 'postcode', 4);
+  if (postcode !== null && !/^[1-9]\d{3}$/.test(postcode)) throw new HttpError(400, 'postcode must be a 4-digit Belgian postcode');
+  if (nis === null && postcode === null) throw new HttpError(400, 'nis or postcode is required');
+
+  let epc = textIn(raw, 'epc', 3);
+  if (epc !== null) {
+    epc = EPC_INPUT[epc.toUpperCase()];
+    if (!epc) throw new HttpError(400, 'epc must be one of A++, A+, A, B, C, D, E, F, G');
+  }
+  const flood_zone = textIn(raw, 'flood_zone', 20);
+  if (flood_zone !== null && flood_zone.split(',').some(z => !['river', 'rain', 'sea'].includes(z))) {
+    throw new HttpError(400, 'flood_zone must be a comma-separated list of river, rain, sea');
+  }
+  const deadlineText = textIn(raw, 'deadline', 40);
+  if (deadlineText !== null && !parseDeadline(deadlineText)) throw new HttpError(400, 'deadline must be an ISO date or date-time');
+  const cost_pct = numIn(raw, 'cost_pct', { min: 0, max: 0.5 });
+
+  return {
+    address: { nis, postcode, locality: textIn(raw, 'locality'), street: textIn(raw, 'street'), number: textIn(raw, 'number', 20) },
+    listing: {
+      id: textIn(raw, 'id', 200),
+      property_type, asking_price,
+      living_area: numIn(raw, 'living_area', { min: 0, max: 100000 }),
+      plot_area: numIn(raw, 'plot_area', { min: 0, max: 10000000 }),
+      facades: numIn(raw, 'facades', { min: 1, max: 4, int: true }),
+      build_year: numIn(raw, 'build_year', { min: 1000, max: now.getUTCFullYear() + 10, int: true }),
+      epc,
+      zoning: enumIn(raw, 'zoning'),
+      zoning_name: textIn(raw, 'zoning_name'),
+      flood_zone,
+      flood_p: letterIn(raw, 'flood_p', ['A', 'B', 'C', 'D']),
+      flood_g: letterIn(raw, 'flood_g', ['A', 'B', 'C', 'D']),
+      sale_type: enumIn(raw, 'sale_type', 'private'),
+      auction_phase: enumIn(raw, 'auction_phase'),
+      price_kind: enumIn(raw, 'price_kind', 'asking'),
+      ownership: enumIn(raw, 'ownership', 'full'),
+      status: enumIn(raw, 'status', 'for_sale'),
+      on_vacancy_register: boolIn(raw, 'on_vacancy_register'),
+      deadline: deadlineText,
+      cost_pct: cost_pct || null,
+      description: textIn(raw, 'description', 5000) || '',
+      location_precision: enumIn(raw, 'location_precision'),
+      lat: numIn(raw, 'lat', { min: -90, max: 90 }),
+      lon: numIn(raw, 'lon', { min: -180, max: 180 }),
+    },
+  };
+}
+
+async function geocode(q) {
+  let res;
+  try {
+    res = await fetch(`${GEOCODER}?q=${encodeURIComponent(q)}&c=1`, {
+      headers: { 'user-agent': USER_AGENT, accept: 'application/json' },
+      signal: AbortSignal.timeout(6000),
+    });
+  } catch {
+    throw new HttpError(502, 'The address service (Digitaal Vlaanderen) is unreachable; try again or pass nis.');
+  }
+  if (!res.ok) throw new HttpError(502, `The address service (Digitaal Vlaanderen) answered ${res.status}; try again or pass nis.`);
+  const data = await res.json().catch(() => null);
+  return data?.LocationResult?.[0] || null;
+}
+
+const precisionOf = type => (/huisnummer/i.test(type || '') ? 'address' : /straat/i.test(type || '') ? 'street' : 'municipality');
+const sameNumber = (a, b) => !blank(a) && !blank(b) && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+// NIS prefixes of the covered provinces: Antwerpen 1, Vlaams-Brabant 23/24, Oost-Vlaanderen 4, Limburg 7.
+const coveredNis = nis => /^(1|23|24|4|7)/.test(nis);
+const UNKNOWN_NIS = 'Unknown or outdated NIS code (municipalities merged on 1 Jan 2025); send the postcode instead';
+
+// nis, or postcode (+ street, number, locality) -> {muni, lat, lon, precision, formatted} or null when not covered.
+async function resolveMunicipality({ nis, postcode, locality, street, number }) {
+  if (nis !== null) {
+    const muni = munis.get(nis);
+    if (muni) return { muni, lat: null, lon: null, precision: null, formatted: null };
+    if (coveredNis(nis)) throw new HttpError(400, UNKNOWN_NIS);     // e.g. a pre-2025 code of a merged municipality
+    return null;
+  }
+  if (!coveredPostcode(Number(postcode))) return null;
+  let hit = null;
+  if (street) {
+    // A full address gives a precise point; trust it only when it lands in the requested postcode.
+    const r = await geocode(`${street}${number ? ' ' + number : ''}, ${postcode}${locality ? ' ' + locality : ''}`);
+    if (r && r.Zipcode === postcode && muniByName.has(normName(r.Municipality))) hit = r;
+  }
+  if (!hit) {
+    // The postcode alone resolves sub-municipalities too ("3001 Heverlee" finds nothing, "3001" finds Leuven).
+    hit = await geocode(postcode);
+    if (!hit) throw new HttpError(404, `Postcode ${postcode} was not found by the address service.`);
+  }
+  const muni = muniByName.get(normName(hit.Municipality));
+  if (!muni) return null;
+  let precision = precisionOf(hit.LocationType);
+  // The geocoder may answer with another house number in the street: then only the street is known.
+  if (precision === 'address' && !sameNumber(hit.Housenumber, number)) precision = 'street';
+  return {
+    muni, lat: hit.Location?.Lat_WGS84 ?? null, lon: hit.Location?.Lon_WGS84 ?? null,
+    precision, formatted: hit.FormattedAddress || null,
+  };
+}
+
+async function readScoreRequest(request, url) {
+  if (request.method === 'GET') return Object.fromEntries(url.searchParams);
+  const length = Number(request.headers.get('content-length') || 0);
+  if (length > MAX_BODY) throw new HttpError(413, 'body too large');
+  const text = await request.text();
+  if (text.length > MAX_BODY) throw new HttpError(413, 'body too large');
+  let body;
+  try { body = JSON.parse(text); } catch { throw new HttpError(400, 'body must be a JSON object'); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'body must be a JSON object');
+  return body;
+}
+
+async function handleScore(request, url) {
+  if (request.method !== 'GET' && request.method !== 'POST') {
+    return fresh({ detail: 'method not allowed' }, 405, { allow: 'GET, POST, OPTIONS' });
+  }
+  try {
+    const now = new Date();
+    const { address, listing } = parseScoreInput(await readScoreRequest(request, url), now);
+    const place = await resolveMunicipality(address);
+    if (!place) return fresh({ covered: false, reason: NOT_COVERED });
+    const { muni } = place;
+    const lat = listing.lat ?? place.lat, lon = listing.lon ?? place.lon;
+    // What the listing publishes (exact address or not) drives the location and scam checks.
+    const precision = listing.location_precision
+      || (address.street && address.number ? 'address' : address.street ? 'street' : 'municipality');
+    const result = scoreListing({ ...listing, nis: muni.nis, lat, lon, location_precision: precision }, model, now);
+    return fresh({
+      covered: true,
+      municipality: { nis: muni.nis, name: muni.name, province: muni.province },
+      lat, lon, location_precision: precision,
+      geocoded: place.precision ? { address: place.formatted, precision: place.precision } : null,
+      ...result,
+    });
+  } catch (e) {
+    if (e instanceof HttpError) return fresh({ detail: e.message }, e.status);
+    throw e;
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const p = url.pathname;
     if (!p.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...CORS, 'cache-control': 'no-store' } });
+    if (p === '/api/score') return handleScore(request, url);
     if (request.method !== 'GET' && request.method !== 'HEAD') return json({ detail: 'method not allowed' }, 405);
     try {
       const data = await loadData(env);

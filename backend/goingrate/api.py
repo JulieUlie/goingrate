@@ -1,7 +1,9 @@
-"""FastAPI app: the same read API as the Cloudflare Worker, served from the scored data.
+"""FastAPI app: the same read API as the Cloudflare Worker, for local use.
 
 Run: python -m goingrate.cli serve   (http://127.0.0.1:8132/docs)
-The production demo runs the identical API in worker/index.js on the exported data.json.
+Production runs worker/index.js on Cloudflare: worker/model.json (Statbel going rates) plus the live
+government listings in Workers KV (36-hour expiry) and /api/score. Here the live listings are collected
+on demand and kept in memory only.
 """
 from __future__ import annotations
 
@@ -21,7 +23,7 @@ SUMMARY_FIELDS = ("id", "lat", "lon", "title", "property_type", "facades", "aski
                   "living_area", "plot_area", "epc", "is_sample", "source_name", "status", "price_kind", "deadline")
 
 app = FastAPI(title="Going Rate API", version="1.0.0",
-              description="Deal scores for Flemish listings. Not investment advice. Listings are sample data.")
+              description="Deal scores for Flemish listings. Not investment advice. Listings are real government sales, loaded live.")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
 
 
@@ -33,16 +35,16 @@ def _model() -> dict:
 
 
 @lru_cache(maxsize=1)
-def _static() -> tuple[dict, list]:
-    model = _model()
-    samples = json.loads((WORKER / "sample.json").read_text(encoding="utf8"))["listings"]
-    return model, samples
+def _static() -> dict:
+    return _model()
 
 
 def live_listings() -> list[dict]:
     """Real government listings, collected on demand and kept only in memory (set GR_LIVE=0 to skip)."""
     import os
     import time
+    if os.environ.get("GR_LIVE_FILE"):                    # tests: a fixture shaped like the KV value
+        return json.loads(Path(os.environ["GR_LIVE_FILE"]).read_text(encoding="utf8"))["listings"]
     if os.environ.get("GR_LIVE", "1") == "0":
         return []
     if time.time() - _live["at"] > LIVE_TTL_S:
@@ -57,8 +59,8 @@ def live_listings() -> list[dict]:
 
 
 def bundle() -> dict:
-    model, samples = _static()
-    return {"meta": model["meta"], "municipalities": model["municipalities"], "listings": live_listings() + samples}
+    model = _static()
+    return {"meta": model["meta"], "municipalities": model["municipalities"], "listings": live_listings()}
 
 
 def summary(l: dict) -> dict:

@@ -180,7 +180,6 @@ legend { font-size: 14px; color: var(--ink-2); font-weight: 500; margin-bottom: 
 .pin.risk i { box-shadow: 0 0 0 3px var(--risk), 0 1px 5px rgba(0,0,0,.4); }
 .pin.sel i { transform: scale(1.45); box-shadow: 0 0 0 3px var(--ink), 0 2px 8px rgba(0,0,0,.4); }
 .pin:hover i { transform: scale(1.25); }
-.pin.sample i { opacity: .55; }
 .item-title .tag, .d-kicker .tag { margin: 0 4px 0 0; vertical-align: 1px; }
 .pin b { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 3px); font: 500 12px/1 "IBM Plex Mono", monospace; background: var(--label-bg); padding: 2px 4px; border-radius: 4px; color: var(--ink); white-space: nowrap; pointer-events: none; }
 .leaflet-container { font: inherit; }
@@ -331,3 +330,7 @@ dialog::backdrop { background: rgba(20, 24, 31, .45); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+.linklike { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; font-weight: 600; }
+dialog code { font: 500 14px "IBM Plex Mono", monospace; background: var(--hover); padding: 1px 5px; border-radius: 4px; }
+#immoweb .goto { max-width: 420px; }

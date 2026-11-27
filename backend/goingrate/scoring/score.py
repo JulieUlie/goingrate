@@ -78,12 +78,10 @@ class Scorer:
                 "expected_m2": None if plot_only else round(expected / area),
             }
         elif base is None:
-            reason = reason or "No price data for this municipality and type."
+            reason = reason or ("Statbel publishes no current building-land prices, so there is no going rate for land."
+                                if listing.property_type == "land" else "No price data for this municipality and type.")
 
         flags = risk_flags(listing, score if reason is None else None, confidence, fallback, now)
-        if base and base.source != "statbel":
-            flags.append(Flag("sample_baseline", "low", "Sample going rate",
-                              "Statbel publishes no current building-land prices, so this going rate is sample data."))
         if reason is None and score is not None:
             band, strong = classify(score, confidence)
         else:
@@ -95,7 +93,7 @@ class Scorer:
 
         # A starting bid understates what you will pay; base the costs on the going rate then.
         use_expected = band == "not_comparable" and expected is not None and expected > listing.asking_price \
-            and (listing.sale_type == "auction" or listing.price_kind == "minimum_bid")
+            and (listing.sale_type == "auction" or listing.price_kind in ("minimum_bid", "starting_bid"))
         costs = total_cost(expected if use_expected else listing.asking_price, listing.property_type, listing.sale_type,
                            listing.cost_pct)
         costs["basis"] = "expected" if use_expected else "asking"

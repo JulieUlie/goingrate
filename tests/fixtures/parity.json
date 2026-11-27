@@ -1,5 +1,5 @@
 {
- "now": "2026-11-27T10:30:57.308679+00:00",
+ "now": "2026-11-27T14:20:51.632114+00:00",
  "cases": [
   {
    "listing": {
@@ -39,7 +39,8 @@
     "kind_label": "",
     "cost_pct": null,
     "living_area_known": true,
-    "fetched_at": null
+    "fetched_at": null,
+    "also_on": []
    },
    "result": {
     "listing_id": "P1",
@@ -156,7 +157,7 @@
     "flood_g": "B",
     "sale_type": "public_sale",
     "auction_phase": null,
-    "deadline": "2026-11-30T10:30:57.308679+00:00",
+    "deadline": "2026-11-30T14:20:51.632114+00:00",
     "ownership": "full",
     "on_vacancy_register": false,
     "location_precision": "address",
@@ -169,7 +170,8 @@
     "kind_label": "",
     "cost_pct": 0.14,
     "living_area_known": true,
-    "fetched_at": null
+    "fetched_at": null,
+    "also_on": []
    },
    "result": {
     "listing_id": "P2",
@@ -331,7 +333,8 @@
     "kind_label": "",
     "cost_pct": null,
     "living_area_known": true,
-    "fetched_at": null
+    "fetched_at": null,
+    "also_on": []
    },
    "result": {
     "listing_id": "P3",
@@ -472,13 +475,14 @@
     "kind_label": "",
     "cost_pct": null,
     "living_area_known": true,
-    "fetched_at": null
+    "fetched_at": null,
+    "also_on": []
    },
    "result": {
     "listing_id": "P4",
-    "expected_sold": 278969,
-    "expected_price": 292918,
-    "score": 0.7952,
+    "expected_sold": null,
+    "expected_price": null,
+    "score": null,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Zoned as agricultural area: building-land prices do not apply.",
@@ -501,13 +505,7 @@
       "code": "thin_data",
       "level": "low",
       "title": "Thin price data",
-      "detail": "Few recent sales here; treat the score as indicative."
-     },
-     {
-      "code": "sample_baseline",
-      "level": "low",
-      "title": "Sample going rate",
-      "detail": "Statbel publishes no current building-land prices, so this going rate is sample data."
+      "detail": "Few recent sales here; the going rate leans on the province."
      }
     ],
     "costs": {
@@ -534,34 +532,7 @@
      "verified": "2026-11-25",
      "basis": "asking"
     },
-    "explanation": {
-     "key": "land",
-     "source": "sample",
-     "unit": "m2",
-     "median_price": null,
-     "ref_area": 600.0,
-     "baseline_m2": 420.62,
-     "window_end": "2026Q2",
-     "periods": [
-      "2025Q4",
-      "2026Q1",
-      "2026Q2"
-     ],
-     "quarterly_trend": 0.0062,
-     "n_local": 61,
-     "prior_weight": 0.247,
-     "fallback": "none",
-     "area": 700,
-     "area_kind": "plot",
-     "adjustments": {
-      "size": 0.9475
-     },
-     "adjustment_factor": 0.9475,
-     "ask_margin": 0.05,
-     "expected_sold": 278969,
-     "asking_m2": 86,
-     "expected_m2": 418
-    }
+    "explanation": {}
    }
   },
   {
@@ -602,25 +573,20 @@
     "kind_label": "",
     "cost_pct": null,
     "living_area_known": true,
-    "fetched_at": null
+    "fetched_at": null,
+    "also_on": []
    },
    "result": {
     "listing_id": "P5",
-    "expected_sold": 273561,
-    "expected_price": 287239,
-    "score": 0.2341,
-    "band": "under",
+    "expected_sold": null,
+    "expected_price": null,
+    "score": null,
+    "band": "not_comparable",
     "strong": false,
-    "comparable_reason": null,
+    "comparable_reason": "Statbel publishes no current building-land prices, so there is no going rate for land.",
     "confidence": "low",
-    "risk_level": "medium",
+    "risk_level": "low",
     "flags": [
-     {
-      "code": "low_price",
-      "level": "medium",
-      "title": "Unusually low price",
-      "detail": "Find out why before you visit: condition, rights of way, occupation, zoning or a typo in the price."
-     },
      {
       "code": "flood",
       "level": "low",
@@ -631,13 +597,7 @@
       "code": "thin_data",
       "level": "low",
       "title": "Thin price data",
-      "detail": "Few recent sales here; treat the score as indicative."
-     },
-     {
-      "code": "sample_baseline",
-      "level": "low",
-      "title": "Sample going rate",
-      "detail": "Statbel publishes no current building-land prices, so this going rate is sample data."
+      "detail": "Few recent sales here; the going rate leans on the province."
      }
     ],
     "costs": {
@@ -664,34 +624,7 @@
      "verified": "2026-11-25",
      "basis": "asking"
     },
-    "explanation": {
-     "key": "land",
-     "source": "sample",
-     "unit": "m2",
-     "median_price": null,
-     "ref_area": 600.0,
-     "baseline_m2": 432.82,
-     "window_end": "2026Q2",
-     "periods": [
-      "2025Q3",
-      "2025Q4",
-      "2026Q1"
-     ],
-     "quarterly_trend": 0.00465,
-     "n_local": 86,
-     "prior_weight": 0.189,
-     "fallback": "none",
-     "area": 650,
-     "area_kind": "plot",
-     "adjustments": {
-      "size": 0.9724
-     },
-     "adjustment_factor": 0.9724,
-     "ask_margin": 0.05,
-     "expected_sold": 273561,
-     "asking_m2": 338,
-     "expected_m2": 442
-    }
+    "explanation": {}
    }
   },
   {
@@ -732,7 +665,8 @@
     "kind_label": "",
     "cost_pct": null,
     "living_area_known": true,
-    "fetched_at": null
+    "fetched_at": null,
+    "also_on": []
    },
    "result": {
     "listing_id": "P6",
@@ -857,7 +791,8 @@
     "kind_label": "",
     "cost_pct": null,
     "living_area_known": true,
-    "fetched_at": null
+    "fetched_at": null,
+    "also_on": []
    },
    "result": {
     "listing_id": "P7",
@@ -1008,7 +943,8 @@
     "kind_label": "",
     "cost_pct": null,
     "living_area_known": true,
-    "fetched_at": null
+    "fetched_at": null,
+    "also_on": []
    },
    "result": {
     "listing_id": "P8",
@@ -1144,7 +1080,8 @@
     "kind_label": "",
     "cost_pct": null,
     "living_area_known": true,
-    "fetched_at": null
+    "fetched_at": null,
+    "also_on": []
    },
    "result": {
     "listing_id": "P9",
@@ -1243,6 +1180,602 @@
      "expected_sold": 361941,
      "asking_m2": 1579,
      "expected_m2": 3962
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P10",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "house",
+    "asking_price": 210000,
+    "nis": "12025",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 140,
+    "plot_area": 250,
+    "facades": 3,
+    "build_year": 1975,
+    "epc": "C",
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "auction",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P10",
+    "expected_sold": 369069,
+    "expected_price": 391213,
+    "score": 0.4632,
+    "band": "not_comparable",
+    "strong": false,
+    "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
+    "confidence": "high",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "auction",
+      "level": "medium",
+      "title": "Public sale",
+      "detail": "Sold at a public sale (notary or online auction). The price shown is a starting price; the final price is usually higher. Read the sale conditions: bids are binding and costs are higher than for a private sale."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood scores not given",
+      "detail": "Every listing must state the P-score (and G-score); ask for them."
+     }
+    ],
+    "costs": {
+     "price": 391213,
+     "scenarios": [
+      {
+       "key": "public_sale",
+       "label": "Public sale, standard rate",
+       "rate": 0.12,
+       "duties": null,
+       "notary": null,
+       "total": 449895,
+       "extra_pct": 0.15
+      }
+     ],
+     "note": "Public sales cost more than private ones: roughly 15 % on top at the 12 % rate. The sale conditions give the exact percentage.",
+     "verified": "2026-11-25",
+     "basis": "expected"
+    },
+    "explanation": {
+     "key": "house_23",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 379600.0,
+     "ref_area": 145.0,
+     "baseline_m2": 2617.77,
+     "window_end": "2026Q2",
+     "periods": [
+      "2025Y",
+      "2026S1"
+     ],
+     "quarterly_trend": 0.01453,
+     "n_local": 1176,
+     "prior_weight": 0.017,
+     "fallback": "none",
+     "area": 140,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 1.007,
+      "epc": 1.0202,
+      "age": 0.9802,
+      "plot": 1.0
+     },
+     "adjustment_factor": 1.007,
+     "ask_margin": 0.06,
+     "expected_sold": 369069,
+     "asking_m2": 1500,
+     "expected_m2": 2794
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P11",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "apartment",
+    "asking_price": 240000,
+    "nis": "44021",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 80,
+    "plot_area": null,
+    "facades": null,
+    "build_year": 1990,
+    "epc": "D",
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "auction",
+    "auction_phase": "closed",
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "starting_bid",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P11",
+    "expected_sold": 289351,
+    "expected_price": 300925,
+    "score": 0.2025,
+    "band": "not_comparable",
+    "strong": false,
+    "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
+    "confidence": "high",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "auction",
+      "level": "medium",
+      "title": "Online auction (closed)",
+      "detail": "Notarial online auction: the price shown is the starting bid. Bidding runs 8 days, a late bid extends it by 5 minutes, bids are binding, there is no loan condition and the price is due within about 6 weeks."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood scores not given",
+      "detail": "Every listing must state the P-score (and G-score); ask for them."
+     },
+     {
+      "code": "epc",
+      "level": "low",
+      "title": "EPC D",
+      "detail": "No renovation obligation, but energy costs are above average."
+     }
+    ],
+    "costs": {
+     "price": 300925,
+     "scenarios": [
+      {
+       "key": "public_sale",
+       "label": "Public sale, standard rate",
+       "rate": 0.12,
+       "duties": null,
+       "notary": null,
+       "total": 346064,
+       "extra_pct": 0.15
+      }
+     ],
+     "note": "Public sales cost more than private ones: roughly 15 % on top at the 12 % rate. The sale conditions give the exact percentage.",
+     "verified": "2026-11-25",
+     "basis": "expected"
+    },
+    "explanation": {
+     "key": "apartment",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 311800.0,
+     "ref_area": 85.0,
+     "baseline_m2": 3667.65,
+     "window_end": "2026Q2",
+     "periods": [
+      "2025Y",
+      "2026S1"
+     ],
+     "quarterly_trend": 0.00528,
+     "n_local": 3133,
+     "prior_weight": 0.006,
+     "fallback": "none",
+     "area": 80,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 1.0061,
+      "epc": 1.0,
+      "age": 0.9802
+     },
+     "adjustment_factor": 0.9862,
+     "ask_margin": 0.04,
+     "expected_sold": 289351,
+     "asking_m2": 3000,
+     "expected_m2": 3762
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P12",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "house",
+    "asking_price": 180000,
+    "nis": "71016",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 160,
+    "plot_area": 400,
+    "facades": 3,
+    "build_year": 1980,
+    "epc": "D",
+    "zoning": "residential",
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "auction",
+    "auction_phase": null,
+    "deadline": "2026-12-01T16:20:51.632114+00:00",
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P12",
+    "expected_sold": 313842,
+    "expected_price": 332672,
+    "score": 0.4589,
+    "band": "not_comparable",
+    "strong": false,
+    "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
+    "confidence": "high",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "auction",
+      "level": "medium",
+      "title": "Public sale",
+      "detail": "Sold at a public sale (notary or online auction). The price shown is a starting price; the final price is usually higher. Read the sale conditions: bids are binding and costs are higher than for a private sale. Bidding ends 01 Dec 2026 16:20 (in 4 days)."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood scores not given",
+      "detail": "Every listing must state the P-score (and G-score); ask for them."
+     },
+     {
+      "code": "epc",
+      "level": "low",
+      "title": "EPC D",
+      "detail": "No renovation obligation, but energy costs are above average."
+     }
+    ],
+    "costs": {
+     "price": 332672,
+     "scenarios": [
+      {
+       "key": "public_sale",
+       "label": "Public sale, standard rate",
+       "rate": 0.12,
+       "duties": null,
+       "notary": null,
+       "total": 382573,
+       "extra_pct": 0.15
+      }
+     ],
+     "note": "Public sales cost more than private ones: roughly 15 % on top at the 12 % rate. The sale conditions give the exact percentage.",
+     "verified": "2026-11-25",
+     "basis": "expected"
+    },
+    "explanation": {
+     "key": "house_23",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 282300.0,
+     "ref_area": 145.0,
+     "baseline_m2": 1947.22,
+     "window_end": "2026Q2",
+     "periods": [
+      "2025Y",
+      "2026S1"
+     ],
+     "quarterly_trend": 0.01134,
+     "n_local": 441,
+     "prior_weight": 0.043,
+     "fallback": "none",
+     "area": 160,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 0.9805,
+      "epc": 1.0,
+      "age": 0.9802,
+      "plot": 1.0481
+     },
+     "adjustment_factor": 1.0073,
+     "ask_margin": 0.06,
+     "expected_sold": 313842,
+     "asking_m2": 1125,
+     "expected_m2": 2079
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P13",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "house",
+    "asking_price": 250000,
+    "nis": "23062",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 150,
+    "plot_area": 350,
+    "facades": 2,
+    "build_year": 2001,
+    "epc": "C",
+    "zoning": "residential",
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": "A",
+    "flood_g": "A",
+    "sale_type": "auction",
+    "auction_phase": "bidding",
+    "deadline": "2026-12-03T14:20:51.632114+00:00",
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P13",
+    "expected_sold": 484261,
+    "expected_price": 513316,
+    "score": 0.513,
+    "band": "not_comparable",
+    "strong": false,
+    "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
+    "confidence": "high",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "auction",
+      "level": "medium",
+      "title": "Online auction (bidding)",
+      "detail": "Notarial online auction: the price shown is the starting bid. Bidding runs 8 days, a late bid extends it by 5 minutes, bids are binding, there is no loan condition and the price is due within about 6 weeks. Bidding ends 03 Dec 2026 14:20 (in 6 days)."
+     }
+    ],
+    "costs": {
+     "price": 513316,
+     "scenarios": [
+      {
+       "key": "public_sale",
+       "label": "Public sale, standard rate",
+       "rate": 0.12,
+       "duties": null,
+       "notary": null,
+       "total": 590313,
+       "extra_pct": 0.15
+      }
+     ],
+     "note": "Public sales cost more than private ones: roughly 15 % on top at the 12 % rate. The sale conditions give the exact percentage.",
+     "verified": "2026-11-25",
+     "basis": "expected"
+    },
+    "explanation": {
+     "key": "house_23",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 446700.0,
+     "ref_area": 145.0,
+     "baseline_m2": 3080.59,
+     "window_end": "2026Q2",
+     "periods": [
+      "2025Y",
+      "2026S1"
+     ],
+     "quarterly_trend": 0.00992,
+     "n_local": 97,
+     "prior_weight": 0.171,
+     "fallback": "none",
+     "area": 150,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 0.9932,
+      "epc": 1.0202,
+      "age": 1.0,
+      "plot": 1.0342
+     },
+     "adjustment_factor": 1.048,
+     "ask_margin": 0.06,
+     "expected_sold": 484261,
+     "asking_m2": 1667,
+     "expected_m2": 3422
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P14",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "apartment",
+    "asking_price": 150000,
+    "nis": "11002",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 90,
+    "plot_area": null,
+    "facades": null,
+    "build_year": 2010,
+    "epc": "B",
+    "zoning": "residential",
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": "A",
+    "flood_g": "A",
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "starting_bid",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P14",
+    "expected_sold": 299329,
+    "expected_price": 311302,
+    "score": 0.5182,
+    "band": "not_comparable",
+    "strong": false,
+    "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
+    "confidence": "high",
+    "risk_level": "low",
+    "flags": [],
+    "costs": {
+     "price": 311302,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12 %)",
+       "rate": 0.12,
+       "duties": 37356,
+       "notary": {
+        "scale": "J",
+        "fee": 1870,
+        "admin": 855,
+        "vat": 572,
+        "disbursements": 350,
+        "total": 3647
+       },
+       "total": 352305,
+       "extra_pct": 0.1317
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Only own home (2 %)",
+       "rate": 0.02,
+       "duties": 6226,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 1744,
+        "admin": 855,
+        "vat": 546,
+        "disbursements": 350,
+        "total": 3495
+       },
+       "total": 321023,
+       "extra_pct": 0.0312
+      }
+     ],
+     "note": "Estimate. The 2 % rate needs conditions (only home, full ownership, live there) and is announced to become 3 % for agreements from 1 Jan 2027. New builds pay VAT instead.",
+     "verified": "2026-11-25",
+     "basis": "expected"
+    },
+    "explanation": {
+     "key": "apartment",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 259800.0,
+     "ref_area": 85.0,
+     "baseline_m2": 3057.05,
+     "window_end": "2026Q2",
+     "periods": [
+      "2025Y",
+      "2026S1"
+     ],
+     "quarterly_trend": 0.01101,
+     "n_local": 9807,
+     "prior_weight": 0.002,
+     "fallback": "none",
+     "area": 90,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 0.9943,
+      "epc": 1.0513,
+      "age": 1.0408
+     },
+     "adjustment_factor": 1.0879,
+     "ask_margin": 0.04,
+     "expected_sold": 299329,
+     "asking_m2": 1667,
+     "expected_m2": 3459
     }
    }
   }

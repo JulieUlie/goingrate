@@ -1,0 +1,36 @@
+// Going Rate for Immoweb, background service worker. Its only job: forward the scoring facts from
+// the content script to the Going Rate API. The extension's host permission means no CORS and no
+// page referrer, so the API only ever sees the allow-listed facts. Nothing is stored.
+importScripts('extract.js');
+
+const API = 'https://goingrate.julietous.workers.dev/api/score';
+const TIMEOUT_MS = 15000;
+
+async function score(body) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(API, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(self.GoingRateExtract.toRequest(body || {})),   // allow-list again, here too
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: ctrl.signal,
+    });
+    let data = null;
+    try { data = await res.json(); } catch { data = null; }
+    return { status: res.status, data };
+  } catch (e) {
+    return { networkError: true };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.type !== 'goingrate:score' || sender.id !== chrome.runtime.id) return false;
+  if (!sender.url || !/^https:\/\/www\.immoweb\.be\//.test(sender.url)) return false;
+  score(msg.body).then(sendResponse);
+  return true;   // answer asynchronously
+});

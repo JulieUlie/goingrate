@@ -1,12 +1,13 @@
-// Renders the 1200x630 share banner from the running dev server (launch config "goingrate", port 8133).
-//   node scripts/og.mjs site/og-YYYYMMDD.png        (from apps/goingrate)
+// Renders the 1200x630 share banner from a running Going Rate site (default: the live site, so the
+// pins are the real government sales of that moment).
+//   node scripts/og.mjs site/og-YYYYMMDD.png [url]        (from apps/goingrate)
 import { chromium } from '@playwright/test';
 import { resolve } from 'node:path';
 
 const out = resolve(process.argv[2] || 'site/og.png');
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
-await page.goto('http://127.0.0.1:8133/', { waitUntil: 'networkidle' });
+await page.goto(process.argv[3] || 'https://goingrate.julietous.workers.dev/', { waitUntil: 'networkidle' });
 await page.evaluate(() => document.fonts.ready);
 await page.click('#fb-all');                       // banner shows every listing
 await page.waitForTimeout(600);
@@ -29,9 +30,9 @@ await page.evaluate(() => {
   const d = document.createElement('div');
   d.className = 'og';
   d.innerHTML = `<div class="og-brand"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1f4fd1"/><path d="M8 20l6-6 4 4 7-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Going Rate</h1></div>
-    <p>Every Flemish listing next to the going rate from real Statbel sale prices, with the risks a low price can hide.</p>
+    <p>Flemish listings next to the going rate from real Statbel sale prices, on the map and on Immoweb, with the risks a low price can hide.</p>
     <div class="chips"><span><i style="background:#1f8a4c"></i>under</span><span><i style="background:#8b9099"></i>fair</span><span><i style="background:#cf3f3f"></i>over</span><span>▲ risk flags on every score</span></div>
-    <small>Statbel · Digitaal Vlaanderen · VMM · sample listings · not investment advice</small>`;
+    <small>Statbel · Digitaal Vlaanderen · VMM · live government sales · not investment advice</small>`;
   document.querySelector('.map-wrap').appendChild(d);
 });
 await page.evaluate(() => window.dispatchEvent(new Event('resize')));

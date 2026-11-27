@@ -1,7 +1,7 @@
 """Steps 1, 2 and 6 of the deal score: baseline, trend roll-forward and thin-data fallback.
 
 Baseline = the recent typical sale price for one municipality and baseline key
-(house_23, house_4, house, apartment from Statbel; land from sample data).
+(house_23, house_4, house, apartment from Statbel; Statbel publishes no building land).
 
 - Statbel publishes quarters (Q), half years (S) and years (Y). For each municipality we
   pick the set of cells covering the most recent sales with a published median: the last
