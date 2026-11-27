@@ -36,7 +36,7 @@ async function loadData(env) {
   return { meta, listings, byId: new Map(listings.map(l => [l.id, l])) };
 }
 
-const EPC_VALUES = new Set(['A', 'B', 'C', 'D', 'E', 'F', 'none', 'land']);
+const EPC_VALUES = new Set(['A++', 'A+', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'none', 'land']);
 // Building land needs no EPC; homes without a label count as "none".
 const epcKey = l => (l.property_type === 'land' ? 'land' : l.epc || 'none');
 const TYPES = new Set(['house', 'apartment', 'land', 'other']);
@@ -68,10 +68,10 @@ function filter(data, q) {
   const minArea = num(q, 'min_area'), maxArea = num(q, 'max_area');
   const minDiscount = num(q, 'min_discount');
   const maxRisk = q.get('max_risk');
-  const epc = q.get('epc') ? new Set(q.get('epc').split(',')) : null;   // A..F, none (no label), land
+  const epc = q.get('epc') ? new Set(q.get('epc').split(',')) : null;   // A++ to G, none (no label), land
   const source = q.get('source') ? new Set(q.get('source').split(',')) : null;   // real, sample
   if (source && [...source].some(x => x !== 'real' && x !== 'sample')) throw new HttpError(400, 'source must be real and/or sample');
-  if (epc && [...epc].some(e => !EPC_VALUES.has(e))) throw new HttpError(400, 'epc must be a list of A-F, none, land');
+  if (epc && [...epc].some(e => !EPC_VALUES.has(e))) throw new HttpError(400, 'epc must be a list of A++, A+, A-G, none, land');
   if (maxRisk && !(maxRisk in RISK)) throw new HttpError(400, 'max_risk must be low, medium or high');
   let box = null;
   if (q.get('bbox')) {
@@ -125,7 +125,7 @@ const muniByName = new Map(model.municipalities.map(m => [normName(m.name), m]))
 // Limburg 3500-3999, Oost-Vlaanderen 9000-9999. Anything else needs no geocoder call.
 const coveredPostcode = pc => (pc >= 1500 && pc <= 3999) || (pc >= 9000 && pc <= 9999);
 
-const EPC_INPUT = { 'A++': 'A', 'A+': 'A', A: 'A', B: 'B', C: 'C', D: 'D', E: 'E', F: 'F', G: 'F' };
+const EPC_INPUT = { 'A++': 'A++', 'A+': 'A+', A: 'A', B: 'B', C: 'C', D: 'D', E: 'E', F: 'F', G: 'G' };
 const ENUMS = {
   property_type: ['house', 'apartment', 'land', 'other'],
   sale_type: ['private', 'auction', 'public_sale', 'forced_sale'],

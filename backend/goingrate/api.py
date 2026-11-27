@@ -71,7 +71,7 @@ def summary(l: dict) -> dict:
     return s
 
 
-EPC_VALUES = {"A", "B", "C", "D", "E", "F", "none", "land"}
+EPC_VALUES = {"A++", "A+", "A", "B", "C", "D", "E", "F", "G", "none", "land"}
 
 
 def epc_key(l: dict) -> str:
@@ -120,14 +120,14 @@ def listings(type: Optional[str] = None, min_price: Optional[float] = None, max_
              min_discount: Optional[float] = Query(None, description="minimum % under the going rate"),
              max_risk: Optional[str] = Query(None, pattern="^(low|medium|high)$"),
              band: Optional[str] = None, bbox: Optional[str] = Query(None, description="west,south,east,north"),
-             epc: Optional[str] = Query(None, description="EPC labels A-F, 'none' (no label) and/or 'land'"),
+             epc: Optional[str] = Query(None, description="EPC labels A++ to G, 'none' (no label) and/or 'land'"),
              source: Optional[str] = Query(None, description="real and/or sample")) -> dict:
     types = set(type.split(",")) if type else None
     bands = set(band.split(",")) if band else None
     box = tuple(float(x) for x in bbox.split(",")) if bbox else None
     epcs = set(epc.split(",")) if epc else None
     if epcs and not epcs <= EPC_VALUES:
-        raise HTTPException(400, "epc must be a list of A-F, none, land")
+        raise HTTPException(400, "epc must be a list of A++, A+, A-G, none, land")
     sources = set(source.split(",")) if source else None
     if sources and not sources <= {"real", "sample"}:
         raise HTTPException(400, "source must be real and/or sample")

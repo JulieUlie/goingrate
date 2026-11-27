@@ -86,14 +86,14 @@ test.describe('/api/score', () => {
     for (const k of ['band', 'score', 'expected_price', 'expected_sold', 'risk_level', 'flags', 'costs']) expect(b[k], k).toEqual(g[k]);
   });
 
-  test('EPC A++/A+ count as A and G as F; no address means an approximate location', async ({ request }) => {
+  test('EPC keeps the full Immoweb scale (A++ ... G); G carries the renovation flag; no address means an approximate location', async ({ request }) => {
     const base = { nis: '24062', property_type: 'apartment', asking_price: 250000, living_area: 85, zoning: 'residential' };
     const aa = await (await request.get('/api/score', { params: { ...base, epc: 'A++' } })).json();
     const a = await (await request.get('/api/score', { params: { ...base, epc: 'a' } })).json();
-    expect(aa.explanation.adjustments.epc).toBe(a.explanation.adjustments.epc);
-    expect(aa.score).toBe(a.score);
+    expect(aa.explanation.adjustments.epc).toBeGreaterThan(a.explanation.adjustments.epc);
+    expect(aa.score).not.toBe(a.score);
     const g = await (await request.post('/api/score', { data: { ...base, epc: 'G' } })).json();
-    expect(g.flags.find((f: any) => f.code === 'renovation').title).toBe('Renovation obligation (EPC F)');
+    expect(g.flags.find((f: any) => f.code === 'renovation').title).toBe('Renovation obligation (EPC G)');
     expect(g.location_precision).toBe('municipality');
     expect(codes(g.flags)).toContain('location:low');
   });

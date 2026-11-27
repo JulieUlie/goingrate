@@ -112,6 +112,8 @@ def parity_cases(out: Path) -> int:
         # Immoweb interactive sale: a private listing with a starting price (costs on the going rate)
         dict(id="P14", property_type="apartment", nis="11002", living_area=90, epc="B", build_year=2010, zoning="residential",
              flood_p="A", flood_g="A", price_kind="starting_bid", asking_price=150_000),
+        dict(id="P15", property_type="house", nis="11002", living_area=140, plot_area=300, facades=2, epc="A++", build_year=2022, asking_price=420_000),
+        dict(id="P16", property_type="house", nis="44021", living_area=120, plot_area=250, facades=3, epc="G", build_year=1930, asking_price=160_000),
     ]
     out_rows = []
     for c in cases:

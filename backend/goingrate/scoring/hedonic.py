@@ -20,7 +20,7 @@ from typing import Iterable, Optional
 
 import numpy as np
 
-EPC_LABELS = ("A", "B", "C", "D", "E", "F")         # D is the reference
+EPC_LABELS = ("A++", "A+", "A", "B", "C", "D", "E", "F", "G")   # full Immoweb/PEB scale; D is the reference
 AGE_BANDS = ("<1946", "1946-1970", "1971-1990", "1991-2005", "2006-2015", ">2015")  # 1991-2005 is the reference
 REF_AREA = {"house": 160.0, "apartment": 90.0, "land": 600.0}
 REF_PLOT = 400.0
@@ -52,7 +52,7 @@ class Coefficients:
 
 DEFAULT_COEFS = Coefficients(
     size={"house": -0.20, "apartment": -0.10, "land": -0.35},
-    epc={"A": 0.08, "B": 0.05, "C": 0.02, "D": 0.0, "E": -0.05, "F": -0.10},
+    epc={"A++": 0.12, "A+": 0.10, "A": 0.08, "B": 0.05, "C": 0.02, "D": 0.0, "E": -0.05, "F": -0.10, "G": -0.15},
     age={"<1946": -0.06, "1946-1970": -0.05, "1971-1990": -0.02, "1991-2005": 0.0, "2006-2015": 0.04, ">2015": 0.08},
     plot=0.10,
 )

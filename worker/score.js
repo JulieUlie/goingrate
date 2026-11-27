@@ -223,13 +223,13 @@ export function riskFlags(l, score, confidence, fallback, now) {
     const epc = l.epc ?? null;
     if (epc === null) {
       add('epc', 'medium', 'No EPC label', 'Every listing must show the EPC label. Ask for it before you bid.');
-    } else if (epc === 'E' || epc === 'F') {
+    } else if (epc === 'E' || epc === 'F' || epc === 'G') {
       add('renovation', 'high', `Renovation obligation (EPC ${epc})`,
         'A buyer of a home with label E or F must renovate it to label D or better within 6 years of the deed (fines of €500–5,000).');
     } else if (epc === 'D') {
       add('epc', 'low', 'EPC D', 'No renovation obligation, but energy costs are above average.');
     }
-    if (l.build_year && l.build_year < 1946 && (epc === null || epc === 'E' || epc === 'F')) {
+    if (l.build_year && l.build_year < 1946 && (epc === null || epc === 'E' || epc === 'F' || epc === 'G')) {
       add('age', 'low', `Built in ${l.build_year}`, 'Budget for roof, wiring and asbestos checks.');
     }
   }

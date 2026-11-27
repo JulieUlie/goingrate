@@ -22,7 +22,7 @@ test('entry applies the default filters and says so', async ({ page, request }) 
   await expect(bar).toBeVisible();
   await expect(bar).toContainText('Default filters on');
   await expect(bar).toContainText(`showing ${count} of ${all} listings`);
-  await expect(bar.getByRole('button', { name: /EPC A, B or land/ })).toBeVisible();
+  await expect(bar.getByRole('button', { name: /EPC A\+\+, A\+, A, B or land/ })).toBeVisible();
   await expect(bar.getByRole('button', { name: /At least 55 m²/ })).toBeVisible();
   await bar.getByRole('button', { name: `Show all ${all}` }).click();
   await expect(page.locator('.pin')).toHaveCount(all);

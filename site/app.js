@@ -125,7 +125,7 @@
 
   // ---------------------------------------------------------------- filters
   const form = $('#filters');
-  const EPC_ALL = ['A', 'B', 'C', 'D', 'E', 'F', 'none', 'land'];
+  const EPC_ALL = ['A++', 'A+', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'none', 'land'];
   const checked = name => [...form.querySelectorAll(`input[name=${name}]`)].filter(i => i.checked).map(i => i.value);
 
   function query() {
@@ -151,7 +151,7 @@
     const names = { house: 'Houses', apartment: 'Apartments', land: 'Building land', other: 'Other property' };
     if (types.length < 4) out.push({ key: 'type', text: types.length ? types.map(t => names[t]).join(', ') : 'No property type' });
     if (epc.length < EPC_ALL.length) {
-      const labels = epc.filter(e => e.length === 1);
+      const labels = epc.filter(e => /^A\+*$|^[B-G]$/.test(e));
       const parts = [labels.length ? `EPC ${labels.join(', ')}` : ''];
       if (epc.includes('none')) parts.push('no label');
       if (epc.includes('land')) parts.push('land (no EPC needed)');

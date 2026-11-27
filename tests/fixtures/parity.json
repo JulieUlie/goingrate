@@ -1,5 +1,5 @@
 {
- "now": "2026-11-27T14:20:51.632114+00:00",
+ "now": "2026-11-27T14:35:06.432315+00:00",
  "cases": [
   {
    "listing": {
@@ -157,7 +157,7 @@
     "flood_g": "B",
     "sale_type": "public_sale",
     "auction_phase": null,
-    "deadline": "2026-11-30T14:20:51.632114+00:00",
+    "deadline": "2026-11-30T14:35:06.432315+00:00",
     "ownership": "full",
     "on_vacancy_register": false,
     "location_precision": "address",
@@ -1453,7 +1453,7 @@
     "flood_g": null,
     "sale_type": "auction",
     "auction_phase": null,
-    "deadline": "2026-12-01T16:20:51.632114+00:00",
+    "deadline": "2026-12-01T16:35:06.432315+00:00",
     "ownership": "full",
     "on_vacancy_register": false,
     "location_precision": "address",
@@ -1484,7 +1484,7 @@
       "code": "auction",
       "level": "medium",
       "title": "Public sale",
-      "detail": "Sold at a public sale (notary or online auction). The price shown is a starting price; the final price is usually higher. Read the sale conditions: bids are binding and costs are higher than for a private sale. Bidding ends 01 Dec 2026 16:20 (in 4 days)."
+      "detail": "Sold at a public sale (notary or online auction). The price shown is a starting price; the final price is usually higher. Read the sale conditions: bids are binding and costs are higher than for a private sale. Bidding ends 01 Dec 2026 16:35 (in 4 days)."
      },
      {
       "code": "flood",
@@ -1573,7 +1573,7 @@
     "flood_g": "A",
     "sale_type": "auction",
     "auction_phase": "bidding",
-    "deadline": "2026-12-03T14:20:51.632114+00:00",
+    "deadline": "2026-12-03T14:35:06.432315+00:00",
     "ownership": "full",
     "on_vacancy_register": false,
     "location_precision": "address",
@@ -1604,7 +1604,7 @@
       "code": "auction",
       "level": "medium",
       "title": "Online auction (bidding)",
-      "detail": "Notarial online auction: the price shown is the starting bid. Bidding runs 8 days, a late bid extends it by 5 minutes, bids are binding, there is no loan condition and the price is due within about 6 weeks. Bidding ends 03 Dec 2026 14:20 (in 6 days)."
+      "detail": "Notarial online auction: the price shown is the starting bid. Bidding runs 8 days, a late bid extends it by 5 minutes, bids are binding, there is no loan condition and the price is due within about 6 weeks. Bidding ends 03 Dec 2026 14:35 (in 6 days)."
      }
     ],
     "costs": {
@@ -1776,6 +1776,298 @@
      "expected_sold": 299329,
      "asking_m2": 1667,
      "expected_m2": 3459
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P15",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "house",
+    "asking_price": 420000,
+    "nis": "11002",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 140,
+    "plot_area": 300,
+    "facades": 2,
+    "build_year": 2022,
+    "epc": "A++",
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P15",
+    "expected_sold": 473134,
+    "expected_price": 501522,
+    "score": 0.1625,
+    "band": "under",
+    "strong": true,
+    "comparable_reason": null,
+    "confidence": "high",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood scores not given",
+      "detail": "Every listing must state the P-score (and G-score); ask for them."
+     }
+    ],
+    "costs": {
+     "price": 420000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12 %)",
+       "rate": 0.12,
+       "duties": 50400,
+       "notary": {
+        "scale": "J",
+        "fee": 2088,
+        "admin": 855,
+        "vat": 618,
+        "disbursements": 350,
+        "total": 3911
+       },
+       "total": 474311,
+       "extra_pct": 0.1293
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Only own home (2 %)",
+       "rate": 0.02,
+       "duties": 8400,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 1961,
+        "admin": 855,
+        "vat": 591,
+        "disbursements": 350,
+        "total": 3757
+       },
+       "total": 432157,
+       "extra_pct": 0.0289
+      }
+     ],
+     "note": "Estimate. The 2 % rate needs conditions (only home, full ownership, live there) and is announced to become 3 % for agreements from 1 Jan 2027. New builds pay VAT instead.",
+     "verified": "2026-11-25",
+     "basis": "asking"
+    },
+    "explanation": {
+     "key": "house_23",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 391200.0,
+     "ref_area": 145.0,
+     "baseline_m2": 2697.93,
+     "window_end": "2026Q2",
+     "periods": [
+      "2025Y",
+      "2026S1"
+     ],
+     "quarterly_trend": 0.01453,
+     "n_local": 4093,
+     "prior_weight": 0.005,
+     "fallback": "none",
+     "area": 140,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 1.007,
+      "epc": 1.1275,
+      "age": 1.0833,
+      "plot": 1.0184
+     },
+     "adjustment_factor": 1.2526,
+     "ask_margin": 0.06,
+     "expected_sold": 473134,
+     "asking_m2": 3000,
+     "expected_m2": 3582
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P16",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "house",
+    "asking_price": 160000,
+    "nis": "44021",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 120,
+    "plot_area": 250,
+    "facades": 3,
+    "build_year": 1930,
+    "epc": "G",
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P16",
+    "expected_sold": 271194,
+    "expected_price": 287466,
+    "score": 0.4434,
+    "band": "under",
+    "strong": true,
+    "comparable_reason": null,
+    "confidence": "high",
+    "risk_level": "high",
+    "flags": [
+     {
+      "code": "renovation",
+      "level": "high",
+      "title": "Renovation obligation (EPC G)",
+      "detail": "A buyer of a home with label E or F must renovate it to label D or better within 6 years of the deed (fines of €500–5,000)."
+     },
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "low_price",
+      "level": "medium",
+      "title": "Unusually low price",
+      "detail": "Find out why before you visit: condition, rights of way, occupation, zoning or a typo in the price."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood scores not given",
+      "detail": "Every listing must state the P-score (and G-score); ask for them."
+     },
+     {
+      "code": "age",
+      "level": "low",
+      "title": "Built in 1930",
+      "detail": "Budget for roof, wiring and asbestos checks."
+     }
+    ],
+    "costs": {
+     "price": 160000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12 %)",
+       "rate": 0.12,
+       "duties": 19200,
+       "notary": {
+        "scale": "J",
+        "fee": 1471,
+        "admin": 855,
+        "vat": 489,
+        "disbursements": 350,
+        "total": 3165
+       },
+       "total": 182365,
+       "extra_pct": 0.1398
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Only own home (2 %)",
+       "rate": 0.02,
+       "duties": 3200,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 1303,
+        "admin": 855,
+        "vat": 453,
+        "disbursements": 350,
+        "total": 2961
+       },
+       "total": 166161,
+       "extra_pct": 0.0385
+      }
+     ],
+     "note": "Estimate. The 2 % rate needs conditions (only home, full ownership, live there) and is announced to become 3 % for agreements from 1 Jan 2027. New builds pay VAT instead.",
+     "verified": "2026-11-25",
+     "basis": "asking"
+    },
+    "explanation": {
+     "key": "house_23",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 389300.0,
+     "ref_area": 145.0,
+     "baseline_m2": 2684.5,
+     "window_end": "2026Q2",
+     "periods": [
+      "2025Y",
+      "2026S1"
+     ],
+     "quarterly_trend": 0.00939,
+     "n_local": 3544,
+     "prior_weight": 0.006,
+     "fallback": "none",
+     "area": 120,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 1.0386,
+      "epc": 0.8607,
+      "age": 0.9418,
+      "plot": 1.0
+     },
+     "adjustment_factor": 0.8419,
+     "ask_margin": 0.06,
+     "expected_sold": 271194,
+     "asking_m2": 1333,
+     "expected_m2": 2396
     }
    }
   }

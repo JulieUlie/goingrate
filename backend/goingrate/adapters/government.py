@@ -173,7 +173,7 @@ def parse_finimmoweb(url: str, page: str, now: datetime) -> Optional[Listing]:
     ptype = classify(after(lines, "Type vastgoed") or kind, f"{kind} {headline}")
     area, unit = area_m2(after(lines, "Oppervlakte"))
     text = "\n".join(lines)
-    epc = re.search(r"\bEPC ([A-F])\b", text)
+    epc = re.search(r"\bEPC (A\+\+|A\+|[A-G])(?=\s|$)", text, re.M)
     flood = re.search(r"perceel- en gebouwenscore ([A-D])", text) or re.search(r"perceelscore ([A-D])", text)
     gscore = re.search(r"gebouwenscore ([A-D])|gebouwscore ([A-D])", text)
     zoning = re.search(r"stedenbouwkundige bestemming:\s*([^.\n]+)", text)
@@ -279,8 +279,8 @@ def parse_vastgoed(url: str, page: str, now: datetime) -> Optional[Listing]:
         return None
     ptype = classify(kind, headline)
     area, unit = area_m2(after(lines, "Oppervlakte"))
-    epc = (after(lines, "EPC Label") or "").strip()[:1] or None
-    epc = epc if epc in tuple("ABCDEF") else None
+    epc = (after(lines, "EPC Label") or "").strip().upper().replace(" ", "") or None
+    epc = epc if epc in ("A++", "A+", "A", "B", "C", "D", "E", "F", "G") else None
     pscore = flood_letter(after(lines, "Watertoets Perceelscore"))
     gscore = flood_letter(after(lines, "Gebouwscore"))
     z = re.search(r"Gewestplan[^:\n]*:\s*[“\"]?([^”\"\n–-]+)", text)

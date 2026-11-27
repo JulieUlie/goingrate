@@ -9,16 +9,16 @@
 <script>/* dark by default; a saved choice wins */try{var t=localStorage.getItem('gr-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
 <meta property="og:title" content="Going Rate · Flemish property deal map">
 <meta property="og:description" content="Asking price versus the going rate from Statbel sale prices, with every risk flag next to the score.">
-<meta property="og:image" content="https://goingrate.julietous.workers.dev/og-20261127b.png">
+<meta property="og:image" content="https://goingrate.julietous.workers.dev/og-20261128.png">
 <meta property="og:url" content="https://goingrate.julietous.workers.dev/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://goingrate.julietous.workers.dev/og-20261127b.png">
+<meta name="twitter:image" content="https://goingrate.julietous.workers.dev/og-20261128.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=20261127-13">
+<link rel="stylesheet" href="style.css?v=20261128-1">
 </head>
 <body>
 <header class="top">
@@ -87,15 +87,18 @@
       </label>
       <fieldset class="chips epc">
         <legend>EPC label</legend>
+        <label><input type="checkbox" name="epc" value="A++" checked><span>A++</span></label>
+        <label><input type="checkbox" name="epc" value="A+" checked><span>A+</span></label>
         <label><input type="checkbox" name="epc" value="A" checked><span>A</span></label>
         <label><input type="checkbox" name="epc" value="B" checked><span>B</span></label>
         <label><input type="checkbox" name="epc" value="C"><span>C</span></label>
         <label><input type="checkbox" name="epc" value="D"><span>D</span></label>
         <label><input type="checkbox" name="epc" value="E"><span>E</span></label>
         <label><input type="checkbox" name="epc" value="F"><span>F</span></label>
+        <label><input type="checkbox" name="epc" value="G"><span>G</span></label>
         <label><input type="checkbox" name="epc" value="none"><span>No label</span></label>
         <label><input type="checkbox" name="epc" value="land" checked><span>Land (no EPC needed)</span></label>
-        <small class="hint">E and F must be renovated to D within 6 years of buying.</small>
+        <small class="hint">E, F and G must be renovated to D within 6 years of buying.</small>
       </fieldset>
       <fieldset class="chips bands">
         <legend>Score</legend>
@@ -216,6 +219,6 @@
 </dialog>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="app.js?v=20261127-13"></script>
+<script src="app.js?v=20261128-1"></script>
 </body>
 </html>

@@ -39,7 +39,8 @@ test('EPC filter keeps the chosen labels, land and the minimum area', async ({ r
   }
   const none = (await (await request.get('/api/listings', { params: { epc: 'none' } })).json()).items;
   for (const it of none) expect(it.epc).toBeNull();
-  expect((await request.get('/api/listings?epc=G')).status()).toBe(400);
+  expect((await request.get('/api/listings?epc=H')).status()).toBe(400);
+  expect((await request.get('/api/listings?epc=A%2B%2B')).status()).toBe(200);
 });
 
 test('government listings are minimum bids with a source link', async ({ request }) => {

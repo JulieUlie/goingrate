@@ -95,12 +95,12 @@ def risk_flags(listing: Listing, score: Optional[float], confidence: str,
     if listing.property_type != "land":
         if listing.epc is None:
             add("epc", "medium", "No EPC label", "Every listing must show the EPC label. Ask for it before you bid.")
-        elif listing.epc in ("E", "F"):
+        elif listing.epc in ("E", "F", "G"):
             add("renovation", "high", f"Renovation obligation (EPC {listing.epc})",
                 "A buyer of a home with label E or F must renovate it to label D or better within 6 years of the deed (fines of €500–5,000).")
         elif listing.epc == "D":
             add("epc", "low", "EPC D", "No renovation obligation, but energy costs are above average.")
-        if listing.build_year and listing.build_year < 1946 and listing.epc in (None, "E", "F"):
+        if listing.build_year and listing.build_year < 1946 and listing.epc in (None, "E", "F", "G"):
             add("age", "low", f"Built in {listing.build_year}", "Budget for roof, wiring and asbestos checks.")
 
     # --- sale type and deadline

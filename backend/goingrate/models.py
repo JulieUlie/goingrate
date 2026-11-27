@@ -56,7 +56,7 @@ class Listing:
     plot_area: Optional[float] = None        # m2, houses and land
     facades: Optional[int] = None            # houses: 2, 3 or 4 (open)
     build_year: Optional[int] = None
-    epc: Optional[str] = None                # A..F
+    epc: Optional[str] = None                # A++, A+, A..G (Immoweb/PEB scale)
     zoning: Optional[str] = None             # residential, agricultural, forest, nature, ...
     zoning_name: Optional[str] = None        # name of the zone as published
     zoning_source: Optional[str] = None      # e.g. "gewestplan", "gemRUP"
