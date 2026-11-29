@@ -69,6 +69,7 @@ test('opening a listing shows score, flags, costs and the going-rate breakdown',
 });
 
 test('a low price is never shown without its flags', async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, 'needs the local test fixture, not live data');
   await showAll(page);
   await page.locator('#sort').selectOption('score');
   await page.locator('.item').first().click();
@@ -101,11 +102,13 @@ test('deep link opens the listing', async ({ page }) => {
   await expect(page.locator(`.item[data-id="${id}"]`)).toHaveAttribute('aria-current', 'true');
 });
 
-test('about explains the method and lists sources with their status', async ({ page }) => {
+test('about explains the method and lists sources with their status', async ({ page, request }) => {
+  const meta = await (await request.get('/api/meta')).json();
+  expect(meta.sources.length).toBeGreaterThanOrEqual(14);
   await page.getByRole('button', { name: /About/ }).click();
   const dlg = page.getByRole('dialog');
   await expect(dlg).toContainText('Not investment, legal or tax advice');
-  await expect(dlg.locator('.sources li')).toHaveCount(14);
+  await expect(dlg.locator('.sources li')).toHaveCount(meta.sources.length);
   await expect(dlg).toContainText('West-Vlaanderen is not included yet');
 });
 
@@ -133,7 +136,7 @@ test('Immoweb dialog offers the extension download and explains what it sends', 
 test('no invented listings anywhere', async ({ page, request }) => {
   await showAll(page);
   await expect(page.locator('.tag.sample')).toHaveCount(0);
-  await expect(page.locator('input[name=source]')).toHaveCount(0);
+  await expect(page.locator('input[name=source][value=sample], input[name=source][value=real]')).toHaveCount(0);
   const meta = await (await request.get('/api/meta')).json();
   expect(meta.counts.sample ?? 0).toBe(0);
 });
@@ -161,4 +164,246 @@ test('a deep link opens a listing even when the default filters hide it', async 
   const { items } = await (await request.get('/api/listings', { params: { epc: 'E,F' } })).json();
   await page.goto(`/#${items[0].id}`);
   await expect(page.locator('#detail .d-title')).toHaveText(items[0].title);
+});
+
+// ---------------------------------------------------------------- sources
+test('source filter is built from the data and changes the pins', async ({ page, request }) => {
+  test.skip(!!process.env.BASE_URL, 'needs the local test fixture, not live data');
+  const { items } = await (await request.get('/api/listings')).json();
+  const ids = [...new Set(items.map((i: any) => i.source))];
+  expect(ids.length).toBeGreaterThan(1);
+  await showAll(page);
+  const chips = page.locator('#source-chips input[name=source]');
+  for (const id of ids) await expect(page.locator(`#source-chips input[value="${id}"]`)).toBeChecked();
+  expect(await chips.count()).toBeGreaterThanOrEqual(ids.length);
+  // All sources checked is not a filter.
+  await expect(page.locator('#fb-chips button', { hasText: 'Source' })).toHaveCount(0);
+  const all = await page.locator('.pin').count();
+  const testCount = items.filter((i: any) => i.source === 'test').length;
+  await page.locator('#source-chips label:has(input[value=test])').click();
+  await expect(page.locator('.pin')).toHaveCount(all - testCount);
+  await expect(page.locator('#fb-title')).toHaveText('Filters on');
+  const chip = page.getByRole('button', { name: /Remove filter: Source: .*Finimmoweb/ });
+  await expect(chip).toBeVisible();
+  await expect(chip).not.toContainText('Test fixture');
+  await expect(page.locator('#list .item')).toHaveCount(all - testCount);
+  await chip.click();
+  await expect(page.locator('.pin')).toHaveCount(all);
+  await expect(page.locator('#source-chips input[value=test]')).toBeChecked();
+  await expect(page.locator('#fb-title')).toHaveText('No filters');
+});
+
+test('the default filters reset the source filter too', async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, 'needs the local test fixture, not live data');
+  const before = await page.locator('.pin').count();
+  await page.locator('#source-chips label:has(input[value=test])').click();
+  await expect.poll(() => page.locator('.pin').count()).toBeLessThan(before);
+  await page.getByRole('button', { name: 'Default filters' }).click();
+  await expect(page.locator('.pin')).toHaveCount(before);
+  await expect(page.locator('#fb-title')).toHaveText('Default filters on');
+});
+
+test('Sources dialog lists each listing source with counts and the blocked sources', async ({ page, request }) => {
+  test.skip(!!process.env.BASE_URL, 'needs the local test fixture, not live data');
+  const { items } = await (await request.get('/api/listings')).json();
+  await page.getByRole('button', { name: 'Sources', exact: true }).click();
+  const dlg = page.getByRole('dialog', { name: 'Sources' });
+  await expect(dlg).toBeVisible();
+  for (const id of ['finimmoweb', 'vastgoedtransacties', 'test']) {
+    const row = dlg.locator(`.src-list li[data-source="${id}"]`);
+    await expect(row).toBeVisible();
+    const total = items.filter((i: any) => i.source === id || i.also_on_sources.includes(id)).length;
+    await expect(row.locator('.src-total')).toHaveText(String(total));
+  }
+  await expect(dlg.locator('li[data-source=finimmoweb]')).toContainText('FOD Financiën');
+  // Default filters hide both government test listings (EPC C and D).
+  await expect(dlg.locator('li[data-source=finimmoweb] .src-shown')).toHaveText('0');
+  const blocked = dlg.locator('#src-blocked li');
+  await expect(blocked.filter({ hasText: 'Immoweb' })).toContainText('Do not scrape');
+  await expect(blocked.filter({ hasText: 'Biddit' })).toBeVisible();
+  await expect(dlg).toContainText('Not investment advice');
+  await page.keyboard.press('Escape');
+  await expect(dlg).toBeHidden();
+});
+
+test('Sources dialog shows the collection report per source', async ({ page }) => {
+  await page.route('**/api/meta', async route => {
+    const res = await route.fetch();
+    const meta = await res.json();
+    meta.etl = [{ source: 'finimmoweb', seen: 40, kept: 12, outside: 20, sold: 5, removed: 1, no_price: 2, failed: 0 },
+                { source: 'vastgoedtransacties', seen: 30, kept: 9, outside: 18, sold: 2, removed: 0, no_price: 1, failed: 0 }];
+    await route.fulfill({ response: res, json: meta });
+  });
+  await page.reload();
+  await expect(page.locator('#fb-count')).toContainText('showing');
+  await page.getByRole('button', { name: 'Sources', exact: true }).click();
+  const table = page.getByRole('dialog', { name: 'Sources' }).locator('table.etl');
+  await expect(table.locator('tbody tr')).toHaveCount(2);
+  await expect(table.getByRole('row', { name: /Finimmoweb/ })).toContainText('40');
+  await expect(table.locator('thead')).toContainText('No price');
+  const results = await new AxeBuilder({ page }).include('#sources').analyze();
+  const serious = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical');
+  expect(serious.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+});
+
+// ---------------------------------------------------------------- municipalities
+test('municipality panel opens from the searchable select', async ({ page }) => {
+  await page.getByRole('button', { name: 'Municipalities' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Municipalities' });
+  await expect(dlg).toBeVisible();
+  await dlg.getByLabel('Search by name or province').fill('leuven');
+  const select = dlg.getByRole('listbox', { name: /Municipality/ });
+  await expect(select.locator('option', { hasText: 'Leuven (Vlaams-Brabant)' })).toHaveCount(1);
+  await select.selectOption({ label: 'Leuven (Vlaams-Brabant)' });
+  await dlg.getByRole('button', { name: 'Show going rates' }).click();
+  await expect(dlg).toBeHidden();
+  const panel = page.getByRole('complementary', { name: 'Municipality going rates' });
+  await expect(panel.locator('.d-title')).toHaveText('Leuven');
+  await expect(panel.locator('#detail-title')).toBeFocused();
+  await expect(page).toHaveURL(/#m-24062$/);
+  for (const h of ['Houses, 2–3 facades', 'Detached houses (4 facades)', 'All houses', 'Apartments']) {
+    await expect(panel.getByRole('heading', { name: h })).toBeVisible();
+  }
+  const house = panel.locator('.rate[data-key=house_23]');
+  await expect(house).toContainText('Going rate (median)');
+  await expect(house).not.toContainText('Median sale price');
+  await expect(house).toContainText('Price per m²');
+  await expect(house).toContainText('Sales used');
+  await expect(house).toContainText(/confidence/);
+  await expect(house).toContainText(/own sales data|nearby municipalities|the province/);
+  await expect(house).toContainText(/Periods used: .*20\d\d/);
+  await expect(house).toContainText(/[+−]\d+\.\d% \/ quarter/);
+  await expect(panel).toContainText('Statbel publishes no going rate for building land');
+  await expect(panel).toContainText('Not investment advice');
+});
+
+test('a #m-<nis> deep link opens the municipality and "Show listings here" only zooms', async ({ page, request }) => {
+  const m = await (await request.get('/api/municipalities/11002')).json();
+  await page.goto('/#m-11002');
+  const panel = page.getByRole('complementary', { name: 'Municipality going rates' });
+  await expect(panel.locator('.d-title')).toHaveText(m.name);
+  await expect(panel.locator('.rate[data-key=apartment]')).toContainText(new Intl.NumberFormat('nl-BE', { maximumFractionDigits: 0 }).format(m.apartment.n));
+  const pins = await page.locator('.pin').count();
+  const chips = await page.locator('#fb-chips li').count();
+  const zoom = await page.evaluate(() => (window as any).goingRateMap.getZoom());
+  await panel.getByRole('button', { name: 'Show listings here' }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).goingRateMap.getZoom())).toBeGreaterThan(zoom);
+  await expect(page.locator('.pin')).toHaveCount(pins);
+  await expect(page.locator('#fb-chips li')).toHaveCount(chips);
+  await expect(page.locator('#fb-title')).toHaveText('Default filters on');
+  const results = await new AxeBuilder({ page }).exclude('.leaflet-container').analyze();
+  const serious = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical');
+  expect(serious.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  await page.locator('#detail-close').click();
+  await expect(panel).toBeHidden();
+  await expect(page).not.toHaveURL(/#m-/);
+});
+
+test('clicking a municipality on the going-rate layer opens its panel', async ({ page }) => {
+  await page.getByRole('button', { name: /Map layers/ }).click();
+  await page.getByLabel(/Going rate per municipality/).check();
+  const path = page.locator('.leaflet-overlay-pane path').first();
+  await expect(path).toBeVisible();
+  await path.dispatchEvent('click');
+  await expect(page.getByRole('complementary', { name: 'Municipality going rates' }).locator('.d-title')).not.toHaveText('');
+  await expect(page).toHaveURL(/#m-\d{5}$/);
+});
+
+test('a municipality without local sales says the estimate comes from the province', async ({ page, request }) => {
+  // Voeren: Statbel has no local sales for some types, so the model uses the province.
+  const m = await (await request.get('/api/municipalities/73109')).json();
+  const keys = ['house_23', 'house_4', 'house', 'apartment'];
+  const prov = keys.find(k => m[k]?.fallback === 'province' && !m[k].n)!;
+  const own = keys.find(k => m[k]?.fallback === 'none' && m[k].prior_weight > 0.05)!;
+  expect(prov && own).toBeTruthy();
+  await page.goto('/#m-73109');
+  const panel = page.getByRole('complementary', { name: 'Municipality going rates' });
+  await expect(panel.locator('.d-title')).toHaveText(m.name);
+  await expect(panel.locator(`.rate[data-key=${prov}] .conf`)).toContainText('No local sales: estimate from the province');
+  await expect(panel.locator(`.rate[data-key=${prov}]`)).toContainText('Going rate (median)');
+  await expect(panel.locator(`.rate[data-key=${own}] .conf`))
+    .toContainText(`own sales data (${Math.round(m[own].prior_weight * 100)} % pooled with nearby data)`);
+});
+
+test('a #m- link without a 5-digit code says so and loads no listing', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', r => { if (r.url().includes('/api/listings/')) asked.push(r.url()); });
+  await page.goto('/#m-abc');
+  await expect(page.locator('#detail')).toContainText('Not a valid municipality code');
+  await page.goto('/#m-123456');
+  await expect(page.locator('#detail')).toContainText('Not a valid municipality code');
+  expect(asked).toEqual([]);
+});
+
+test('a merged listing counts for both sources and links to both', async ({ page, request }) => {
+  test.skip(!!process.env.BASE_URL, 'needs the local test fixture, not live data');
+  const { items } = await (await request.get('/api/listings')).json();
+  const fiTotal = items.filter((i: any) => i.source === 'finimmoweb' || i.also_on_sources.includes('finimmoweb')).length;
+  expect(fiTotal).toBe(items.filter((i: any) => i.source === 'finimmoweb').length + 1);
+  await showAll(page);
+  await expect(page.locator('#source-chips label:has(input[value=finimmoweb]) .n')).toHaveText(String(fiTotal));
+  await page.getByRole('button', { name: 'Sources', exact: true }).click();
+  const dlg = page.getByRole('dialog', { name: 'Sources' });
+  await expect(dlg.locator('li[data-source=finimmoweb] .src-shown')).toHaveText(String(fiTotal));
+  await expect(dlg.locator('li[data-source=finimmoweb] .src-total')).toHaveText(String(fiTotal));
+  await page.keyboard.press('Escape');
+  await expect(dlg).toBeHidden();
+  // Unchecking Vastgoedtransacties keeps the twin: it is also on Finimmoweb.
+  await page.locator('#source-chips label:has(input[value=vastgoedtransacties])').click();
+  await expect(page.locator('.pin')).toHaveCount(items.filter((i: any) => i.source !== 'vastgoedtransacties' || i.also_on_sources.length).length);
+  await page.goto('/#VT-tweeling');
+  await expect(page.locator('#detail .d-title')).toHaveText('Woning op twee sites (voorbeeld)');
+  await expect(page.locator('#detail a.goto.also')).toHaveText(/Also listed on Finimmoweb/);
+});
+
+test('a regulated price is labelled and not scored as a deal', async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, 'needs the local test fixture, not live data');
+  await page.goto('/#T11');
+  const panel = page.locator('#detail');
+  await expect(panel.locator('.d-title')).toHaveText('Test listing 11');
+  await expect(panel.locator('.figs')).toContainText('Regulated price');
+  await expect(panel.locator('.scorecard')).toContainText('Not comparable with the going rate');
+});
+
+test('listing text from the data is escaped and only web links are rendered', async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, 'needs the local test fixture, not live data');
+  await page.route('**/api/listings/T02', async route => {
+    const res = await route.fetch();
+    const d = await res.json();
+    Object.assign(d, { source_url: 'javascript:alert(1)', build_year: '<img src=x id=xss1>', facades: '<img src=x id=xss2>',
+      also_on: [{ source_name: 'Elsewhere', source_url: 'data:text/html,hi' }] });
+    await route.fulfill({ response: res, json: d });
+  });
+  await page.goto('/#T02');
+  await expect(page.locator('#detail .d-title')).toHaveText('Test listing 2');
+  await expect(page.locator('#detail')).toContainText('<img src=x id=xss1>');
+  await expect(page.locator('#xss1, #xss2')).toHaveCount(0);
+  await expect(page.locator('#goto-listing, #detail a.goto.also')).toHaveCount(0);
+  await expect(page.locator('#detail a[href^="javascript:"], #detail a[href^="data:"]')).toHaveCount(0);
+});
+
+test('municipal and housing sources in meta get a filter chip', async ({ page }) => {
+  await page.route('**/api/meta', async route => {
+    const res = await route.fetch();
+    const meta = await res.json();
+    meta.sources.push(
+      { id: 'test-municipal', kind: 'municipal', access: 'open', name: 'Gemeente Voorbeeld – municipal property sales (fictitious)', terms: 'Test source.' },
+      { id: 'test-housing', kind: 'housing', access: 'open', name: 'Woonmaatschappij Voorbeeld – social housing sales (fictitious)', terms: 'Test source.' },
+      { id: 'test-map', kind: 'map', access: 'open', name: 'Not a listing source', terms: 'Test source.' });
+    await route.fulfill({ response: res, json: meta });
+  });
+  await page.reload();
+  await expect(page.locator('#fb-count')).toContainText('showing');
+  for (const id of ['test-municipal', 'test-housing']) {
+    await expect(page.locator(`#source-chips input[value="${id}"]`)).toBeChecked();
+  }
+  await expect(page.locator('#source-chips input[value="test-map"]')).toHaveCount(0);
+  // Every open municipal or housing source in the real meta gets a chip too.
+  const meta = await (await page.request.get('/api/meta')).json();
+  for (const src of meta.sources.filter((x: any) => x.access === 'open' && ['municipal', 'housing'].includes(x.kind))) {
+    await expect(page.locator(`#source-chips input[value="${src.id}"]`)).toHaveCount(1);
+  }
+  await expect(page.locator('#source-chips label:has(input[value=test-housing])')).toContainText('Woonmaatschappij Voorbeeld');
+  await page.getByRole('button', { name: 'Sources', exact: true }).click();
+  await expect(page.locator('#src-list li[data-source=test-municipal]')).toContainText('Municipal property sales');
 });

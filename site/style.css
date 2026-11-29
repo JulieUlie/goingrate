@@ -280,13 +280,64 @@ dialog::backdrop { background: rgba(20, 24, 31, .45); }
 .sources { padding-left: 18px; display: grid; gap: 6px; }
 .sources li small { display: block; color: var(--ink-3); font-size: 14px; }
 .tag { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 1px 6px; border-radius: 4px; margin-left: 6px; }
-.tag.open { background: var(--tag-open-bg); color: var(--tag-open-ink); } .tag.sample { background: var(--sel-bg); color: var(--sel-ink); } .tag.blocked { background: var(--fair-card); color: var(--low); }
+.tag.open { background: var(--tag-open-bg); color: var(--tag-open-ink); } .tag.stat { background: var(--sel-bg); color: var(--sel-ink); margin-left: 0; } .tag.sample { background: var(--sel-bg); color: var(--sel-ink); } .tag.blocked { background: var(--fair-card); color: var(--low); }
+
+/* ---------- source chips */
+.chips span small.n { font: 500 12px/1 "IBM Plex Mono", monospace; color: inherit; opacity: .8; }
+
+/* ---------- sources dialog */
+.src-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.src-list > li { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.src-list > li.empty { border: 0; padding: 0; }
+.src-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
+.src-head b { color: var(--ink); font-weight: 600; }
+.src-head .tag { margin-left: 0; }
+.src-list p { margin: 4px 0 0; font-size: 15px !important; }
+.src-list small { display: block; margin-top: 4px; color: var(--ink-3); font-size: 14px; }
+.src-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 14px; margin: 10px 0 0; }
+.src-figs div { display: grid; min-width: 0; }
+.src-figs dt { font-size: 13px; color: var(--ink-3); }
+.src-figs dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+.src-list.blocked > li { background: var(--fair-card); }
+.table-scroll { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; }
+table.etl { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+table.etl th, table.etl td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.etl thead th { font-weight: 500; color: var(--ink-2); font-size: 13px; }
+table.etl th[scope=row], table.etl thead th:first-child { text-align: left; font-weight: 600; color: var(--ink); }
+table.etl tbody tr:last-child > * { border-bottom: 0; }
+#src-etl .fine { margin-top: 6px; }
+
+/* ---------- municipalities dialog + panel */
+.muni-pick { display: grid; gap: 6px; margin-top: 14px; }
+.muni-pick label { font-size: 14px; color: var(--ink-2); font-weight: 500; }
+.muni-pick label small { font-weight: 400; color: var(--ink-3); }
+.muni-pick input, .muni-pick select { width: 100%; border: 1px solid var(--line-2); border-radius: 8px; padding: 7px 10px; background: var(--field); font-size: 16px; }
+.muni-pick input { min-height: 44px; margin-bottom: 6px; }
+.muni-pick select { padding: 4px; }
+.muni-pick select option { padding: 6px 8px; border-radius: 6px; }
+.muni-pick .btn { justify-self: start; margin: 6px 0 14px; }
+.muni-pick .btn:disabled { opacity: .5; cursor: default; }
+button.goto { border: 0; cursor: pointer; font-family: inherit; }
+.rate { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-top: 12px; background: var(--fair-card); }
+.rate h3 { font-size: 16px; margin: 0; }
+.rate .figs { margin-top: 8px; }
+.rate .conf { margin-top: 8px; flex-wrap: wrap; }
+.rate.none { background: transparent; border-style: dashed; }
+.rate.none .note { margin-top: 4px; }
+.muni-lead { margin-top: 0; }
 
 /* ---------- responsive */
 .only-narrow, .only-xs { display: none !important; }
 
+@media (max-width: 1240px) {
+  .hide-lg { display: none !important; }
+}
 @media (max-width: 1180px) {
   :root { --side: 310px; --detail: 370px; }
+}
+@media (max-width: 1040px) {
+  .hide-md { display: none !important; }
+  .top-actions .btn { padding: 8px 10px; }
 }
 
 /* Tablet and small laptop: filters become a drawer, the list stays below them */
@@ -308,7 +359,10 @@ dialog::backdrop { background: rgba(20, 24, 31, .45); }
   .only-xs { display: inline-flex !important; }
   .hide-xs { display: none !important; }
   .brand small { display: none; }
-  .top-actions .btn { padding: 8px 10px; }
+  .top-actions { gap: 2px; }
+  .top-actions .btn { padding: 8px 9px; }
+  .top { gap: 8px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+  .src-figs { grid-template-columns: 1fr 1fr; }
   .notice { font-size: 14px; padding: 6px 12px; }
   .sidebar { width: 100%; top: auto; height: 88%; border-radius: 16px 16px 0 0; transform: translateY(102%); border-right: 0; }
   body.show-sidebar .sidebar { transform: none; }
@@ -325,6 +379,18 @@ dialog::backdrop { background: rgba(20, 24, 31, .45); }
   .detail-body { padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
   .about-inner { padding: 22px 18px 18px; }
   .leaflet-control-zoom { display: none; }
+}
+
+/* Small phones: the logo stays, the wordmark is kept for screen readers only, so every button fits. */
+@media (max-width: 520px) {
+  .brand > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .top-actions .btn { padding: 8px 8px; }
+}
+@media (max-width: 400px) {
+  #btn-filters .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 360px) {
+  .top-actions .btn { padding: 8px 6px; gap: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

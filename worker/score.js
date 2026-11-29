@@ -16,7 +16,7 @@ const UNBUILDABLE_ZONES = {
   infrastructure: 'infrastructure area',
 };
 const ZONING_NOTE = 'From the gewestplan/RUP map of Departement Omgeving; informative, not legally binding.';
-const PRIORITY = ['scam', 'zoning', 'ownership', 'forced_sale', 'flood', 'flood_score', 'renovation', 'auction',
+const PRIORITY = ['scam', 'zoning', 'ownership', 'regulated', 'forced_sale', 'flood', 'flood_score', 'renovation', 'auction',
   'low_price', 'public_sale', 'deadline', 'vacancy', 'epc'];
 const LEVEL_ORDER = { info: 0, low: 1, medium: 2, high: 3 };
 const BIDDIT_PHASES = ['announced', 'bidding', 'closed'];   // phases of a notarial online auction (Biddit)
@@ -162,6 +162,7 @@ const isPlotOnly = l =>Boolean(l.property_type === 'house' && !l.living_area && 
 
 export function comparability(l) {
   if (l.property_type === 'other') return 'No going rate for this type (offices, shops, schools or other special property).';
+  if (l.price_kind === 'regulated') return 'Social or affordable-housing sale with buyer conditions and a regulated price: not comparable with market sales.';
   const area = areaOf(l);
   if ((area === null || area === undefined || area <= 0) && !isPlotOnly(l)) return 'Area unknown, so there is no price per m2 to compare.';
   if (l.ownership === 'bare') return 'Bare ownership only (naakte eigendom): someone else keeps the use, so the price is not a full-ownership price.';
@@ -278,6 +279,11 @@ export function riskFlags(l, score, confidence, fallback, now) {
     add('ownership', 'high', 'Bare ownership only', 'You buy the property without the right to use it until the usufruct ends.');
   } else if (l.ownership === 'leasehold') {
     add('ownership', 'high', 'Leasehold or building right', 'Ownership is limited in time; check the remaining term.');
+  }
+  if (l.price_kind === 'regulated') {
+    add('regulated', 'medium', 'Buyer conditions apply',
+      'Sold under social or affordable-housing rules (income, ownership or local-ties conditions). '
+      + 'The price is regulated and not a market price.');
   }
 
   // --- vacancy / neglect register
@@ -406,7 +412,9 @@ export function scoreListing(listing, model, now = new Date()) {
   }
 
   // A starting bid understates what you will pay; base the costs on the going rate then.
+  // A regulated (social-housing) price is what the buyer pays: costs stay on the asking price.
   const useExpected = band === 'not_comparable' && expected !== null && expected > l.asking_price
+    && l.price_kind !== 'regulated'
     && (l.sale_type === 'auction' || l.price_kind === 'minimum_bid' || l.price_kind === 'starting_bid');
   const costs = totalCost(useExpected ? expected : l.asking_price, l.property_type, l.sale_type, l.cost_pct ?? null,
     method.costs);

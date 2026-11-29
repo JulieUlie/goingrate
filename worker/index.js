@@ -12,20 +12,43 @@ import { scoreListing, parseDeadline } from './score.js';
 const RISK = { low: 0, medium: 1, high: 2 };
 const SUMMARY = ['id', 'lat', 'lon', 'title', 'property_type', 'facades', 'asking_price', 'expected_price',
   'score', 'band', 'strong', 'risk_level', 'confidence', 'municipality', 'sale_type', 'living_area', 'plot_area', 'epc',
-  'is_sample', 'source_name', 'status', 'price_kind', 'deadline'];
+  'is_sample', 'source', 'source_name', 'status', 'price_kind', 'deadline', 'also_on_sources'];
 const munis = new Map(model.municipalities.map(m => [m.nis, m]));
 const LIVE_MEMO_MS = 5 * 60 * 1000;            // per-isolate memo of the KV value
-let memo = { at: 0, live: null };
+let memo = { at: 0, live: null, listings: [] };
+
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const shortOf = n => String(n || '').split(' (')[0].split(' – ')[0].trim().toLowerCase();
+
+// Adds also_on_sources: the source ids of the other sites a merged listing is also on, from
+// also_on[].source when given, else from the link's host or the source name (learnt from the listings
+// themselves and the sources in meta, so a new source needs no change here). Same as api.py.
+function withAlsoOnSources(listings, sources) {
+  const hosts = new Map(), names = new Map();
+  for (const s of sources || []) if (!names.has(shortOf(s.name))) names.set(shortOf(s.name), s.id);
+  for (const l of listings) {
+    const h = hostOf(l.source_url);
+    if (l.source && h && !hosts.has(h)) hosts.set(h, l.source);
+    if (l.source && l.source_name) names.set(shortOf(l.source_name), l.source);
+  }
+  return listings.map(l => {
+    const ids = [];
+    for (const a of l.also_on || []) {
+      const id = a.source || hosts.get(hostOf(a.source_url)) || names.get(shortOf(a.source_name));
+      if (id && id !== l.source && !ids.includes(id)) ids.push(id);
+    }
+    return { ...l, also_on_sources: ids };
+  });
+}
 
 async function loadData(env) {
   if (Date.now() - memo.at > LIVE_MEMO_MS) {
     let live = null;
     try { live = env.LIVE ? await env.LIVE.get('live', 'json') : null; } catch { live = null; }
-    memo = { at: Date.now(), live };
+    memo = { at: Date.now(), live, listings: withAlsoOnSources(live?.listings || [], model.meta.sources) };
   }
   const live = memo.live;
-  const real = live?.listings || [];
-  const listings = real;
+  const listings = memo.listings, real = listings;
   const meta = {
     ...model.meta,
     counts: { municipalities: model.municipalities.length, real: real.length, listings: listings.length },
@@ -41,6 +64,10 @@ const EPC_VALUES = new Set(['A++', 'A+', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'non
 const epcKey = l => (l.property_type === 'land' ? 'land' : l.epc || 'none');
 const TYPES = new Set(['house', 'apartment', 'land', 'other']);
 const areaOf = l => (l.property_type === 'land' ? l.plot_area : l.living_area);
+
+// A listing matches a source when it comes from it (or is also listed there, for merged twins).
+const fromSource = (l, ids) => ids.has(l.source) || ids.has(l.is_sample ? 'sample' : 'real')
+  || (l.also_on_sources || []).some(id => ids.has(id));
 
 function summary(l) {
   const s = {};
@@ -69,8 +96,11 @@ function filter(data, q) {
   const minDiscount = num(q, 'min_discount');
   const maxRisk = q.get('max_risk');
   const epc = q.get('epc') ? new Set(q.get('epc').split(',')) : null;   // A++ to G, none (no label), land
-  const source = q.get('source') ? new Set(q.get('source').split(',')) : null;   // real, sample
-  if (source && [...source].some(x => x !== 'real' && x !== 'sample')) throw new HttpError(400, 'source must be real and/or sample');
+  // Listing source ids (finimmoweb, vastgoedtransacties, ...). Unknown ids simply match nothing, so new
+  // sources need no change here; "real" and "sample" stay as aliases for the older real/sample switch.
+  // Only commas ("source=,") leaves an empty list: no filter, like api.py.
+  const sourceIds = (q.get('source') || '').split(',').map(x => x.trim()).filter(Boolean);
+  const source = sourceIds.length ? new Set(sourceIds) : null;
   if (epc && [...epc].some(e => !EPC_VALUES.has(e))) throw new HttpError(400, 'epc must be a list of A++, A+, A-G, none, land');
   if (maxRisk && !(maxRisk in RISK)) throw new HttpError(400, 'max_risk must be low, medium or high');
   let box = null;
@@ -89,7 +119,7 @@ function filter(data, q) {
     if (maxRisk && RISK[l.risk_level] > RISK[maxRisk]) return false;
     if (bands && !bands.has(l.band)) return false;
     if (epc && !epc.has(epcKey(l))) return false;
-    if (source && !source.has(l.is_sample ? 'sample' : 'real')) return false;
+    if (source && !fromSource(l, source)) return false;
     if (box) { const [w, s, e, n] = box; if (l.lon < w || l.lon > e || l.lat < s || l.lat > n) return false; }
     return true;
   }).map(summary);
@@ -130,7 +160,7 @@ const ENUMS = {
   property_type: ['house', 'apartment', 'land', 'other'],
   sale_type: ['private', 'auction', 'public_sale', 'forced_sale'],
   auction_phase: ['announced', 'bidding', 'closed'],
-  price_kind: ['asking', 'minimum_bid', 'starting_bid'],
+  price_kind: ['asking', 'minimum_bid', 'starting_bid', 'regulated'],   // regulated: social/municipal price, not comparable
   ownership: ['full', 'bare', 'leasehold'],
   zoning: ['residential', 'agricultural', 'forest', 'nature', 'park', 'recreation', 'industrial', 'community',
     'infrastructure', 'other'],

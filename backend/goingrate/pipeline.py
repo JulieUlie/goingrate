@@ -21,7 +21,8 @@ from .scoring.score import FAIR_BAND, Scorer
 DISCLAIMER = (
     "Going Rate is a listings-and-data tool, not investment, legal or tax advice. Scores compare an asking "
     "price with a statistical estimate from public sale statistics and can be wrong. "
-    "Listings are real government property sales (Finimmoweb, Vastgoedtransacties), loaded live. "
+    "Listings are real public-sector property sales (federal and Flemish government, cities, intercommunales and "
+    "social housing companies), loaded live. "
     "Always visit the property, read the sale conditions and ask a notary."
 )
 
@@ -114,6 +115,11 @@ def parity_cases(out: Path) -> int:
              flood_p="A", flood_g="A", price_kind="starting_bid", asking_price=150_000),
         dict(id="P15", property_type="house", nis="11002", living_area=140, plot_area=300, facades=2, epc="A++", build_year=2022, asking_price=420_000),
         dict(id="P16", property_type="house", nis="44021", living_area=120, plot_area=250, facades=3, epc="G", build_year=1930, asking_price=160_000),
+        # social / affordable-housing sales with buyer conditions: regulated price, never comparable
+        dict(id="P17", property_type="land", nis="11002", plot_area=420, zoning="residential", flood_p="A", flood_g="A",
+             price_kind="regulated", asking_price=95_000, location_precision="street"),
+        dict(id="P18", property_type="apartment", nis="44021", living_area=82, epc="B", build_year=2024, zoning="residential",
+             price_kind="regulated", asking_price=210_000),
     ]
     out_rows = []
     for c in cases:
@@ -131,11 +137,12 @@ LIVE_NAMESPACE_ID = "06127cec40ed468eb65a3e840ae6e681"      # Workers KV namespa
 
 
 def live_payload() -> dict:
-    """Collect government-sale listings now, add map context, score them. Returns JSON-ready data."""
+    """Collect listings from every open source now, add map context, score them. Returns JSON-ready data."""
     from concurrent.futures import ThreadPoolExecutor
-    from .adapters import government, vlaanderen
+    from .adapters import vlaanderen
+    from .adapters.sources import extract_all_sources
     now = datetime.now(timezone.utc)
-    items, reports = government.extract_all(now)
+    items, reports = extract_all_sources(now)
 
     def context(l: Listing) -> None:
         try:

@@ -73,7 +73,7 @@ class Listing:
     is_sample: bool = False                  # always False: the app holds no invented listings
     source_name: str = ""                    # e.g. "Finimmoweb (FOD Financiën)"
     status: str = "for_sale"                 # for_sale | option | sold
-    price_kind: str = "asking"               # asking | minimum_bid | starting_bid
+    price_kind: str = "asking"               # asking | minimum_bid | starting_bid | regulated (social housing)
     address: str = ""
     kind_label: str = ""                     # property type as published, e.g. "Te renoveren woning"
     cost_pct: Optional[float] = None         # buyer costs stated by the seller (e.g. 0.14)

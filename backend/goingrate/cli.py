@@ -28,12 +28,12 @@ def main(argv: list[str]) -> int:
         from .adapters import vlaanderen
         print("municipalities:", vlaanderen.fetch_municipalities(DATA_DIR))
     elif cmd == "etl":
-        from .adapters import government
-        items, reports = government.extract_all()
+        from .adapters.sources import extract_all_sources        # prints only; nothing written to disk
+        items, reports = extract_all_sources()
         for r in reports:
             print(r)
         for l in items:
-            print(l.id, l.property_type, l.asking_price, l.title)
+            print(l.id, l.source, l.property_type, l.price_kind, l.asking_price, l.nis, l.title)
     elif cmd == "export":
         from .pipeline import export
         out = Path(argv[1]) if len(argv) > 1 else ROOT / "worker"

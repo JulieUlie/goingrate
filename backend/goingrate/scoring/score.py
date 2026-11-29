@@ -92,7 +92,9 @@ class Scorer:
                               "Not checked: condition, permits, easements, liens and occupancy. Visit and ask the notary."))
 
         # A starting bid understates what you will pay; base the costs on the going rate then.
+        # A regulated (social-housing) price is what the buyer pays: costs stay on the asking price.
         use_expected = band == "not_comparable" and expected is not None and expected > listing.asking_price \
+            and listing.price_kind != "regulated" \
             and (listing.sale_type == "auction" or listing.price_kind in ("minimum_bid", "starting_bid"))
         costs = total_cost(expected if use_expected else listing.asking_price, listing.property_type, listing.sale_type,
                            listing.cost_pct)

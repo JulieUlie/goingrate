@@ -75,6 +75,7 @@ test('no listing is shown under the going rate without flags', async ({ request 
 });
 
 test('listing detail explains the score and the costs', async ({ request }) => {
+  test.skip(!!process.env.BASE_URL, 'needs the local test fixture, not live data');
   const { items } = await (await request.get('/api/listings', { params: { band: 'fair', type: 'house' } })).json();
   const d = await (await request.get(`/api/listings/${items[0].id}`)).json();
   expect(d.expected_price).toBeGreaterThan(0);
@@ -89,4 +90,76 @@ test('bad input gives clear errors', async ({ request }) => {
   expect((await request.get('/api/listings?bbox=1,2,3')).status()).toBe(400);
   expect((await request.get('/api/listings/NOPE')).status()).toBe(404);
   expect((await request.post('/api/listings')).status()).toBe(405);
+});
+
+test('source filter takes a list of source ids; unknown ids match nothing', async ({ request }) => {
+  const all = await (await request.get('/api/listings')).json();
+  for (const it of all.items) expect(typeof it.source).toBe('string');
+  const ids = [...new Set(all.items.map((i: any) => i.source))] as string[];
+  expect(ids).toEqual(expect.arrayContaining(['finimmoweb', 'vastgoedtransacties']));
+  const on = (i: any, ids: string[]) => ids.includes(i.source) || i.also_on_sources.some((s: string) => ids.includes(s));
+  const fi = await (await request.get('/api/listings', { params: { source: 'finimmoweb' } })).json();
+  expect(fi.count).toBe(all.items.filter((i: any) => on(i, ['finimmoweb'])).length);
+  expect(fi.count).toBeGreaterThan(0);
+  for (const it of fi.items) expect(on(it, ['finimmoweb'])).toBe(true);
+  const gov = await (await request.get('/api/listings', { params: { source: 'finimmoweb,vastgoedtransacties' } })).json();
+  expect(gov.count).toBe(all.items.filter((i: any) => on(i, ['finimmoweb', 'vastgoedtransacties'])).length);
+  const none = await request.get('/api/listings', { params: { source: 'no-such-source' } });
+  expect(none.status()).toBe(200);
+  expect((await none.json()).count).toBe(0);
+  const mixed = await (await request.get('/api/listings', { params: { source: 'no-such-source,finimmoweb', epc: 'C' } })).json();
+  expect(mixed.count).toBeGreaterThan(0);
+  for (const it of mixed.items) expect(it.source).toBe('finimmoweb');
+});
+
+test('meta lists the listing sources, the blocked ones and the collection report', async ({ request }) => {
+  const meta = await (await request.get('/api/meta')).json();
+  const listing = meta.sources.filter((s: any) => s.access === 'open' && ['government', 'municipal', 'housing', 'agency'].includes(s.kind));
+  expect(listing.map((s: any) => s.id)).toEqual(expect.arrayContaining(['finimmoweb', 'vastgoedtransacties']));
+  for (const s of meta.sources.filter((x: any) => x.access === 'blocked')) expect(s.terms.length).toBeGreaterThan(10);
+  expect(Array.isArray(meta.etl)).toBe(true);
+  expect(meta.real_refreshed).toBeTruthy();
+});
+
+test('meta counts the live listings and says when they were collected', async ({ request }) => {
+  test.skip(!!process.env.BASE_URL, 'needs the local test fixture, not live data');
+  const meta = await (await request.get('/api/meta')).json();
+  const { count } = await (await request.get('/api/listings')).json();
+  expect(meta.counts.real).toBe(count);
+  expect(meta.counts.listings).toBe(count);
+  expect(meta.live_status).toBe('ok');
+  expect(meta.real_refreshed).toBe('2026-11-27T10:00:00+00:00');
+  expect(meta.etl).toEqual([]);
+});
+
+test('a source list of only commas is no filter', async ({ request }) => {
+  const all = (await (await request.get('/api/listings')).json()).count;
+  for (const source of [',', ' , ,']) {
+    expect((await (await request.get('/api/listings', { params: { source } })).json()).count).toBe(all);
+  }
+});
+
+test('a listing merged from two sources counts for both', async ({ request }) => {
+  test.skip(!!process.env.BASE_URL, 'needs the local test fixture, not live data');
+  const { items } = await (await request.get('/api/listings')).json();
+  const twin = items.find((i: any) => i.id === 'VT-tweeling');
+  expect(twin.source).toBe('vastgoedtransacties');
+  expect(twin.also_on_sources).toEqual(['finimmoweb']);
+  for (const it of items.filter((i: any) => i.id !== 'VT-tweeling')) expect(it.also_on_sources).toEqual([]);
+  for (const source of ['finimmoweb', 'vastgoedtransacties']) {
+    const ids = (await (await request.get('/api/listings', { params: { source } })).json()).items.map((i: any) => i.id);
+    expect(ids).toContain('VT-tweeling');
+  }
+  const testIds = (await (await request.get('/api/listings', { params: { source: 'test' } })).json()).items.map((i: any) => i.id);
+  expect(testIds).not.toContain('VT-tweeling');
+  const d = await (await request.get('/api/listings/VT-tweeling')).json();
+  expect(d.also_on[0].source_url).toMatch(/^https:\/\/www\.finimmoweb\.be\//);
+});
+
+test('/api/score accepts a regulated price', async ({ request }) => {
+  const base = { property_type: 'apartment', asking_price: 180000, nis: '11002', living_area: 80, epc: 'B' };
+  const res = await request.post('/api/score', { data: { ...base, price_kind: 'regulated' } });
+  expect(res.status()).toBe(200);
+  expect((await res.json()).covered).toBe(true);
+  expect((await request.post('/api/score', { data: { ...base, price_kind: 'bargain' } })).status()).toBe(400);
 });

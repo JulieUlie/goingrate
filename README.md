@@ -7,12 +7,24 @@ A map of property listings in Flanders where every listing shows how its price c
 > **Not investment, legal or tax advice.** Going Rate is a listings-and-data tool. A score is a statistical estimate and can be wrong. Always visit the property, read the sale conditions and ask a notary.
 
 ## Real listings: live, nothing stored
-The listings are **real property sales by the government**, collected once a day and kept only temporarily:
+The listings are **real property sales by public bodies** (federal and Flemish government, two cities, an intercommunale and a social housing company), collected once a day and kept only temporarily:
 
 | Source | What | How |
 |---|---|---|
 | [Finimmoweb](https://www.finimmoweb.be) (FOD Financiën) | Federal government sales | `/nl/aanbod` pages → detail pages; coordinates, minimum bid, area, EPC, flood scores, zoning, deadline |
 | [Vastgoedtransacties](https://vastgoedtransacties.be) (Vlaamse Belastingdienst) | Flemish government sales | public sitemap → detail pages; address geocoded with the Digitaal Vlaanderen geolocation service |
+| [Regie der Gebouwen](https://www.regiedergebouwen.be) | Federal Buildings Agency sales (`government`) | sales index → detail pages; minimum bid or asking price, area, address geocoded |
+| [AG Vespa](https://www.agvespa.be) | City of Antwerp property sales (`municipal`) | sales index → detail pages; fixed price, sealed bids or Biddit auctions |
+| [sogent](https://sogent.be) | City development company of Ghent (`municipal`) | project cards → project pages; one listing per plot or unit with its own price |
+| [IGEAN](https://www.igean.be) | Intercommunale plots and houses, provincie Antwerpen (`housing`) | three index pages → project pages; one listing per available lot; "betaalbaar wonen" lots are `regulated`; robots.txt crawl delay of 10 s honoured |
+| [Woonhaven Antwerpen](https://woonhaven.be) | Social purchase projects (`housing`) | project cards → project pages; every price is `regulated` (social-housing buyer conditions) |
+
+All collectors run in one pass (`backend/goingrate/adapters/sources.py`, `extract_all_sources`):
+- **Failures are isolated:** a source that is down or changed its layout gets `failed` and an `error` in its report; the other sources still load.
+- **One property, one pin:** the same property on two sites (within 150 m, price within 10 %) becomes one listing; the richer record wins and the other source shows as "also on" (`also_on`). Two records from the same source are never merged: they are separate lots or units. Each report counts its `merged` listings.
+- **Decoding:** pages are read with the charset the server declares (HTTP header, then `<meta charset>`, then UTF-8), so € and m² survive on non-UTF-8 pages.
+- **Run time:** a dry run on 29 Nov 2026 made about 330 requests (finimmoweb ~70, vastgoedtransacties ~80 plus ~70 geocoder calls, the five new sources ~45) and took 8 minutes, IGEAN's 10 s crawl delay included. The workflow's 45-minute timeout leaves ample room.
+- **Try it without storing anything:** `cd backend && .venv/Scripts/python -m goingrate.cli etl` prints the reports and listings.
 
 - **Daily collection:** `.github/workflows/refresh.yml` runs `python -m goingrate.cli live-push` every morning.
   - The command collects the pages politely (honest user agent, robots.txt respected, 1.5 s between requests, pages held in memory only).
@@ -21,10 +33,15 @@ The listings are **real property sales by the government**, collected once a day
 - **Nothing stored:** the GitHub runner is discarded after each run, and nothing is committed. If a day is missed, the data deletes itself.
 - **Serving:** the Worker reads that KV value and keeps it in memory for at most 5 minutes.
 - **Why not collect inside Cloudflare:** the free Workers plan allows 10 ms of computing time per request, too little to read about 15 MB of government pages.
-- **Prices are minimum bids**, so a real listing is never scored as a deal. The panel shows how far the minimum bid sits below the going rate, the "Government sale, minimum bid" flag, and the costs calculated on the going rate.
+- **Minimum bids** (most government and city sales) are never scored as a deal. The panel shows how far the minimum bid sits below the going rate, the "Government sale, minimum bid" flag, and the costs calculated on the going rate.
+- **Fixed asking prices** (some city and intercommunale sales) are scored like any listing.
+- **Regulated prices** (`price_kind: "regulated"`: social or affordable-housing sales from IGEAN "betaalbaar wonen" and Woonhaven, with income, ownership or local-ties conditions) are never compared with market sales. They carry the "Buyer conditions apply" flag, and costs are calculated on the price itself.
 - **Houses without a living area:** when only the plot is published, the going rate assumes a typical house for the municipality, at low confidence.
 - **Other property:** offices, schools and other special property are shown, but get no going rate.
 - **Link back:** each listing has a "View this listing on …" button that opens the source page.
+- **Source filter:** the filters have a "Source" chip per listing source, built from `/api/meta` (open sources of kind government, municipal, housing or agency) plus every `source` id found in the listings, so a new collector needs no front-end change. `/api/listings?source=finimmoweb,vastgoedtransacties` filters by source id; unknown ids match nothing.
+- **Sources page:** the "Sources" button lists every listing source with its live and filtered counts, the last collection time and report (`meta.etl`), and the blocked sources with the reason they are not on the map.
+- **Municipality page:** the "Municipalities" button (searchable list), a click on the "Going rate per municipality" layer, or a `#m-<nis>` link opens the Statbel going rates per type (median, price per m², sales, confidence, fallback, periods, trend). "Show listings here" only zooms the map.
 
 **Not collected:** Immoweb, Zimmo and Immovlan block automated access or forbid reuse. Biddit's terms (7 May 2024, art. I.3 and I.9) and immo.notaris.be's terms forbid reusing their listings.
 
@@ -37,7 +54,7 @@ Immoweb's terms forbid automated copying and reuse of its listings, so they neve
 
 Download it from the site ("Use on Immoweb"), or from `site/downloads/going-rate-immoweb.zip`. Install via `chrome://extensions` → Developer mode → Load unpacked.
 
-There are **no invented listings** in the app: the map shows only live government sales.
+There are **no invented listings** in the app: the map shows only live public-sector sales (government, municipal and housing bodies).
 
 ## Using the map
 - **Dark mode by default**, with a light/dark toggle in the top bar. The choice is remembered.
@@ -58,7 +75,7 @@ There are **no invented listings** in the app: the map shows only live governmen
 | 5. Score | `(going rate − asking) / going rate`. Green = under, grey = fair (±8%), red = over. |
 | 6. Thin data | Few local sales? The estimate is shrunk toward nearby municipalities (within 12 km) or the province: `(n·local + 20·prior) / (n + 20)`. The fair band widens to ±10% (medium confidence) or ±14% (low). |
 
-**Not comparable:** some prices are never scored as a deal: an auction's starting bid, bare ownership, leasehold, and land outside a building zone.
+**Not comparable:** some prices are never scored as a deal: an auction's starting bid, a government minimum bid, a regulated social-housing price, bare ownership, leasehold, and land outside a building zone.
 
 **Never a bare bargain:** every listing under the going rate carries at least one flag, and listings with high-risk flags say so on the scorecard.
 
@@ -68,6 +85,7 @@ There are **no invented listings** in the app: the map shows only live governmen
 - **EPC:** a missing label, and the renovation obligation for label E/F (reach D within 6 years).
 - **Sale type:** Biddit-style auction phases and deadlines, government sales, forced sales after seizure.
 - **Ownership:** bare ownership and leasehold.
+- **Buyer conditions:** social or affordable-housing sales with a regulated price.
 - **Registers:** vacancy and neglect registers.
 - **Price signals:** unusually low prices, and scam patterns (far below the going rate plus no exact address or odd payment wording).
 - **Data:** thin price data, approximate location.
@@ -90,8 +108,9 @@ Rules and sources are in `backend/goingrate/scoring/costs.py`.
 | VMM informatieplicht flood maps (Modellicentie gratis hergebruik) | Flood flag, map layer | **used** |
 | Digitaal Vlaanderen Adpf parcels | Map layer | **used** |
 | Building land | Going rate for land | **none**. Statbel publishes no current series, so land gets no going rate. |
-| Finimmoweb, Vastgoedtransacties (public government sites) | Real listings | **used**. Facts only, linked back. |
-| Digitaal Vlaanderen geolocation | Geocoding government-sale addresses | **used** |
+| Finimmoweb, Vastgoedtransacties, Regie der Gebouwen, AG Vespa, sogent, IGEAN, Woonhaven Antwerpen (public-sector sites) | Real listings | **used**. Facts only, linked back. |
+| AG Vespa (Antwerp), sogent (Ghent), IGEAN, Woonhaven Antwerpen (public city, intercommunale and social-housing sites) | Real listings | **used**. robots.txt allows the listing pages, no reuse restrictions found (29 Nov 2026). Facts only, linked back. |
+| Digitaal Vlaanderen geolocation | Geocoding listing addresses | **used** |
 | Immoweb, Zimmo, Immovlan, Biddit, immo.notaris.be, vacancy registers | Listings | **blocked**. Terms or bot protection forbid reuse. |
 
 Attribution: *Source: Statbel (Directorate-General Statistics – Statistics Belgium)*; *Bron: VMM*; *Bron: Departement Omgeving*; *Bron: GRB, Digitaal Vlaanderen*. Base map © OpenStreetMap contributors.
@@ -131,7 +150,7 @@ npx playwright test                                           # 30 tests (starts
 ```
 
 ## Tests
-- **pytest (45):**
+- **pytest (181):**
   - Trend and shrinkage maths.
   - Quarter/half-year/year pooling, and the neighbour and province fallback.
   - The OLS fit recovers known coefficients.
@@ -140,6 +159,7 @@ npx playwright test                                           # 30 tests (starts
   - Bands, flags and the "never a bare bargain" rule.
   - The Statbel parser.
   - Blocked sources.
+  - Every listing adapter on synthetic pages (fictitious values), the combined run (failure isolation, cross-source dedupe) and charset decoding.
   - The API, including the EPC filter.
 - **Playwright (30):**
   - API filters, validation and the flags rule.

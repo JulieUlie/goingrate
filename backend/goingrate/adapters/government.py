@@ -125,6 +125,8 @@ class EtlReport:
     removed: int = 0          # still in the sitemap, but the page is gone (404)
     no_price: int = 0         # price on request
     failed: int = 0
+    merged: int = 0           # folded into the same property on another source (also_on)
+    error: Optional[str] = None   # the source failed as a whole (site down, layout change)
 
 
 # ---------------------------------------------------------------- Finimmoweb
@@ -344,12 +346,15 @@ def _richness(l: Listing) -> int:
 def dedupe(items: list[Listing], max_m: float = 150, max_price_gap: float = 0.10) -> list[Listing]:
     """The same property on two sites (within 150 m, prices within 10 %) becomes one listing.
 
-    The richest record is kept; the other source is added to `also_on` so both links show."""
+    The richest record is kept; the other source is added to `also_on` so both links show.
+    Two records from the SAME source are never merged: one site lists a property once, so they are
+    different lots or units (plots in one subdivision, flats in one building at similar prices)."""
     from ..geo import haversine_km
     kept: list[Listing] = []
     for l in sorted(items, key=_richness, reverse=True):
         twin = next((k for k in kept
-                     if haversine_km(k.lat, k.lon, l.lat, l.lon) * 1000 <= max_m
+                     if k.source != l.source
+                     and haversine_km(k.lat, k.lon, l.lat, l.lon) * 1000 <= max_m
                      and abs(k.asking_price - l.asking_price) <= max_price_gap * max(k.asking_price, l.asking_price)), None)
         if twin is None:
             kept.append(l)

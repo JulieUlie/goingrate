@@ -3,6 +3,7 @@ requests to the same host. Pages are cached in memory for the run only; nothing 
 listings is written to disk."""
 from __future__ import annotations
 
+import codecs
 import html as htmllib
 import re
 import time
@@ -55,7 +56,7 @@ def fetch(url: str, max_age_s: Optional[float] = None) -> str:
     for attempt in range(3):
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
-                text = r.read().decode("utf8", "replace")
+                text = decode(r.read(), r.headers.get_content_charset())
             break
         except urllib.error.HTTPError as e:
             if e.code in (404, 410) or attempt == 2:
@@ -67,6 +68,46 @@ def fetch(url: str, max_age_s: Optional[float] = None) -> str:
     _last[host] = time.time()
     _mem[url] = (time.time(), text)
     return text
+
+
+_META_CHARSET = re.compile(rb"""<meta[^>]+charset\s*=\s*["']?\s*([A-Za-z0-9_.:-]+)""", re.I)
+
+
+def _cp1252_bytes(err: UnicodeDecodeError) -> tuple[str, int]:
+    """Decode error handler: a stray non-UTF-8 byte in a UTF-8 page is read as windows-1252."""
+    bad = err.object[err.start:err.end]
+    return bad.decode("cp1252", "replace"), err.end
+
+
+codecs.register_error("goingrate-cp1252", _cp1252_bytes)
+
+
+def decode(body: bytes, header_charset: Optional[str] = None) -> str:
+    """Bytes -> text with the charset the server declares: the HTTP Content-Type charset first,
+    then a <meta charset> (or http-equiv) in the first 4 KB, then UTF-8. Pages in windows-1252 or
+    ISO-8859-1 keep their euro sign and m2; a UTF-8 page with a few stray windows-1252 bytes (text
+    pasted into a CMS) keeps both its valid UTF-8 and the stray characters, never U+FFFD."""
+    candidates = [header_charset]
+    m = _META_CHARSET.search(body[:4096])
+    if m:
+        candidates.append(m.group(1).decode("ascii", "ignore"))
+    for cs in candidates:
+        if not cs:
+            continue
+        cs = cs.strip().lower()
+        if cs in ("iso-8859-1", "latin-1", "latin1", "us-ascii", "ascii"):
+            cs = "cp1252"                             # what browsers do (WHATWG): the euro sign is 0x80 in cp1252
+        try:
+            codecs.lookup(cs)
+        except LookupError:
+            continue
+        if codecs.lookup(cs).name == "utf-8":
+            return body.decode("utf8", "goingrate-cp1252")
+        try:
+            return body.decode(cs)
+        except UnicodeDecodeError:
+            continue
+    return body.decode("utf8", "goingrate-cp1252")
 
 
 def text_lines(page: str) -> list[str]:

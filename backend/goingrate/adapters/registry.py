@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .base import BlockedSource, SourceInfo
-from . import government
+from . import agvespa, government, igean, regie, sogent, woonhaven
 
 SOURCES: list[SourceInfo] = [
     SourceInfo("statbel", "Statbel – sales of real estate (notarial deeds)", "statistics", "open",
@@ -21,6 +21,11 @@ SOURCES: list[SourceInfo] = [
                "Terms allow personal use only; reuse of the database is forbidden."),
     government.FINIMMOWEB,
     government.VASTGOED,
+    regie.INFO,
+    agvespa.INFO,
+    sogent.INFO,
+    igean.INFO,
+    woonhaven.INFO,
     SourceInfo("geolocation", "Digitaal Vlaanderen – geolocation service", "map", "open",
                "Geocodes the addresses of government sales. Modellicentie gratis hergebruik."),
     SourceInfo("immoweb", "Immoweb", "portal", "blocked",

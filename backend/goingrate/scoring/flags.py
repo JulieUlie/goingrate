@@ -2,7 +2,7 @@
 
 Rule of the product: a low price is never shown as "under the going rate" without its
 flags. `comparability` decides when the baseline simply does not apply (bare ownership,
-a starting bid, land that is not building land); `risk_flags` lists everything a buyer
+a starting bid, a regulated social-housing price, land that is not building land); `risk_flags` lists everything a buyer
 should check, whatever the score.
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ UNBUILDABLE_ZONES = {
     "infrastructure": "infrastructure area",
 }
 ZONING_NOTE = "From the gewestplan/RUP map of Departement Omgeving; informative, not legally binding."
-PRIORITY = ["scam", "zoning", "ownership", "forced_sale", "flood", "flood_score", "renovation", "auction",
+PRIORITY = ["scam", "zoning", "ownership", "regulated", "forced_sale", "flood", "flood_score", "renovation", "auction",
             "low_price", "public_sale", "deadline", "vacancy", "epc"]
 LEVEL_ORDER = {"info": 0, "low": 1, "medium": 2, "high": 3}
 BIDDIT_PHASES = ("announced", "bidding", "closed")   # phases of a notarial online auction (Biddit)
@@ -35,6 +35,8 @@ def comparability(listing: Listing) -> Optional[str]:
     """Reason why the asking price cannot be compared with sold prices, or None."""
     if listing.property_type == "other":
         return "No going rate for this type (offices, shops, schools or other special property)."
+    if listing.price_kind == "regulated":
+        return "Social or affordable-housing sale with buyer conditions and a regulated price: not comparable with market sales."
     plot_only = listing.property_type == "house" and not listing.living_area and listing.plot_area
     if (listing.area is None or listing.area <= 0) and not plot_only:
         return "Area unknown, so there is no price per m2 to compare."
@@ -147,6 +149,10 @@ def risk_flags(listing: Listing, score: Optional[float], confidence: str,
         add("ownership", "high", "Bare ownership only", "You buy the property without the right to use it until the usufruct ends.")
     elif listing.ownership == "leasehold":
         add("ownership", "high", "Leasehold or building right", "Ownership is limited in time; check the remaining term.")
+    if listing.price_kind == "regulated":
+        add("regulated", "medium", "Buyer conditions apply",
+            "Sold under social or affordable-housing rules (income, ownership or local-ties conditions). "
+            "The price is regulated and not a market price.")
 
     # --- vacancy / neglect register
     if listing.on_vacancy_register:

@@ -172,3 +172,29 @@ def test_seller_cost_provision_is_shown_first(scorer):
     r = scorer.score(make_listing(sale_type="public_sale", price_kind="asking", cost_pct=0.14), NOW)
     first = r.costs["scenarios"][0]
     assert first["key"] == "stated" and first["total"] == round(300_000 * 1.14)
+
+
+REGULATED = ("Social or affordable-housing sale with buyer conditions and a regulated price: "
+             "not comparable with market sales.")
+
+
+@pytest.mark.parametrize("sale_type", ["private", "auction"])
+def test_regulated_social_housing_price_is_not_comparable_and_costs_stay_on_the_price(scorer, sale_type):
+    exp = going_rate(scorer)
+    price = round(exp * 0.6)                                # far below market: still no "under" band or scam flag
+    r = scorer.score(make_listing(asking_price=price, price_kind="regulated", sale_type=sale_type), NOW)
+    assert r.band == "not_comparable" and r.comparable_reason == REGULATED and not r.strong
+    assert not any(f.code in ("low_price", "scam", "checked") for f in r.flags)
+    flag = next(f for f in r.flags if f.code == "regulated")
+    assert (flag.level, flag.title) == ("medium", "Buyer conditions apply")
+    assert flag.detail == ("Sold under social or affordable-housing rules (income, ownership or local-ties "
+                           "conditions). The price is regulated and not a market price.")
+    assert r.costs["basis"] == "asking" and r.costs["price"] == price
+    assert r.risk_level in ("medium", "high")
+
+
+def test_regulated_flag_sorts_right_after_ownership(scorer):
+    r = scorer.score(make_listing(price_kind="regulated", ownership="leasehold", epc=None), NOW)
+    codes = [f.code for f in r.flags if f.level == "medium"]
+    assert codes.index("regulated") < codes.index("epc")
+    assert r.comparable_reason == REGULATED

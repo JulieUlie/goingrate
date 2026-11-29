@@ -50,8 +50,79 @@ test('picking a listing from the list opens its details over the map', async ({ 
 });
 
 test('tap targets are large enough', async ({ page }) => {
-  for (const sel of ['#btn-filters', '#btn-layers', '#btn-about']) {
+  for (const sel of ['#btn-filters', '#btn-layers', '#btn-about', '#btn-sources', '#btn-munis']) {
     const box = (await page.locator(sel).boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(40);
   }
+});
+
+test('header buttons fit on one line', async ({ page }) => {
+  const top = (await page.locator('header.top').boundingBox())!;
+  for (const sel of ['#btn-filters', '#btn-layers', '#btn-munis', '#btn-sources', '#btn-theme', '#btn-about']) {
+    const box = (await page.locator(sel).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(top.width + 0.5);
+    expect(box.y + box.height).toBeLessThanOrEqual(top.y + top.height + 0.5);
+  }
+  const brand = (await page.locator('.brand').boundingBox())!;
+  const actions = (await page.locator('.top-actions').boundingBox())!;
+  expect(brand.x + brand.width).toBeLessThanOrEqual(actions.x + 0.5);
+});
+
+test('unchecking a source counts as a filter', async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, 'needs the local test fixture, not live data');
+  await page.getByRole('button', { name: /Filters/ }).click();
+  await page.locator('#source-chips label:has(input[value=test])').click();
+  await expect(page.locator('#filter-count')).toHaveText('3');
+  await page.locator('#filters-apply').click();
+  await expect(page.locator('#filterbar')).toContainText('Source:');
+});
+
+test('Sources dialog fits the screen', async ({ page }) => {
+  await page.getByRole('button', { name: 'Sources', exact: true }).click();
+  const dlg = page.getByRole('dialog', { name: 'Sources' });
+  await expect(dlg).toBeVisible();
+  await expect(dlg.locator('.src-list li[data-source]').first()).toBeVisible();
+  const box = (await dlg.boundingBox())!;
+  const vw = page.viewportSize()!.width;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(vw);
+  const inner = await dlg.locator('.about-inner').evaluate(el => el.scrollWidth - el.clientWidth);
+  expect(inner).toBeLessThanOrEqual(0);
+});
+
+test('municipality panel from a deep link, then "Show listings here"', async ({ page, isMobile }) => {
+  await page.goto('/#m-44021');
+  const panel = page.getByRole('complementary', { name: 'Municipality going rates' });
+  await expect(panel.locator('.d-title')).toHaveText('Gent');
+  await expect(panel).toBeInViewport();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  await panel.getByRole('button', { name: 'Show listings here' }).click();
+  if (isMobile) await expect(panel).toBeHidden();     // the sheet would cover the map
+  await expect.poll(() => page.evaluate(() => (window as any).goingRateMap.getZoom())).toBeGreaterThanOrEqual(10);
+});
+
+test('municipality picker works with the keyboard', async ({ page }) => {
+  await page.getByRole('button', { name: 'Municipalities' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Municipalities' });
+  await dlg.getByLabel('Search by name or province').fill('hasselt');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('complementary', { name: 'Municipality going rates' }).locator('.d-title')).toHaveText('Hasselt');
+});
+
+test.describe('small phone (375 px)', () => {
+  test.use({ viewport: { width: 375, height: 760 } });
+  test('header fits without overlap or sideways scroll', async ({ page }) => {
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    const logo = (await page.locator('.brand svg').boundingBox())!;
+    const first = (await page.locator('#btn-filters').boundingBox())!;
+    expect(logo.x + logo.width).toBeLessThanOrEqual(first.x);
+    const last = (await page.locator('#btn-about').boundingBox())!;
+    expect(last.x + last.width).toBeLessThanOrEqual(375);
+    await expect(page.getByRole('button', { name: /Filters/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Going Rate/ })).toBeVisible();
+  });
 });

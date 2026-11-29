@@ -59,6 +59,27 @@ test.describe('parity with the Python scorer', () => {
   });
 });
 
+test.describe('regulated (social / affordable-housing) prices', () => {
+  test('never comparable, flagged, costs on the price itself', () => {
+    const base = { id: 'R', property_type: 'apartment', nis: '11002', living_area: 85, epc: 'B', zoning: 'residential',
+      flood_p: 'A', flood_g: 'A' };
+    const market = scoreListing({ ...base, asking_price: 1 }, model, parity.now).expected_price;
+    for (const sale_type of ['private', 'auction']) {
+      const price = Math.round(market * 0.6);
+      const r = scoreListing({ ...base, sale_type, price_kind: 'regulated', asking_price: price }, model, parity.now);
+      expect(r.band).toBe('not_comparable');
+      expect(r.comparable_reason).toBe('Social or affordable-housing sale with buyer conditions and a regulated price: '
+        + 'not comparable with market sales.');
+      const flag = r.flags.find((f: any) => f.code === 'regulated');
+      expect(flag).toEqual({ code: 'regulated', level: 'medium', title: 'Buyer conditions apply',
+        detail: 'Sold under social or affordable-housing rules (income, ownership or local-ties conditions). '
+          + 'The price is regulated and not a market price.' });
+      expect(r.flags.some((f: any) => ['low_price', 'scam', 'checked'].includes(f.code))).toBe(false);
+      expect(r.costs.basis).toBe('asking');
+    }
+  });
+});
+
 test.describe('/api/score', () => {
   const p1 = { nis: '11002', property_type: 'house', asking_price: 300000, living_area: 150, plot_area: 300, facades: 2,
     epc: 'C', build_year: 1998, zoning: 'residential', flood_p: 'A', flood_g: 'A', location_precision: 'address' };

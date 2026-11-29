@@ -1,5 +1,5 @@
 {
- "now": "2026-11-27T14:35:06.432315+00:00",
+ "now": "2026-11-29T13:14:15.954669+00:00",
  "cases": [
   {
    "listing": {
@@ -44,9 +44,9 @@
    },
    "result": {
     "listing_id": "P1",
-    "expected_sold": 417620,
-    "expected_price": 442677,
-    "score": 0.3223,
+    "expected_sold": 417753,
+    "expected_price": 442818,
+    "score": 0.3225,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -104,9 +104,9 @@
      "key": "house_23",
      "source": "statbel",
      "unit": "total",
-     "median_price": 391200.0,
+     "median_price": 391300.0,
      "ref_area": 145.0,
-     "baseline_m2": 2697.93,
+     "baseline_m2": 2698.79,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -126,9 +126,9 @@
      },
      "adjustment_factor": 1.032,
      "ask_margin": 0.06,
-     "expected_sold": 417620,
+     "expected_sold": 417753,
      "asking_m2": 2000,
-     "expected_m2": 2951
+     "expected_m2": 2952
     }
    }
   },
@@ -157,7 +157,7 @@
     "flood_g": "B",
     "sale_type": "public_sale",
     "auction_phase": null,
-    "deadline": "2026-11-30T14:35:06.432315+00:00",
+    "deadline": "2026-12-02T13:14:15.954669+00:00",
     "ownership": "full",
     "on_vacancy_register": false,
     "location_precision": "address",
@@ -175,9 +175,9 @@
    },
    "result": {
     "listing_id": "P2",
-    "expected_sold": 410837,
-    "expected_price": 435487,
-    "score": 0.5522,
+    "expected_sold": 410903,
+    "expected_price": 435558,
+    "score": 0.5523,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Minimum bid of a government sale, not a selling price: bidding starts here and usually ends well above it.",
@@ -188,13 +188,13 @@
       "code": "public_sale",
       "level": "medium",
       "title": "Government sale, minimum bid",
-      "detail": "Sold by a public body to the highest bidder under its own procedure. The price shown is the minimum bid; the final price is usually higher. Bids are written and binding; read the sale conditions. Bids close 30 Nov 2026 (in 3 days)."
+      "detail": "Sold by a public body to the highest bidder under its own procedure. The price shown is the minimum bid; the final price is usually higher. Bids are written and binding; read the sale conditions. Bids close 02 Dec 2026 (in 3 days)."
      },
      {
       "code": "deadline",
       "level": "medium",
       "title": "Offer deadline soon",
-      "detail": "Offers close on 30 Nov 2026."
+      "detail": "Offers close on 02 Dec 2026."
      },
      {
       "code": "epc",
@@ -216,7 +216,7 @@
      }
     ],
     "costs": {
-     "price": 435487,
+     "price": 435558,
      "scenarios": [
       {
        "key": "stated",
@@ -224,14 +224,14 @@
        "rate": 0.14,
        "duties": null,
        "notary": null,
-       "total": 496455,
+       "total": 496536,
        "extra_pct": 0.14
       },
       {
        "key": "duties_standard",
        "label": "Standard rate (12 %)",
        "rate": 0.12,
-       "duties": 52258,
+       "duties": 52267,
        "notary": {
         "scale": "J",
         "fee": 2119,
@@ -240,14 +240,14 @@
         "disbursements": 350,
         "total": 3948
        },
-       "total": 491693,
+       "total": 491773,
        "extra_pct": 0.1291
       },
       {
        "key": "duties_own_home",
        "label": "Only own home (2 %)",
        "rate": 0.02,
-       "duties": 8710,
+       "duties": 8711,
        "notary": {
         "scale": "Jbis",
         "fee": 1992,
@@ -256,7 +256,7 @@
         "disbursements": 350,
         "total": 3795
        },
-       "total": 447992,
+       "total": 448064,
        "extra_pct": 0.0287
       }
      ],
@@ -270,7 +270,7 @@
      "unit": "total",
      "median_price": 406000.0,
      "ref_area": 165.0,
-     "baseline_m2": 2460.4,
+     "baseline_m2": 2460.8,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -289,7 +289,7 @@
      },
      "adjustment_factor": 1.012,
      "ask_margin": 0.06,
-     "expected_sold": 410837,
+     "expected_sold": 410903,
      "asking_m2": null,
      "expected_m2": null
     }
@@ -338,9 +338,9 @@
    },
    "result": {
     "listing_id": "P3",
-    "expected_sold": 268105,
-    "expected_price": 278829,
-    "score": 0.3544,
+    "expected_sold": 268180,
+    "expected_price": 278907,
+    "score": 0.3546,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -410,9 +410,9 @@
      "key": "apartment",
      "source": "statbel",
      "unit": "total",
-     "median_price": 311500.0,
+     "median_price": 311600.0,
      "ref_area": 85.0,
-     "baseline_m2": 3664.63,
+     "baseline_m2": 3665.65,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -431,9 +431,9 @@
      },
      "adjustment_factor": 0.8607,
      "ask_margin": 0.04,
-     "expected_sold": 268105,
+     "expected_sold": 268180,
      "asking_m2": 2118,
-     "expected_m2": 3280
+     "expected_m2": 3281
     }
    }
   },
@@ -796,9 +796,9 @@
    },
    "result": {
     "listing_id": "P7",
-    "expected_sold": 189924,
-    "expected_price": 197521,
-    "score": 0.3925,
+    "expected_sold": 189970,
+    "expected_price": 197569,
+    "score": 0.3926,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -880,9 +880,9 @@
      "key": "apartment",
      "source": "statbel",
      "unit": "total",
-     "median_price": 259800.0,
+     "median_price": 259900.0,
      "ref_area": 85.0,
-     "baseline_m2": 3057.05,
+     "baseline_m2": 3057.79,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -899,9 +899,9 @@
      },
      "adjustment_factor": 1.0354,
      "ask_margin": 0.04,
-     "expected_sold": 189924,
+     "expected_sold": 189970,
      "asking_m2": 2000,
-     "expected_m2": 3292
+     "expected_m2": 3293
     }
    }
   },
@@ -948,9 +948,9 @@
    },
    "result": {
     "listing_id": "P8",
-    "expected_sold": 551264,
-    "expected_price": 584340,
-    "score": -0.0953,
+    "expected_sold": 551459,
+    "expected_price": 584547,
+    "score": -0.0949,
     "band": "over",
     "strong": false,
     "comparable_reason": null,
@@ -1014,9 +1014,9 @@
      "key": "house_4",
      "source": "statbel",
      "unit": "total",
-     "median_price": 479600.0,
+     "median_price": 479800.0,
      "ref_area": 195.0,
-     "baseline_m2": 2459.59,
+     "baseline_m2": 2460.46,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -1036,9 +1036,9 @@
      },
      "adjustment_factor": 1.1796,
      "ask_margin": 0.06,
-     "expected_sold": 551264,
+     "expected_sold": 551459,
      "asking_m2": 3368,
-     "expected_m2": 3075
+     "expected_m2": 3077
     }
    }
   },
@@ -1085,9 +1085,9 @@
    },
    "result": {
     "listing_id": "P9",
-    "expected_sold": 361941,
-    "expected_price": 376419,
-    "score": 0.6015,
+    "expected_sold": 362042,
+    "expected_price": 376524,
+    "score": 0.6016,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Bare ownership only (naakte eigendom): someone else keeps the use, so the price is not a full-ownership price.",
@@ -1157,9 +1157,9 @@
      "key": "apartment",
      "source": "statbel",
      "unit": "total",
-     "median_price": 311500.0,
+     "median_price": 311600.0,
      "ref_area": 85.0,
-     "baseline_m2": 3664.63,
+     "baseline_m2": 3665.65,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -1177,9 +1177,9 @@
      },
      "adjustment_factor": 1.0396,
      "ask_margin": 0.04,
-     "expected_sold": 361941,
+     "expected_sold": 362042,
      "asking_m2": 1579,
-     "expected_m2": 3962
+     "expected_m2": 3963
     }
    }
   },
@@ -1226,9 +1226,9 @@
    },
    "result": {
     "listing_id": "P10",
-    "expected_sold": 369069,
-    "expected_price": 391213,
-    "score": 0.4632,
+    "expected_sold": 369186,
+    "expected_price": 391337,
+    "score": 0.4634,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
@@ -1255,7 +1255,7 @@
      }
     ],
     "costs": {
-     "price": 391213,
+     "price": 391337,
      "scenarios": [
       {
        "key": "public_sale",
@@ -1263,7 +1263,7 @@
        "rate": 0.12,
        "duties": null,
        "notary": null,
-       "total": 449895,
+       "total": 450038,
        "extra_pct": 0.15
       }
      ],
@@ -1275,9 +1275,9 @@
      "key": "house_23",
      "source": "statbel",
      "unit": "total",
-     "median_price": 379600.0,
+     "median_price": 379700.0,
      "ref_area": 145.0,
-     "baseline_m2": 2617.77,
+     "baseline_m2": 2618.6,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -1297,9 +1297,9 @@
      },
      "adjustment_factor": 1.007,
      "ask_margin": 0.06,
-     "expected_sold": 369069,
+     "expected_sold": 369186,
      "asking_m2": 1500,
-     "expected_m2": 2794
+     "expected_m2": 2795
     }
    }
   },
@@ -1346,9 +1346,9 @@
    },
    "result": {
     "listing_id": "P11",
-    "expected_sold": 289351,
-    "expected_price": 300925,
-    "score": 0.2025,
+    "expected_sold": 289385,
+    "expected_price": 300960,
+    "score": 0.2026,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
@@ -1381,7 +1381,7 @@
      }
     ],
     "costs": {
-     "price": 300925,
+     "price": 300960,
      "scenarios": [
       {
        "key": "public_sale",
@@ -1389,7 +1389,7 @@
        "rate": 0.12,
        "duties": null,
        "notary": null,
-       "total": 346064,
+       "total": 346104,
        "extra_pct": 0.15
       }
      ],
@@ -1403,7 +1403,7 @@
      "unit": "total",
      "median_price": 311800.0,
      "ref_area": 85.0,
-     "baseline_m2": 3667.65,
+     "baseline_m2": 3668.08,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -1422,7 +1422,7 @@
      },
      "adjustment_factor": 0.9862,
      "ask_margin": 0.04,
-     "expected_sold": 289351,
+     "expected_sold": 289385,
      "asking_m2": 3000,
      "expected_m2": 3762
     }
@@ -1453,7 +1453,7 @@
     "flood_g": null,
     "sale_type": "auction",
     "auction_phase": null,
-    "deadline": "2026-12-01T16:35:06.432315+00:00",
+    "deadline": "2026-12-03T15:14:15.954669+00:00",
     "ownership": "full",
     "on_vacancy_register": false,
     "location_precision": "address",
@@ -1471,9 +1471,9 @@
    },
    "result": {
     "listing_id": "P12",
-    "expected_sold": 313842,
-    "expected_price": 332672,
-    "score": 0.4589,
+    "expected_sold": 313919,
+    "expected_price": 332754,
+    "score": 0.4591,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
@@ -1484,7 +1484,7 @@
       "code": "auction",
       "level": "medium",
       "title": "Public sale",
-      "detail": "Sold at a public sale (notary or online auction). The price shown is a starting price; the final price is usually higher. Read the sale conditions: bids are binding and costs are higher than for a private sale. Bidding ends 01 Dec 2026 16:35 (in 4 days)."
+      "detail": "Sold at a public sale (notary or online auction). The price shown is a starting price; the final price is usually higher. Read the sale conditions: bids are binding and costs are higher than for a private sale. Bidding ends 03 Dec 2026 15:14 (in 4 days)."
      },
      {
       "code": "flood",
@@ -1500,7 +1500,7 @@
      }
     ],
     "costs": {
-     "price": 332672,
+     "price": 332754,
      "scenarios": [
       {
        "key": "public_sale",
@@ -1508,7 +1508,7 @@
        "rate": 0.12,
        "duties": null,
        "notary": null,
-       "total": 382573,
+       "total": 382667,
        "extra_pct": 0.15
       }
      ],
@@ -1520,9 +1520,9 @@
      "key": "house_23",
      "source": "statbel",
      "unit": "total",
-     "median_price": 282300.0,
+     "median_price": 282400.0,
      "ref_area": 145.0,
-     "baseline_m2": 1947.22,
+     "baseline_m2": 1947.7,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -1542,9 +1542,9 @@
      },
      "adjustment_factor": 1.0073,
      "ask_margin": 0.06,
-     "expected_sold": 313842,
+     "expected_sold": 313919,
      "asking_m2": 1125,
-     "expected_m2": 2079
+     "expected_m2": 2080
     }
    }
   },
@@ -1573,7 +1573,7 @@
     "flood_g": "A",
     "sale_type": "auction",
     "auction_phase": "bidding",
-    "deadline": "2026-12-03T14:35:06.432315+00:00",
+    "deadline": "2026-12-05T13:14:15.954669+00:00",
     "ownership": "full",
     "on_vacancy_register": false,
     "location_precision": "address",
@@ -1591,9 +1591,9 @@
    },
    "result": {
     "listing_id": "P13",
-    "expected_sold": 484261,
-    "expected_price": 513316,
-    "score": 0.513,
+    "expected_sold": 484366,
+    "expected_price": 513428,
+    "score": 0.5131,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
@@ -1604,11 +1604,11 @@
       "code": "auction",
       "level": "medium",
       "title": "Online auction (bidding)",
-      "detail": "Notarial online auction: the price shown is the starting bid. Bidding runs 8 days, a late bid extends it by 5 minutes, bids are binding, there is no loan condition and the price is due within about 6 weeks. Bidding ends 03 Dec 2026 14:35 (in 6 days)."
+      "detail": "Notarial online auction: the price shown is the starting bid. Bidding runs 8 days, a late bid extends it by 5 minutes, bids are binding, there is no loan condition and the price is due within about 6 weeks. Bidding ends 05 Dec 2026 13:14 (in 6 days)."
      }
     ],
     "costs": {
-     "price": 513316,
+     "price": 513428,
      "scenarios": [
       {
        "key": "public_sale",
@@ -1616,7 +1616,7 @@
        "rate": 0.12,
        "duties": null,
        "notary": null,
-       "total": 590313,
+       "total": 590442,
        "extra_pct": 0.15
       }
      ],
@@ -1628,9 +1628,9 @@
      "key": "house_23",
      "source": "statbel",
      "unit": "total",
-     "median_price": 446700.0,
+     "median_price": 446800.0,
      "ref_area": 145.0,
-     "baseline_m2": 3080.59,
+     "baseline_m2": 3081.26,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -1650,9 +1650,9 @@
      },
      "adjustment_factor": 1.048,
      "ask_margin": 0.06,
-     "expected_sold": 484261,
+     "expected_sold": 484366,
      "asking_m2": 1667,
-     "expected_m2": 3422
+     "expected_m2": 3423
     }
    }
   },
@@ -1699,9 +1699,9 @@
    },
    "result": {
     "listing_id": "P14",
-    "expected_sold": 299329,
-    "expected_price": 311302,
-    "score": 0.5182,
+    "expected_sold": 299402,
+    "expected_price": 311378,
+    "score": 0.5183,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
@@ -1709,13 +1709,13 @@
     "risk_level": "low",
     "flags": [],
     "costs": {
-     "price": 311302,
+     "price": 311378,
      "scenarios": [
       {
        "key": "duties_standard",
        "label": "Standard rate (12 %)",
        "rate": 0.12,
-       "duties": 37356,
+       "duties": 37365,
        "notary": {
         "scale": "J",
         "fee": 1870,
@@ -1724,14 +1724,14 @@
         "disbursements": 350,
         "total": 3647
        },
-       "total": 352305,
+       "total": 352390,
        "extra_pct": 0.1317
       },
       {
        "key": "duties_own_home",
        "label": "Only own home (2 %)",
        "rate": 0.02,
-       "duties": 6226,
+       "duties": 6228,
        "notary": {
         "scale": "Jbis",
         "fee": 1744,
@@ -1740,7 +1740,7 @@
         "disbursements": 350,
         "total": 3495
        },
-       "total": 321023,
+       "total": 321101,
        "extra_pct": 0.0312
       }
      ],
@@ -1752,9 +1752,9 @@
      "key": "apartment",
      "source": "statbel",
      "unit": "total",
-     "median_price": 259800.0,
+     "median_price": 259900.0,
      "ref_area": 85.0,
-     "baseline_m2": 3057.05,
+     "baseline_m2": 3057.79,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -1773,9 +1773,9 @@
      },
      "adjustment_factor": 1.0879,
      "ask_margin": 0.04,
-     "expected_sold": 299329,
+     "expected_sold": 299402,
      "asking_m2": 1667,
-     "expected_m2": 3459
+     "expected_m2": 3460
     }
    }
   },
@@ -1822,9 +1822,9 @@
    },
    "result": {
     "listing_id": "P15",
-    "expected_sold": 473134,
-    "expected_price": 501522,
-    "score": 0.1625,
+    "expected_sold": 473284,
+    "expected_price": 501681,
+    "score": 0.1628,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -1888,9 +1888,9 @@
      "key": "house_23",
      "source": "statbel",
      "unit": "total",
-     "median_price": 391200.0,
+     "median_price": 391300.0,
      "ref_area": 145.0,
-     "baseline_m2": 2697.93,
+     "baseline_m2": 2698.79,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -1910,9 +1910,9 @@
      },
      "adjustment_factor": 1.2526,
      "ask_margin": 0.06,
-     "expected_sold": 473134,
+     "expected_sold": 473284,
      "asking_m2": 3000,
-     "expected_m2": 3582
+     "expected_m2": 3583
     }
    }
   },
@@ -1959,9 +1959,9 @@
    },
    "result": {
     "listing_id": "P16",
-    "expected_sold": 271194,
-    "expected_price": 287466,
-    "score": 0.4434,
+    "expected_sold": 271250,
+    "expected_price": 287525,
+    "score": 0.4435,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -2045,7 +2045,7 @@
      "unit": "total",
      "median_price": 389300.0,
      "ref_area": 145.0,
-     "baseline_m2": 2684.5,
+     "baseline_m2": 2685.05,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -2065,9 +2065,243 @@
      },
      "adjustment_factor": 0.8419,
      "ask_margin": 0.06,
-     "expected_sold": 271194,
+     "expected_sold": 271250,
      "asking_m2": 1333,
      "expected_m2": 2396
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P17",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "land",
+    "asking_price": 95000,
+    "nis": "11002",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": null,
+    "plot_area": 420,
+    "facades": null,
+    "build_year": null,
+    "epc": null,
+    "zoning": "residential",
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": "A",
+    "flood_g": "A",
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "street",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "regulated",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P17",
+    "expected_sold": null,
+    "expected_price": null,
+    "score": null,
+    "band": "not_comparable",
+    "strong": false,
+    "comparable_reason": "Social or affordable-housing sale with buyer conditions and a regulated price: not comparable with market sales.",
+    "confidence": "low",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "regulated",
+      "level": "medium",
+      "title": "Buyer conditions apply",
+      "detail": "Sold under social or affordable-housing rules (income, ownership or local-ties conditions). The price is regulated and not a market price."
+     },
+     {
+      "code": "thin_data",
+      "level": "low",
+      "title": "Thin price data",
+      "detail": "Few recent sales here; the going rate leans on the province."
+     },
+     {
+      "code": "location",
+      "level": "low",
+      "title": "Approximate location",
+      "detail": "The pin shows the street or municipality, not the exact address."
+     }
+    ],
+    "costs": {
+     "price": 95000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12 %)",
+       "rate": 0.12,
+       "duties": 11400,
+       "notary": {
+        "scale": "J",
+        "fee": 1101,
+        "admin": 855,
+        "vat": 411,
+        "disbursements": 350,
+        "total": 2717
+       },
+       "total": 109117,
+       "extra_pct": 0.1486
+      }
+     ],
+     "note": "Estimate. Building land always pays 12 %; the reduced rate does not apply.",
+     "verified": "2026-11-25",
+     "basis": "asking"
+    },
+    "explanation": {}
+   }
+  },
+  {
+   "listing": {
+    "id": "P18",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "apartment",
+    "asking_price": 210000,
+    "nis": "44021",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 82,
+    "plot_area": null,
+    "facades": null,
+    "build_year": 2024,
+    "epc": "B",
+    "zoning": "residential",
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "regulated",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P18",
+    "expected_sold": 343773,
+    "expected_price": 357524,
+    "score": 0.4126,
+    "band": "not_comparable",
+    "strong": false,
+    "comparable_reason": "Social or affordable-housing sale with buyer conditions and a regulated price: not comparable with market sales.",
+    "confidence": "high",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "regulated",
+      "level": "medium",
+      "title": "Buyer conditions apply",
+      "detail": "Sold under social or affordable-housing rules (income, ownership or local-ties conditions). The price is regulated and not a market price."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood scores not given",
+      "detail": "Every listing must state the P-score (and G-score); ask for them."
+     }
+    ],
+    "costs": {
+     "price": 210000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12 %)",
+       "rate": 0.12,
+       "duties": 25200,
+       "notary": {
+        "scale": "J",
+        "fee": 1668,
+        "admin": 855,
+        "vat": 530,
+        "disbursements": 350,
+        "total": 3403
+       },
+       "total": 238603,
+       "extra_pct": 0.1362
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Only own home (2 %)",
+       "rate": 0.02,
+       "duties": 4200,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 1501,
+        "admin": 855,
+        "vat": 495,
+        "disbursements": 350,
+        "total": 3201
+       },
+       "total": 217401,
+       "extra_pct": 0.0352
+      }
+     ],
+     "note": "Estimate. The 2 % rate needs conditions (only home, full ownership, live there) and is announced to become 3 % for agreements from 1 Jan 2027. New builds pay VAT instead.",
+     "verified": "2026-11-25",
+     "basis": "asking"
+    },
+    "explanation": {
+     "key": "apartment",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 311800.0,
+     "ref_area": 85.0,
+     "baseline_m2": 3668.08,
+     "window_end": "2026Q2",
+     "periods": [
+      "2025Y",
+      "2026S1"
+     ],
+     "quarterly_trend": 0.00528,
+     "n_local": 3133,
+     "prior_weight": 0.006,
+     "fallback": "none",
+     "area": 82,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 1.0036,
+      "epc": 1.0513,
+      "age": 1.0833
+     },
+     "adjustment_factor": 1.1429,
+     "ask_margin": 0.04,
+     "expected_sold": 343773,
+     "asking_m2": 2561,
+     "expected_m2": 4360
     }
    }
   }
