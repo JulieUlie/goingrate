@@ -115,6 +115,12 @@ Rules and sources are in `backend/goingrate/scoring/costs.py`.
 
 Attribution: *Source: Statbel (Directorate-General Statistics – Statistics Belgium)*; *Bron: VMM*; *Bron: Departement Omgeving*; *Bron: GRB, Digitaal Vlaanderen*. Base map © OpenStreetMap contributors.
 
+## Why it is built this way
+
+- **Python for the data work:** ingestion and scoring (statistics, geodata) are easiest to write and test in Python with FastAPI and PostGIS.
+- **A Cloudflare Worker for the live site:** the scoring model is exported as `model.json`, so the public site runs the same API without a database server to host.
+- **Listings fetched live, never stored for long:** only public, government sales are used, and real estate portals are never scraped; the extension reads the Immoweb page the visitor already has open.
+
 ## Structure
 
 ```
