@@ -180,6 +180,23 @@ legend { font-size: 14px; color: var(--ink-2); font-weight: 500; margin-bottom: 
 .pin.risk i { box-shadow: 0 0 0 3px var(--risk), 0 1px 5px rgba(0,0,0,.4); }
 .pin.sel i { transform: scale(1.45); box-shadow: 0 0 0 3px var(--ink), 0 2px 8px rgba(0,0,0,.4); }
 .pin:hover i { transform: scale(1.25); }
+/* Neon glow in the band colour so every pin stands out from the map. drop-shadow follows the
+   round shape and does not clash with the risk/selection rings (box-shadow). */
+/* Glow colours per theme: bright on the dark map, deeper on the light map so they stay visible. */
+.pin { --glow: #8ab4ff; }
+:root[data-theme="dark"] .pin.under { --glow: #39ff88; }
+:root[data-theme="dark"] .pin.over { --glow: #ff3b6b; }
+:root[data-theme="dark"] .pin.fair { --glow: #e6ecf5; }
+:root[data-theme="dark"] .pin.not_comparable { --glow: #36e2ff; }
+:root[data-theme="light"] .pin.under { --glow: #00a651; }
+:root[data-theme="light"] .pin.over { --glow: #e0123f; }
+:root[data-theme="light"] .pin.fair { --glow: #3d4654; }
+:root[data-theme="light"] .pin.not_comparable { --glow: #0284c7; }
+/* The legend shows exactly the same icons as the map (smaller box, same look). */
+.legend .pin { position: relative; width: 24px; height: 24px; flex: none; }
+.pin i { filter: drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 5px color-mix(in srgb, var(--glow) 55%, transparent)); }
+.pin.sel i, .pin:hover i { filter: drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 8px color-mix(in srgb, var(--glow) 60%, transparent)); }
+@media (prefers-reduced-transparency: reduce) { .pin i { filter: none; } }
 .item-title .tag, .d-kicker .tag { margin: 0 4px 0 0; vertical-align: 1px; }
 .pin b { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 3px); font: 500 12px/1 "IBM Plex Mono", monospace; background: var(--label-bg); padding: 2px 4px; border-radius: 4px; color: var(--ink); white-space: nowrap; pointer-events: none; }
 .leaflet-container { font: inherit; }
@@ -400,3 +417,9 @@ button.goto { border: 0; cursor: pointer; font-family: inherit; }
 .linklike { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; font-weight: 600; }
 dialog code { font: 500 14px "IBM Plex Mono", monospace; background: var(--hover); padding: 1px 5px; border-radius: 4px; }
 #immoweb .goto { max-width: 420px; }
+
+.filters label.check { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink); cursor: pointer; }
+.filters label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+#no-stacked-hint { color: var(--ink-3); font-size: 14px; margin-top: -8px; }
+/* Light map: give "not comparable" pins a tinted fill and a dark dashed ring so they don't fade into the map. */
+:root[data-theme="light"] .pin.not_comparable i { background: #bae6fd; border-color: #075985; }

@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=20261129-1">
+<link rel="stylesheet" href="style.css?v=20261130-7">
 </head>
 <body>
 <header class="top">
@@ -53,7 +53,7 @@
 </header>
 
 <div class="notice" id="notice" role="note">
-  <p><b>Not investment advice.</b> Scores compare a price with a statistical estimate and can be wrong. The map shows real government property sales, loaded live. For Immoweb listings, use the <button type="button" class="linklike" data-open="immoweb">Going Rate extension</button>.</p>
+  <p><b>Not investment advice.</b> Scores compare a price with a statistical estimate and can be wrong. The map shows real property sales by public bodies (government, cities, housing companies), loaded live. For Immoweb listings, use the <button type="button" class="linklike" data-open="immoweb">Going Rate extension</button>.</p>
   <button class="icon-btn" id="notice-close" aria-label="Hide this notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 
@@ -68,9 +68,14 @@
         <legend>Property type</legend>
         <label><input type="checkbox" name="type" value="house" checked><span>Houses</span></label>
         <label><input type="checkbox" name="type" value="apartment" checked><span>Apartments</span></label>
-        <label><input type="checkbox" name="type" value="land" checked><span>Building land</span></label>
-        <label><input type="checkbox" name="type" value="other" checked><span>Other</span></label>
+        <label><input type="checkbox" name="type" value="land"><span>Building land</span></label>
+        <label><input type="checkbox" name="type" value="other"><span>Other</span></label>
       </fieldset>
+      <label class="check">
+        <input type="checkbox" name="no_stacked" value="1" checked>
+        <span>No neighbours above or below</span>
+      </label>
+      <small class="hint" id="no-stacked-hint">Hides apartments: almost every apartment shares a floor or ceiling with another home, and listings rarely say which floor.</small>
       <div class="pair">
         <label>Min price (€)<input type="number" name="min_price" inputmode="numeric" min="0" step="10000" placeholder="0"></label>
         <label>Max price (€)<input type="number" name="max_price" inputmode="numeric" min="0" step="10000" placeholder="any"></label>
@@ -102,7 +107,7 @@
         <label><input type="checkbox" name="epc" value="E"><span>E</span></label>
         <label><input type="checkbox" name="epc" value="F"><span>F</span></label>
         <label><input type="checkbox" name="epc" value="G"><span>G</span></label>
-        <label><input type="checkbox" name="epc" value="none"><span>No label</span></label>
+        <label><input type="checkbox" name="epc" value="none" checked><span>No label</span></label>
         <label><input type="checkbox" name="epc" value="land" checked><span>Land (no EPC needed)</span></label>
         <small class="hint">E, F and G must be renovated to D within 6 years of buying.</small>
       </fieldset>
@@ -149,12 +154,12 @@
       </div>
     </div>
     <div class="legend" id="legend" aria-label="Legend">
-      <span><i class="dot under strong"></i>Well under</span>
-      <span><i class="dot under"></i>Under</span>
-      <span><i class="dot fair"></i>Fair</span>
-      <span><i class="dot over"></i>Over</span>
-      <span><i class="dot nc"></i>Not comparable</span>
-      <span><i class="dot risk"></i>High risk</span>
+      <span><span class="pin under strong" aria-hidden="true"><i></i></span>Well under</span>
+      <span><span class="pin under" aria-hidden="true"><i></i></span>Under</span>
+      <span><span class="pin fair" aria-hidden="true"><i></i></span>Fair</span>
+      <span><span class="pin over" aria-hidden="true"><i></i></span>Over</span>
+      <span><span class="pin not_comparable" aria-hidden="true"><i></i></span>Not comparable</span>
+      <span><span class="pin fair risk" aria-hidden="true"><i></i></span>High risk (ring)</span>
     </div>
     <div class="layers" id="layers" hidden>
       <h2>Map layers</h2>
@@ -262,6 +267,6 @@
 </dialog>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="app.js?v=20261129-1"></script>
+<script src="app.js?v=20261130-7"></script>
 </body>
 </html>

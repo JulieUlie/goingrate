@@ -10,31 +10,33 @@ test.beforeEach(async ({ page }) => {
 async function showAll(page) {
   await page.locator('#fb-all').click();
   await expect(page.locator('#fb-title')).toHaveText('No filters');
-  await expect(page.locator('.pin').first()).toBeVisible();
+  await expect(page.locator('#map .pin').first()).toBeVisible();
 }
 
 test('entry applies the default filters and says so', async ({ page, request }) => {
   const all = (await (await request.get('/api/listings')).json()).count;
-  const { count } = await (await request.get('/api/listings', { params: { epc: 'A,B,land', min_area: 55 } })).json();
+  const { count } = await (await request.get('/api/listings', { params: { type: 'house', epc: 'A++,A+,A,B,none,land', min_area: 55 } })).json();
   expect(count).toBeLessThan(all);
-  await expect(page.locator('.pin')).toHaveCount(count);
+  await expect(page.locator('#map .pin')).toHaveCount(count);
   const bar = page.locator('#filterbar');
   await expect(bar).toBeVisible();
   await expect(bar).toContainText('Default filters on');
   await expect(bar).toContainText(`showing ${count} of ${all} listings`);
-  await expect(bar.getByRole('button', { name: /EPC A\+\+, A\+, A, B or land/ })).toBeVisible();
+  await expect(bar.getByRole('button', { name: /EPC A\+\+, A\+, A, B or no label/ })).toBeVisible();
   await expect(bar.getByRole('button', { name: /At least 55 m²/ })).toBeVisible();
+  await expect(bar.getByRole('button', { name: /Houses, Apartments/ })).toBeVisible();
+  await expect(bar.getByRole('button', { name: /No neighbours above or below/ })).toBeVisible();
   await bar.getByRole('button', { name: `Show all ${all}` }).click();
-  await expect(page.locator('.pin')).toHaveCount(all);
+  await expect(page.locator('#map .pin')).toHaveCount(all);
   await expect(bar).toContainText('No filters');
   await page.getByRole('button', { name: 'Default filters' }).click();
-  await expect(page.locator('.pin')).toHaveCount(count);
+  await expect(page.locator('#map .pin')).toHaveCount(count);
 });
 
 test('removing one filter chip widens the results', async ({ page }) => {
-  const before = await page.locator('.pin').count();
+  const before = await page.locator('#map .pin').count();
   await page.getByRole('button', { name: /Remove filter: EPC/ }).click();
-  await expect.poll(() => page.locator('.pin').count()).toBeGreaterThan(before);
+  await expect.poll(() => page.locator('#map .pin').count()).toBeGreaterThan(before);
   await expect(page.locator('#fb-title')).toHaveText('Filters on');
   await expect(page.locator('input[name=epc][value=E]')).toBeChecked();
 });
@@ -81,17 +83,17 @@ test('a low price is never shown without its flags', async ({ page }) => {
 
 test('filters update the map and the list', async ({ page }) => {
   await showAll(page);
-  const before = await page.locator('.pin').count();
+  const before = await page.locator('#map .pin').count();
   await page.locator('label:has(input[name=type][value=apartment])').click();
   await page.locator('label:has(input[name=type][value=land])').click();
-  await expect.poll(() => page.locator('.pin').count()).toBeLessThan(before);
+  await expect.poll(() => page.locator('#map .pin').count()).toBeLessThan(before);
   await page.locator('input[name=min_discount]').fill('20');
   await expect.poll(async () => {
     const texts = await page.locator('.item .pill [aria-hidden]').allInnerTexts();
     return texts.every(t => /^−\d+%$/.test(t) && parseInt(t.slice(1)) >= 20);
   }).toBe(true);
   await page.locator('#filters-clear').click();
-  await expect.poll(() => page.locator('.pin').count()).toBe(before);
+  await expect.poll(() => page.locator('#map .pin').count()).toBe(before);
 });
 
 test('deep link opens the listing', async ({ page }) => {
@@ -141,6 +143,19 @@ test('no invented listings anywhere', async ({ page, request }) => {
   expect(meta.counts.sample ?? 0).toBe(0);
 });
 
+test('"no neighbours above or below" is on by default, hides apartments and can be switched off', async ({ page, request }) => {
+  const apts = (await (await request.get('/api/listings', { params: { type: 'apartment' } })).json()).count;
+  expect(apts).toBeGreaterThan(0);
+  await expect(page.locator('input[name=no_stacked]')).toBeChecked();
+  await showAll(page);
+  await expect(page.locator('input[name=no_stacked]')).not.toBeChecked();
+  const all = await page.locator('#map .pin').count();
+  await page.getByRole('button', { name: /Filters|Edit filters/ }).first().click().catch(() => {});
+  await page.locator('label.check:has(input[name=no_stacked])').click();
+  await expect.poll(() => page.locator('#map .pin').count()).toBe(all - apts);
+  await expect(page.getByRole('button', { name: /Remove filter: No neighbours above or below/ })).toBeVisible();
+});
+
 test('dark mode by default, light mode on request and remembered', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -178,28 +193,30 @@ test('source filter is built from the data and changes the pins', async ({ page,
   expect(await chips.count()).toBeGreaterThanOrEqual(ids.length);
   // All sources checked is not a filter.
   await expect(page.locator('#fb-chips button', { hasText: 'Source' })).toHaveCount(0);
-  const all = await page.locator('.pin').count();
+  const all = await page.locator('#map .pin').count();
   const testCount = items.filter((i: any) => i.source === 'test').length;
   await page.locator('#source-chips label:has(input[value=test])').click();
-  await expect(page.locator('.pin')).toHaveCount(all - testCount);
+  await expect(page.locator('#map .pin')).toHaveCount(all - testCount);
   await expect(page.locator('#fb-title')).toHaveText('Filters on');
   const chip = page.getByRole('button', { name: /Remove filter: Source: .*Finimmoweb/ });
   await expect(chip).toBeVisible();
   await expect(chip).not.toContainText('Test fixture');
-  await expect(page.locator('#list .item')).toHaveCount(all - testCount);
+  // The list shows only listings inside the current map view.
+  await expect.poll(() => page.locator('#list .item').count()).toBeGreaterThan(0);
+  expect(await page.locator('#list .item').count()).toBeLessThanOrEqual(all - testCount);
   await chip.click();
-  await expect(page.locator('.pin')).toHaveCount(all);
+  await expect(page.locator('#map .pin')).toHaveCount(all);
   await expect(page.locator('#source-chips input[value=test]')).toBeChecked();
   await expect(page.locator('#fb-title')).toHaveText('No filters');
 });
 
 test('the default filters reset the source filter too', async ({ page }) => {
   test.skip(!!process.env.BASE_URL, 'needs the local test fixture, not live data');
-  const before = await page.locator('.pin').count();
+  const before = await page.locator('#map .pin').count();
   await page.locator('#source-chips label:has(input[value=test])').click();
-  await expect.poll(() => page.locator('.pin').count()).toBeLessThan(before);
+  await expect.poll(() => page.locator('#map .pin').count()).toBeLessThan(before);
   await page.getByRole('button', { name: 'Default filters' }).click();
-  await expect(page.locator('.pin')).toHaveCount(before);
+  await expect(page.locator('#map .pin')).toHaveCount(before);
   await expect(page.locator('#fb-title')).toHaveText('Default filters on');
 });
 
@@ -283,12 +300,12 @@ test('a #m-<nis> deep link opens the municipality and "Show listings here" only 
   const panel = page.getByRole('complementary', { name: 'Municipality going rates' });
   await expect(panel.locator('.d-title')).toHaveText(m.name);
   await expect(panel.locator('.rate[data-key=apartment]')).toContainText(new Intl.NumberFormat('nl-BE', { maximumFractionDigits: 0 }).format(m.apartment.n));
-  const pins = await page.locator('.pin').count();
+  const pins = await page.locator('#map .pin').count();
   const chips = await page.locator('#fb-chips li').count();
   const zoom = await page.evaluate(() => (window as any).goingRateMap.getZoom());
   await panel.getByRole('button', { name: 'Show listings here' }).click();
   await expect.poll(() => page.evaluate(() => (window as any).goingRateMap.getZoom())).toBeGreaterThan(zoom);
-  await expect(page.locator('.pin')).toHaveCount(pins);
+  await expect(page.locator('#map .pin')).toHaveCount(pins);
   await expect(page.locator('#fb-chips li')).toHaveCount(chips);
   await expect(page.locator('#fb-title')).toHaveText('Default filters on');
   const results = await new AxeBuilder({ page }).exclude('.leaflet-container').analyze();
@@ -350,7 +367,7 @@ test('a merged listing counts for both sources and links to both', async ({ page
   await expect(dlg).toBeHidden();
   // Unchecking Vastgoedtransacties keeps the twin: it is also on Finimmoweb.
   await page.locator('#source-chips label:has(input[value=vastgoedtransacties])').click();
-  await expect(page.locator('.pin')).toHaveCount(items.filter((i: any) => i.source !== 'vastgoedtransacties' || i.also_on_sources.length).length);
+  await expect(page.locator('#map .pin')).toHaveCount(items.filter((i: any) => i.source !== 'vastgoedtransacties' || i.also_on_sources.length).length);
   await page.goto('/#VT-tweeling');
   await expect(page.locator('#detail .d-title')).toHaveText('Woning op twee sites (voorbeeld)');
   await expect(page.locator('#detail a.goto.also')).toHaveText(/Also listed on Finimmoweb/);

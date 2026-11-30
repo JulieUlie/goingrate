@@ -138,7 +138,9 @@
   function query() {
     const f = new FormData(form), q = new URLSearchParams();
     const types = f.getAll('type'), bands = f.getAll('band'), epc = f.getAll('epc');
-    if (types.length < 4) q.set('type', types.join(',') || 'none');
+    // "No neighbours above or below" removes apartments from the type list.
+    const shown = f.get('no_stacked') ? types.filter(t => t !== 'apartment') : types;
+    if (shown.length < 4) q.set('type', shown.join(',') || 'none');
     if (bands.length < 4) q.set('band', bands.join(',') || 'none');
     if (epc.length < EPC_ALL.length) q.set('epc', epc.join(','));
     const srcs = f.getAll('source'), srcTotal = form.querySelectorAll('input[name=source]').length;
@@ -158,6 +160,7 @@
     const f = new FormData(form), out = [];
     const types = f.getAll('type'), bands = f.getAll('band'), epc = f.getAll('epc');
     const names = { house: 'Houses', apartment: 'Apartments', land: 'Building land', other: 'Other property' };
+    if (f.get('no_stacked')) out.push({ key: 'stacked', text: 'No neighbours above or below' });
     if (types.length < 4) out.push({ key: 'type', text: types.length ? types.map(t => names[t]).join(', ') : 'No property type' });
     if (epc.length < EPC_ALL.length) {
       const labels = epc.filter(e => /^A\+*$|^[B-G]$/.test(e));
@@ -189,9 +192,10 @@
       price: () => { form.elements.min_price.value = ''; form.elements.max_price.value = ''; },
       discount: () => { form.elements.min_discount.value = 0; },
       risk: () => { form.elements.max_risk.value = ''; },
+      stacked: () => { form.elements.no_stacked.checked = false; },
     })[key]();
   }
-  function clearAll() { for (const k of ['type', 'epc', 'band', 'source', 'area', 'price', 'discount', 'risk']) clearFilter(k); load(); }
+  function clearAll() { for (const k of ['type', 'stacked', 'epc', 'band', 'source', 'area', 'price', 'discount', 'risk']) clearFilter(k); load(); }
 
   function renderFilterBar(count) {
     const chips = describe(), def = isDefault(), total = state.meta?.counts?.listings;
@@ -209,7 +213,7 @@
     if (m) {
       live.hidden = false;
       live.innerHTML = m.live_status === 'ok'
-        ? `<b>${m.counts.real} live government sales</b>, collected ${new Date(m.real_refreshed).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}, refreshed daily.`
+        ? `<b>${m.counts.real} live public-sector sales</b>, collected ${new Date(m.real_refreshed).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}, refreshed daily.`
         : '<b>Live government sales are being refreshed.</b> They return after the next daily collection.';
     }
   }
@@ -535,7 +539,7 @@
     $('#about-etl').textContent = meta.real_refreshed
       ? `Last collected ${new Date(meta.real_refreshed).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}: ${real} real listings in the covered provinces.`
       : '';
-    if (meta.real_refreshed) $('#foot-refreshed').textContent = `${real} real government sales · updated ${new Date(meta.real_refreshed).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`;
+    if (meta.real_refreshed) $('#foot-refreshed').textContent = `${real} real public-sector sales · updated ${new Date(meta.real_refreshed).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`;
     $('#about-asof').textContent = `Going rates as of ${fmtDate(meta.as_of)}, from Statbel data up to ${meta.statbel_window_end}. Cost rules checked ${fmtDate(meta.method.costs.verified)}. Version ${meta.version}.`;
   }
 
