@@ -49,6 +49,7 @@
 html, body { background: var(--bg); color: var(--ink); }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
+body { height: 100dvh; overflow-x: hidden; }
 body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
 button, input, select { font: inherit; color: inherit; }
 h2, h3 { margin: 0; line-height: 1.25; }
@@ -396,6 +397,9 @@ button.goto { border: 0; cursor: pointer; font-family: inherit; }
   .detail-body { padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
   .about-inner { padding: 22px 18px 18px; }
   .leaflet-control-zoom { display: none; }
+  /* touch: 16px inputs stop iOS focus-zoom; 44px tap targets */
+  .filters input[type=number], .filters select, #sort, .muni-pick input { font-size: 16px; min-height: 44px; }
+  .top-actions .btn, .fb-chips button, .chips span { min-height: 44px; }
 }
 
 /* Small phones: the logo stays, the wordmark is kept for screen readers only, so every button fits. */

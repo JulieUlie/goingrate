@@ -121,6 +121,10 @@ Attribution: *Source: Statbel (Directorate-General Statistics – Statistics Bel
 - **A Cloudflare Worker for the live site:** the scoring model is exported as `model.json`, so the public site runs the same API without a database server to host.
 - **Listings fetched live, never stored for long:** only public, government sales are used, and real estate portals are never scraped; the extension reads the Immoweb page the visitor already has open.
 
+## What changed in v5 (30 Nov 2026): mobile polish
+
+On phones the filter inputs and sort select use 16px text (no iOS zoom) and are 44px tall, top-bar buttons and filter chips are 44px, and the page uses `100dvh` with no sideways scroll. 118 Playwright tests pass.
+
 ## Structure
 
 ```
