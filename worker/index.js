@@ -109,12 +109,13 @@ function filter(data, q) {
     if (box.length !== 4 || box.some(n => !Number.isFinite(n))) throw new HttpError(400, 'bbox must be west,south,east,north');
   }
   return data.listings.filter(l => {
-    const area = areaOf(l) || 0;
+    const area = areaOf(l);   // null when the source does not publish it
     if (types && !types.has(l.property_type)) return false;
     if (minPrice !== null && l.asking_price < minPrice) return false;
     if (maxPrice !== null && l.asking_price > maxPrice) return false;
-    if (minArea !== null && area < minArea) return false;
-    if (maxArea !== null && area > maxArea) return false;
+    // An unknown area is not treated as 0 m²: listings without a published area stay visible.
+    if (minArea !== null && area != null && area < minArea) return false;
+    if (maxArea !== null && area != null && area > maxArea) return false;
     if (minDiscount !== null && (l.score === null || l.band === 'not_comparable' || l.score * 100 < minDiscount)) return false;
     if (maxRisk && RISK[l.risk_level] > RISK[maxRisk]) return false;
     if (bands && !bands.has(l.band)) return false;

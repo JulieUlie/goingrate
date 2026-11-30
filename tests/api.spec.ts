@@ -35,7 +35,7 @@ test('EPC filter keeps the chosen labels, land and the minimum area', async ({ r
   expect(items.length).toBeGreaterThan(0);
   for (const it of items) {
     expect(it.property_type === 'land' || ['A', 'B'].includes(it.epc)).toBe(true);
-    expect(it.area).toBeGreaterThanOrEqual(55);
+    if (it.area != null) expect(it.area).toBeGreaterThanOrEqual(55);   // unknown area stays visible
   }
   const none = (await (await request.get('/api/listings', { params: { epc: 'none' } })).json()).items;
   for (const it of none) expect(it.epc).toBeNull();

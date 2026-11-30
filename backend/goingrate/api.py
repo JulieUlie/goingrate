@@ -148,9 +148,9 @@ def matches(l: dict, types, min_price, max_price, min_area, max_area, min_discou
         return False
     if max_price is not None and l["asking_price"] > max_price:
         return False
-    if min_area is not None and (area or 0) < min_area:
+    if min_area is not None and area is not None and area < min_area:   # unknown area stays visible
         return False
-    if max_area is not None and (area or 0) > max_area:
+    if max_area is not None and area is not None and area > max_area:
         return False
     if min_discount is not None and (l["score"] is None or l["band"] == "not_comparable" or l["score"] * 100 < min_discount):
         return False
