@@ -13,7 +13,7 @@ export default defineConfig({
   expect: { timeout: local ? 5000 : 10000 },
   projects: [
     { name: 'api', testMatch: /api\.spec\.ts/ },
-    { name: 'score', testMatch: /score\.spec\.ts/ },
+    { name: 'score', testMatch: /(score|batch)\.spec\.ts/ },
     { name: 'desktop', testMatch: /ui\.spec\.ts/, use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 860 } } },
     { name: 'tablet', testMatch: /responsive\.spec\.ts/, use: { ...devices['Desktop Chrome'], viewport: { width: 820, height: 1100 }, hasTouch: true } },
     { name: 'phone', testMatch: /responsive\.spec\.ts/, use: { ...devices['Pixel 7'] } },

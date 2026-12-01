@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Going Rate for Immoweb",
   "short_name": "Going Rate",
-  "version": "1.0.0",
-  "description": "On the Immoweb listing you are viewing, compare the asking price with the Statbel going rate in Flanders, with risk flags and total cost.",
+  "version": "1.1.0",
+  "description": "On Immoweb listings and search results you are viewing, compare the asking price with the Statbel going rate in Flanders, with risk flags and total cost.",
   "homepage_url": "https://goingrate.julietous.workers.dev/",
   "minimum_chrome_version": "111",
   "icons": {
@@ -25,7 +25,24 @@
         "https://www.immoweb.be/fr/annonce/*",
         "https://www.immoweb.be/en/classified/*"
       ],
-      "js": ["src/extract.js", "src/styles.js", "src/panel.js", "src/content.js"],
+      "js": [
+        "src/extract.js",
+        "src/styles.js",
+        "src/panel.js",
+        "src/content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.immoweb.be/nl/zoeken*",
+        "https://www.immoweb.be/fr/recherche*",
+        "https://www.immoweb.be/en/search*"
+      ],
+      "js": [
+        "src/extract.js",
+        "src/search.js"
+      ],
       "run_at": "document_idle"
     }
   ]

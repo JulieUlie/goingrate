@@ -8,6 +8,7 @@ import { dirname, resolve } from 'node:path';
 
 const EXT = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'extension');
 const API = 'https://goingrate.julietous.workers.dev/api/score';
+const BATCH = 'https://goingrate.julietous.workers.dev/api/score/batch';
 const ALLOWED = ['property_type', 'asking_price', 'postcode', 'locality', 'street', 'number', 'living_area', 'plot_area',
   'facades', 'build_year', 'epc', 'sale_type', 'price_kind', 'lat', 'lon', 'flood_p', 'flood_g'];
 
@@ -95,6 +96,7 @@ type Fixtures = {
   context: BrowserContext;
   page: Page;
   api: { calls: { body: Obj; headers: Record<string, string> }[]; handle: (fn: ApiHandler) => void };
+  batch: { calls: { body: Obj; headers: Record<string, string> }[]; handle: (fn: ApiHandler) => void };
   others: string[];
   open: (url: string, classified: Obj) => Promise<void>;
 };
@@ -117,7 +119,7 @@ const test = base.extend<Fixtures>({
     const others: string[] = [];
     // Everything except the mocked API is blocked and recorded, unless a test page route (added later,
     // so it wins) serves it. The browser's own favicon probe is blocked but not counted.
-    await context.route(url => url.href !== API, route => {
+    await context.route(url => url.href !== API && url.href !== BATCH, route => {
       const u = route.request().url();
       if (!u.endsWith('/favicon.ico')) others.push(u);
       return route.abort();
@@ -136,9 +138,21 @@ const test = base.extend<Fixtures>({
     });
     await use({ calls, handle: fn => { handler = fn; } });
   },
-  // Every test page has the network fences up: the API mock and the block-everything-else route.
-  page: async ({ context, others, api }, use) => {
-    void others; void api;
+  batch: async ({ context }, use) => {
+    const calls: { body: Obj; headers: Record<string, string> }[] = [];
+    let handler: ApiHandler = (route, body) => json(route, 200, { results: body.items.map((it: Obj) => ({ key: it.key, ...scored() })) });
+    await context.route(BATCH, async route => {
+      const req: Request = route.request();
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' } });
+      const body = req.postDataJSON();
+      calls.push({ body, headers: await req.allHeaders() });
+      await handler(route, body);
+    });
+    await use({ calls, handle: fn => { handler = fn; } });
+  },
+  // Every test page has the network fences up: the API mocks and the block-everything-else route.
+  page: async ({ context, others, api, batch }, use) => {
+    void others; void api; void batch;
     const page = context.pages()[0] || await context.newPage();
     await use(page);
   },
@@ -481,5 +495,182 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.permissions ?? []).toEqual([]);
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.content_scripts[0].matches.every((m: string) => m.startsWith('https://www.immoweb.be/'))).toBe(true);
+  expect(manifest.version).toBe('1.1.0');
+  for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/'))).toBe(true);
+  expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
+    'https://www.immoweb.be/en/search*']);
+});
+
+// ------------------------------------------------------------------ search result pages (badges)
+// A SYNTHETIC results page: invented cards shaped like a result list (article card, title link to a
+// listing URL, price with a screen-reader amount, rooms/area line, "postcode locality" line, EPC image).
+const SEARCH_URL = 'https://www.immoweb.be/nl/zoeken/huis/te-koop?provincie=TEST&page=1';
+type Card = { id: number; slug?: string; price?: string; area?: string; pc?: string; place?: string; epc?: string; flag?: string };
+function cardHtml(c: Card): string {
+  const slug = c.slug ?? 'huis';
+  const pc = c.pc ?? '2999', place = c.place ?? 'Testdorp';
+  const price = c.price ?? '€ 300.000';
+  const sr = /\d/.test(price) ? price.replace(/€\s*([\d.]+)/g, (_, n) => `${n.replace(/\./g, '')}€`) : price;
+  return `<article id="result_${c.id}" class="card card--result">
+    <div class="media"><span class="fake-photo">photo</span>${c.flag ? `<div class="flag-list__item"><span>${c.flag}</span></div>` : ''}
+      ${c.epc ? `<img class="card__certificate" alt="EPC test : ${c.epc}">` : ''}</div>
+    <h2 class="card__title"><a class="card__title-link" href="https://www.immoweb.be/nl/zoekertje/${slug}/te-koop/${place.toLowerCase()}/${pc}/${c.id}">Invented card ${c.id}</a></h2>
+    <div class="card--result__price-container"><p class="card--result__price"><span aria-hidden="true">${price}</span>
+      <span class="sr-only">${sr}</span></p></div>
+    <p class="card__information card__information--property">3 rooms · ${c.area ?? '150'} m²</p>
+    <p class="card__information card--results__information--locality">${pc} ${place}</p>
+    <div class="card__description">SECRET-CARD-DESCRIPTION ${c.id}</div><div class="agency">Fictief Kantoor</div>
+  </article>`;
+}
+function searchHtml(cards: Card[]): string {
+  return `<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Synthetic results</title></head>
+<body style="margin:0;font-family:sans-serif"><main id="list" style="padding:20px">${cards.map(cardHtml).join('\n')}</main></body></html>`;
+}
+// Mocked batch answers: the band follows the asking price, so each card gets a known verdict.
+function batchAnswer(it: Obj): Obj {
+  if (it.asking_price === 300000) return { key: it.key, ...scored() };
+  if (it.asking_price === 291000) return { key: it.key, ...scored({ band: 'fair', score: -0.03, expected_price: 282000 }) };
+  if (it.asking_price === 400000) return { key: it.key, ...scored({ band: 'over', score: -0.08, expected_price: 370000 }) };
+  if (it.asking_price === 500000) return { key: it.key, ...scored({ band: 'not_comparable', score: null, comparable_reason: 'Invented: too unusual.' }) };
+  if (it.asking_price === 610000) return { key: it.key, covered: false, reason: 'Outside the covered provinces (Antwerpen, Limburg, Oost-Vlaanderen, Vlaams-Brabant)' };
+  return { key: it.key, error: 'invented item error', status: 400 };
+}
+const badge = (page: Page, id: number) => page.locator(`#result_${id} .goingrate-badge`).locator('button');
+const pop = (page: Page, id: number) => page.locator(`#result_${id} .goingrate-badge`).locator('.pop');
+const openSearch = async (context: BrowserContext, page: Page, cards: Card[], url = SEARCH_URL) => {
+  await context.route(url, route => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: searchHtml(cards) }));
+  await page.goto(url);
+};
+
+test.describe('search results', () => {
+  test.beforeEach(async ({ batch }) => {
+    batch.handle((route, body) => json(route, 200, { results: body.items.map(batchAnswer) }));
+  });
+
+  test('a badge per card for each band, in one batch request', async ({ page, context, batch, api }) => {
+    await openSearch(context, page, [
+      { id: 91000001, price: '€ 300.000', epc: 'C' }, { id: 91000002, price: '€ 291.000' }, { id: 91000003, price: '€ 400.000', slug: 'villa' },
+      { id: 91000004, price: '€ 500.000', slug: 'kasteel' }, { id: 91000005, price: '€ 610.000', pc: '8999', place: 'Elders' },
+    ]);
+    await expect(badge(page, 91000001)).toHaveText('−12% under');
+    await expect(badge(page, 91000002)).toHaveText('≈ fair');
+    await expect(badge(page, 91000003)).toHaveText('+8% over');
+    await expect(badge(page, 91000004)).toHaveText('not comparable');
+    await expect(badge(page, 91000005)).toHaveText('no score');
+    await expect(badge(page, 91000001)).toHaveAttribute('aria-label', 'Going Rate: 12% under the going rate. Show details');
+    expect(batch.calls).toHaveLength(1);
+    expect(batch.calls[0].body.items).toHaveLength(5);
+    expect(batch.calls[0].body.items[3].property_type).toBe('other');
+    expect(api.calls).toHaveLength(0);
+    const cls = (id: number) => page.locator(`#result_${id} .goingrate-badge`).evaluate(h => h.shadowRoot!.querySelector('span')!.className);
+    expect(await cls(91000001)).toBe('under');
+    expect(await cls(91000002)).toBe('fair');
+    expect(await cls(91000003)).toBe('over');
+    expect(await cls(91000004)).toBe('nc');
+    const border = await page.locator('#result_91000004 .goingrate-badge').evaluate(h => getComputedStyle(h.shadowRoot!.querySelector('button')!).borderTopStyle);
+    expect(border).toBe('dashed');
+  });
+
+  test('popover: going rate, per m², confidence, top two flags, link; keyboard and Escape', async ({ page, context }) => {
+    await openSearch(context, page, [{ id: 91000011, price: '€ 300.000', area: '150' }, { id: 91000012, price: '€ 400.000' }]);
+    const b = badge(page, 91000011);
+    await expect(b).toHaveText('−12% under');
+    await expect(pop(page, 91000011)).toBeHidden();
+    await b.focus();
+    await page.keyboard.press('Enter');
+    await expect(b).toHaveAttribute('aria-expanded', 'true');
+    const p = pop(page, 91000011);
+    await expect(p).toBeVisible();
+    await expect(p.locator('tr').nth(0)).toContainText('€ 340.000');
+    await expect(p.locator('tr').nth(1)).toContainText('€ 2.000/m²');
+    await expect(p.locator('tr').nth(2)).toContainText('€ 2.267/m²');
+    await expect(p.locator('.conf')).toHaveText('Medium confidence · Testdorp');
+    await expect(p.locator('li')).toHaveText(['High flag title', 'Medium flag title']);
+    const how = p.getByRole('link', { name: 'How this is calculated' });
+    await expect(how).toHaveAttribute('href', 'https://goingrate.julietous.workers.dev/');
+    await expect(how).toHaveAttribute('rel', /noreferrer/);
+    await page.keyboard.press('Escape');
+    await expect(p).toBeHidden();
+    await expect(b).toHaveAttribute('aria-expanded', 'false');
+    // Clicking another badge opens only that one, and does not follow the card.
+    await badge(page, 91000012).click();
+    await expect(pop(page, 91000012)).toBeVisible();
+    await expect(pop(page, 91000011)).toBeHidden();
+    expect(page.url()).toBe(SEARCH_URL);
+  });
+
+  test('no score: price on request and project ask nothing; an item error shows per card', async ({ page, context, batch }) => {
+    await openSearch(context, page, [
+      { id: 91000021, price: 'Prijs op aanvraag' },
+      { id: 91000022, slug: 'nieuwbouwproject-huizen', price: '€ 300.000 - € 350.000' },
+      { id: 91000023, price: '€ 123.000' },
+      { id: 91000024, price: '€ 300.000' },
+    ]);
+    await expect(badge(page, 91000024)).toHaveText('−12% under');
+    for (const id of [91000021, 91000022, 91000023]) await expect(badge(page, id)).toHaveText('no score');
+    await badge(page, 91000021).click();
+    await expect(pop(page, 91000021)).toContainText('Price on request');
+    await badge(page, 91000022).click();
+    await expect(pop(page, 91000022)).toContainText('New-build project');
+    await badge(page, 91000023).click();
+    await expect(pop(page, 91000023)).toContainText('invented item error');
+    expect(batch.calls).toHaveLength(1);
+    expect(batch.calls[0].body.items.map((i: Obj) => i.asking_price)).toEqual([123000, 300000]);
+  });
+
+  test('results added later get badges, each card asked once', async ({ page, context, batch }) => {
+    await openSearch(context, page, [{ id: 91000031, price: '€ 300.000' }, { id: 91000032, price: '€ 400.000' }]);
+    await expect(badge(page, 91000032)).toHaveText('+8% over');
+    expect(batch.calls).toHaveLength(1);
+    // The page appends more results (as when its list re-renders).
+    await page.evaluate(html => document.querySelector('#list')!.insertAdjacentHTML('beforeend', html),
+      [cardHtml({ id: 91000033, price: '€ 291.000' }), cardHtml({ id: 91000034, price: '€ 500.000' })].join(''));
+    await expect(badge(page, 91000033)).toHaveText('≈ fair');
+    await expect(badge(page, 91000034)).toHaveText('not comparable');
+    expect(batch.calls).toHaveLength(2);
+    expect(batch.calls[1].body.items).toHaveLength(2);
+    // A re-rendered copy of an already scored card and a URL change ask nothing new.
+    await page.evaluate(html => document.querySelector('#list')!.insertAdjacentHTML('beforeend', html),
+      cardHtml({ id: 91000031, price: '€ 300.000' }).replace('result_91000031', 'result_copy'));
+    await page.evaluate(() => history.pushState({}, '', location.pathname + '?provincie=TEST&page=1&sort=new'));
+    await expect(page.locator('#result_copy .goingrate-badge button')).toHaveText('−12% under');
+    await page.waitForTimeout(1500);
+    expect(batch.calls).toHaveLength(2);
+    await expect(page.locator('.goingrate-badge')).toHaveCount(5);
+  });
+
+  test('more than 60 cards are split into batches of at most 60', async ({ page, context, batch }) => {
+    const cards = Array.from({ length: 70 }, (_, i) => ({ id: 91100000 + i, price: '€ 300.000' }));
+    await openSearch(context, page, cards);
+    await expect(badge(page, 91100069)).toHaveText('−12% under');
+    await expect(badge(page, 91100000)).toHaveText('−12% under');
+    expect(batch.calls.map(c => c.body.items.length)).toEqual([60, 10]);
+  });
+
+  test('privacy: batch items carry only allow-listed facts and a page-local key', async ({ page, context, batch, others }) => {
+    await openSearch(context, page, [{ id: 91000041, price: '€ 300.000', epc: 'B' }], 'https://www.immoweb.be/fr/recherche/maison/a-vendre?page=1');
+    await expect(badge(page, 91000041)).toHaveText('−12% under');
+    const { body, headers } = batch.calls[0];
+    expect(Object.keys(body)).toEqual(['items']);
+    const item = body.items[0];
+    expect(typeof item.key).toBe('string');
+    expect(item).toEqual({ key: item.key, property_type: 'house', asking_price: 300000, postcode: '2999', locality: 'Testdorp',
+      living_area: 150, epc: 'B', sale_type: 'private' });
+    for (const k of Object.keys(item)) expect(['key', ...ALLOWED]).toContain(k);
+    const raw = JSON.stringify(body);
+    for (const secret of ['immoweb', '91000041', 'SECRET-CARD-DESCRIPTION', 'Fictief Kantoor', 'Invented card', 'http', 'photo']) {
+      expect(raw).not.toContain(secret);
+    }
+    expect(headers.referer ?? '').not.toContain('immoweb');
+    expect(headers.cookie).toBeUndefined();
+    expect(others).toEqual([]);   // no other page fetched: no pagination, no prefetch
+  });
+
+  test('English search URL works too; listing pages get no badges', async ({ page, context, open }) => {
+    await openSearch(context, page, [{ id: 91000051, price: '€ 400.000' }], 'https://www.immoweb.be/en/search/house/for-sale?page=1');
+    await expect(badge(page, 91000051)).toHaveText('+8% over');
+    await open(HOUSE_URL, listing());
+    await expect(big(page)).toBeVisible();
+    await expect(page.locator('.goingrate-badge')).toHaveCount(0);
+  });
 });

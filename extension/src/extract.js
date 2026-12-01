@@ -103,6 +103,46 @@
     return /INTERACTIVE/i.test(`${t.subtype || ''} ${(c.price && c.price.type) || ''}`);
   }
 
+  // Shared mapping, used by listing pages (window.classified) and search result cards: normalised facts
+  // -> either {status:'ok', body, info} or {status:<reason>}. `f` holds only scoring facts.
+  function fromFacts(f) {
+    if (f.notForSale) return { status: 'not_for_sale' };
+    if (f.project) return { status: 'project' };
+    if (f.sold) return { status: 'sold' };
+    if (f.lifeAnnuity) return { status: 'life_annuity' };
+    const asking = posNum(f.asking);
+    if (f.hidePrice || !asking) return { status: 'price_on_request' };
+    const postcode = (f.postcodes || []).map(v => (v == null ? '' : String(v).trim())).find(v => /^[1-9]\d{3}$/.test(v));
+    if (!postcode) return { status: 'no_postcode' };   // Belgian postcodes run 1000-9999
+
+    const lat = typeof f.lat === 'number' ? f.lat : null;
+    const lon = typeof f.lon === 'number' ? f.lon : null;
+    const inBelgium = lat !== null && lon !== null && lat > 49.4 && lat < 51.6 && lon > 2.4 && lon < 6.5;
+    const year = posNum(f.build_year);
+    const facades = posNum(f.facades);
+    const type = f.property_type;
+    const body = {
+      property_type: type,
+      asking_price: asking,
+      postcode,
+      locality: str(f.locality, 80),
+      street: str(f.street, 120),
+      number: str(f.number == null ? null : String(f.number), 20),
+      living_area: type === 'land' ? null : posNum(f.living_area),
+      plot_area: posNum(f.plot_area),
+      facades: facades && facades <= 4 ? Math.round(facades) : null,
+      build_year: year && year >= 1500 && year <= new Date().getFullYear() + 5 ? Math.round(year) : null,
+      epc: type === 'land' ? null : normEpc(f.epc),
+      sale_type: f.auction ? 'auction' : 'private',
+      price_kind: !f.auction && f.startingBid ? 'starting_bid' : null,
+      lat: inBelgium ? lat : null,
+      lon: inBelgium ? lon : null,
+      flood_p: floodScore(f.flood_p),
+      flood_g: floodScore(f.flood_g),
+    };
+    return { status: 'ok', body: toRequest(body), info: { startingPrice: f.startingPrice === true, subjectToVat: f.subjectToVat === true } };
+  }
+
   // Turn one listing object into either {status:'ok', body, info} or {status:<reason>}.
   // `urlInfo` (from parseListingUrl) only fills a missing postcode; the URL itself is never sent.
   function fromClassified(c, urlInfo) {
@@ -110,53 +150,85 @@
     const p = c.property, t = c.transaction || {}, f = c.flags || {}, sale = t.sale || {};
     const loc = p.location || {}, building = p.building || {}, land = p.land || {}, permit = p.constructionPermit || {};
     const cert = t.certificates || {}, price = c.price || {};
-
-    if (t.type && !/SALE/i.test(t.type)) return { status: 'not_for_sale' };
-    if (/_GROUP$/i.test(p.type || '') || /project|projet/i.test((urlInfo && urlInfo.typeSlug) || '')) return { status: 'project' };
-    if (f.isSoldOrRented === true) return { status: 'sold' };
-    if (f.isLifeAnnuitySale === true || sale.lifeAnnuity || /LIFE_ANNUITY/i.test(`${t.subtype || ''} ${price.type || ''}`)) {
-      return { status: 'life_annuity' };
-    }
-    const asking = posNum(sale.price) || posNum(price.mainValue);
-    if (price.hidePrice === true || t.hidePrice === true || !asking) return { status: 'price_on_request' };
-
-    const postcode = [loc.postalCode, urlInfo && urlInfo.postcode].map(v => (v == null ? '' : String(v).trim()))
-      .find(v => /^[1-9]\d{3}$/.test(v));   // Belgian postcodes run 1000-9999
-    if (!postcode) return { status: 'no_postcode' };
-
-    const lat = typeof loc.latitude === 'number' ? loc.latitude : null;
-    const lon = typeof loc.longitude === 'number' ? loc.longitude : null;
-    const inBelgium = lat !== null && lon !== null && lat > 49.4 && lat < 51.6 && lon > 2.4 && lon < 6.5;
-    const year = posNum(building.constructionYear);
-    const facades = posNum(building.facadeCount);
-    const type = propertyType(p.type, p.subtype);
     const auction = isAuction(c);
-    const startingBid = !auction && isInteractiveSale(c) && sale.hasStartingPrice === true;
+    return fromFacts({
+      notForSale: !!(t.type && !/SALE/i.test(t.type)),
+      project: /_GROUP$/i.test(p.type || '') || /project|projet/i.test((urlInfo && urlInfo.typeSlug) || ''),
+      sold: f.isSoldOrRented === true,
+      lifeAnnuity: f.isLifeAnnuitySale === true || !!sale.lifeAnnuity || /LIFE_ANNUITY/i.test(`${t.subtype || ''} ${price.type || ''}`),
+      asking: posNum(sale.price) || posNum(price.mainValue),
+      hidePrice: price.hidePrice === true || t.hidePrice === true,
+      postcodes: [loc.postalCode, urlInfo && urlInfo.postcode],
+      locality: str(loc.locality, 80) || (urlInfo ? decodeURIComponent(urlInfo.localitySlug).replace(/-/g, ' ') : null),
+      street: loc.street, number: loc.number,
+      property_type: propertyType(p.type, p.subtype),
+      living_area: p.netHabitableSurface, plot_area: land.surface,
+      facades: building.facadeCount, build_year: building.constructionYear,
+      epc: cert.epcScore,
+      auction,
+      startingBid: !auction && isInteractiveSale(c) && sale.hasStartingPrice === true,
+      startingPrice: sale.hasStartingPrice === true, subjectToVat: sale.isSubjectToVat === true,
+      lat: loc.latitude, lon: loc.longitude, flood_p: permit.pScore, flood_g: permit.gScore,
+    });
+  }
 
-    const body = {
-      property_type: type,
-      asking_price: asking,
-      postcode,
-      locality: str(loc.locality, 80) || (urlInfo ? str(decodeURIComponent(urlInfo.localitySlug).replace(/-/g, ' '), 80) : null),
-      street: str(loc.street, 120),
-      number: str(loc.number == null ? null : String(loc.number), 20),
-      living_area: type === 'land' ? null : posNum(p.netHabitableSurface),
-      plot_area: posNum(land.surface),
-      facades: facades && facades <= 4 ? Math.round(facades) : null,
-      build_year: year && year >= 1500 && year <= new Date().getFullYear() + 5 ? Math.round(year) : null,
-      epc: type === 'land' ? null : normEpc(cert.epcScore),
-      sale_type: auction ? 'auction' : 'private',
-      price_kind: startingBid ? 'starting_bid' : null,
-      lat: inBelgium ? lat : null,
-      lon: inBelgium ? lon : null,
-      flood_p: floodScore(permit.pScore),
-      flood_g: floodScore(permit.gScore),
-    };
-    return {
-      status: 'ok',
-      body: toRequest(body),
-      info: { startingPrice: sale.hasStartingPrice === true, subjectToVat: sale.isSubjectToVat === true },
-    };
+  // ---------------------------------------------------------------- search result pages
+  // /nl/zoeken/..., /fr/recherche/..., /en/search/... (list and map variants).
+  const SEARCH_PATH = /^\/(nl|fr|en)\/(zoeken|recherche|search)([-/]|$)/i;
+  function isSearchUrl(href) {
+    let u;
+    try { u = new URL(href); } catch { return false; }
+    return /(^|\.)immoweb\.be$/i.test(u.hostname) && SEARCH_PATH.test(u.pathname);
+  }
+
+  // Immoweb URL type slugs (nl / fr / en) -> Immoweb subtype; unknown slugs count as "other".
+  const SLUG_SUBTYPE = {
+    huis: 'HOUSE', maison: 'HOUSE', house: 'HOUSE', villa: 'VILLA', bungalow: 'BUNGALOW', chalet: 'CHALET',
+    herenhuis: 'TOWN_HOUSE', 'maison-de-maitre': 'TOWN_HOUSE', 'town-house': 'TOWN_HOUSE', mansion: 'MANSION',
+    landhuis: 'COUNTRY_COTTAGE', 'maison-de-campagne': 'COUNTRY_COTTAGE', 'country-cottage': 'COUNTRY_COTTAGE',
+    hoeve: 'FARMHOUSE', boerderij: 'FARMHOUSE', ferme: 'FARMHOUSE', farmhouse: 'FARMHOUSE',
+    manoir: 'MANOR_HOUSE', 'manor-house': 'MANOR_HOUSE', paviljoen: 'PAVILION', pavillon: 'PAVILION', pavilion: 'PAVILION',
+    appartement: 'APARTMENT', apartment: 'APARTMENT', duplex: 'DUPLEX', triplex: 'TRIPLEX', penthouse: 'PENTHOUSE', loft: 'LOFT',
+    studio: 'FLAT_STUDIO', 'flat-studio': 'FLAT_STUDIO', gelijkvloers: 'GROUND_FLOOR', 'rez-de-chaussee': 'GROUND_FLOOR',
+    'ground-floor': 'GROUND_FLOOR', bouwgrond: 'BUILDING_LAND', 'terrain-a-batir': 'BUILDING_LAND', 'building-land': 'BUILDING_LAND',
+    grond: 'LAND', terrain: 'LAND', land: 'LAND',
+  };
+  const AUCTION_TEXT = /openbare verkoop|vente publique|public sale|veiling|ench[eè]re|auction/i;
+  const ANNUITY_TEXT = /lijfrente|viager|life annuity/i;
+  const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+
+  // The scoring facts of one result card the user sees, read from that card's own markup only.
+  // Returns {status, body?, cardId}; cardId (from the card link) stays in the page, for de-duplication.
+  function fromCard(card) {
+    const link = card.querySelector('a.card__title-link, a[href*="/zoekertje/"], a[href*="/annonce/"], a[href*="/classified/"]');
+    const urlInfo = link ? parseListingUrl(link.href) : null;
+    if (!urlInfo) return { status: 'unreadable' };
+    const priceEl = card.querySelector('.card--result__price');
+    const priceText = priceEl ? text(priceEl.querySelector('.sr-only')) || text(priceEl) : '';
+    const amounts = (priceText.match(/\d[\d.\s]*\d|\d/g) || []).map(s => Number(s.replace(/[.\s]/g, ''))).filter(n => n >= 1000);
+    const range = amounts.length > 1;
+    const flagText = [...card.querySelectorAll('.flag-list__item')].map(text).join(' | ');
+    const info = text(card.querySelector('.card__information--property'));
+    const area = info.match(/(\d[\d.]*)\s*(?:-\s*\d[\d.]*\s*)?m²/);
+    const areaRange = /\d\s*-\s*\d[\d.]*\s*m²/.test(info);
+    const locText = text(card.querySelector('.card--results__information--locality, .card--result__information--locality'));
+    const locM = locText.match(/^([1-9]\d{3})\s+(.+)$/);
+    const epcImg = card.querySelector('img.card__certificate');
+    const epcM = epcImg ? String(epcImg.getAttribute('alt') || '').match(/:\s*([A-G](?:\+\+|\+)?)/i) : null;
+    const slug = urlInfo.typeSlug;
+    const res = fromFacts({
+      project: /project|projet/i.test(slug) || range || areaRange,
+      lifeAnnuity: ANNUITY_TEXT.test(flagText),
+      asking: range ? null : amounts[0],
+      hidePrice: amounts.length === 0,
+      postcodes: [locM && locM[1], urlInfo.postcode],
+      locality: (locM && locM[2]) || decodeURIComponent(urlInfo.localitySlug).replace(/-/g, ' '),
+      property_type: propertyType(null, SLUG_SUBTYPE[slug] || 'OTHER_PROPERTY'),
+      living_area: area ? Number(area[1].replace(/\./g, '')) : null,
+      epc: epcM ? epcM[1] : null,
+      auction: AUCTION_TEXT.test(flagText),
+    });
+    return Object.assign({ cardId: urlInfo.id }, res);
   }
 
   // Fields with a fixed set of values; anything else is dropped.
@@ -186,5 +258,5 @@
     return Object.assign({ listingId: urlInfo.id }, fromClassified(c, urlInfo));
   }
 
-  root.GoingRateExtract = { ALLOWED_FIELDS, isAuction, isInteractiveSale, parseListingUrl, readClassified, fromClassified, propertyType, normEpc, toRequest, extract };
+  root.GoingRateExtract = { ALLOWED_FIELDS, fromFacts, fromCard, isSearchUrl, isAuction, isInteractiveSale, parseListingUrl, readClassified, fromClassified, propertyType, normEpc, toRequest, extract };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

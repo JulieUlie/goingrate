@@ -6,14 +6,30 @@ importScripts('extract.js');
 const API = 'https://goingrate.julietous.workers.dev/api/score';
 const TIMEOUT_MS = 15000;
 
+const BATCH_API = API + '/batch';
+const MAX_BATCH = 60;
+
+// Search result pages: up to 60 cards per request, each item only allow-listed facts plus the
+// page-local opaque key (a counter, not the listing number).
+async function scoreBatch(items) {
+  if (!Array.isArray(items)) return { status: 400, data: null };
+  const clean = items.slice(0, MAX_BATCH).map(it => Object.assign(
+    { key: String((it && it.key) || '').slice(0, 40) }, self.GoingRateExtract.toRequest(it || {})));
+  return post(BATCH_API, { items: clean });
+}
+
 async function score(body) {
+  return post(API, self.GoingRateExtract.toRequest(body || {}));   // allow-list again, here too
+}
+
+async function post(url, payload) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(API, {
+    const res = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(self.GoingRateExtract.toRequest(body || {})),   // allow-list again, here too
+      body: JSON.stringify(payload),
       credentials: 'omit',
       cache: 'no-store',
       signal: ctrl.signal,
@@ -29,8 +45,8 @@ async function score(body) {
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (!msg || msg.type !== 'goingrate:score' || sender.id !== chrome.runtime.id) return false;
+  if (!msg || (msg.type !== 'goingrate:score' && msg.type !== 'goingrate:batch') || sender.id !== chrome.runtime.id) return false;
   if (!sender.url || !/^https:\/\/www\.immoweb\.be\//.test(sender.url)) return false;
-  score(msg.body).then(sendResponse);
+  (msg.type === 'goingrate:batch' ? scoreBatch(msg.items) : score(msg.body)).then(sendResponse);
   return true;   // answer asynchronously
 });

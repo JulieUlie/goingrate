@@ -337,28 +337,87 @@ async function readScoreRequest(request, url) {
   return body;
 }
 
+// One validated request -> the /api/score answer body. `resolve` looks up the municipality.
+async function scoreOne(raw, now, resolve, forcePrecision = null) {
+  const { address, listing } = parseScoreInput(raw, now);
+  const place = await resolve(address);
+  if (!place) return { covered: false, reason: NOT_COVERED };
+  const { muni } = place;
+  const lat = listing.lat ?? place.lat, lon = listing.lon ?? place.lon;
+  // What the listing publishes (exact address or not) drives the location and scam checks.
+  const precision = forcePrecision || listing.location_precision
+    || (address.street && address.number ? 'address' : address.street ? 'street' : 'municipality');
+  const result = scoreListing({ ...listing, nis: muni.nis, lat, lon, location_precision: precision }, model, now);
+  return {
+    covered: true,
+    municipality: { nis: muni.nis, name: muni.name, province: muni.province },
+    lat, lon, location_precision: precision,
+    geocoded: place.precision ? { address: place.formatted, precision: place.precision } : null,
+    ...result,
+  };
+}
+
 async function handleScore(request, url) {
   if (request.method !== 'GET' && request.method !== 'POST') {
     return fresh({ detail: 'method not allowed' }, 405, { allow: 'GET, POST, OPTIONS' });
   }
   try {
+    return fresh(await scoreOne(await readScoreRequest(request, url), new Date(), resolveMunicipality));
+  } catch (e) {
+    if (e instanceof HttpError) return fresh({ detail: e.message }, e.status);
+    throw e;
+  }
+}
+
+// ---------------------------------------------------------------- /api/score/batch
+// POST {items:[...]}: up to 60 /api/score requests at once (search result pages in the extension).
+// Each item may carry an opaque "key" (string) that is returned as-is. Every postcode is geocoded at
+// most once per request and never with a street or house number, so the location precision is
+// "municipality". A bad item gets {key, error} without failing the others.
+const MAX_BATCH = 60;
+const MAX_BATCH_BODY = 64 * 1024;
+const ITEM_FIELDS = new Set(['key', 'property_type', 'asking_price', 'nis', 'postcode', 'locality', 'street', 'number', 'id',
+  'living_area', 'plot_area', 'facades', 'build_year', 'epc', 'zoning', 'zoning_name', 'flood_zone', 'flood_p', 'flood_g',
+  'sale_type', 'auction_phase', 'price_kind', 'ownership', 'status', 'on_vacancy_register', 'deadline', 'cost_pct',
+  'description', 'location_precision', 'lat', 'lon']);
+
+async function handleBatch(request) {
+  if (request.method !== 'POST') return fresh({ detail: 'method not allowed' }, 405, { allow: 'POST, OPTIONS' });
+  try {
+    const length = Number(request.headers.get('content-length') || 0);
+    if (length > MAX_BATCH_BODY) throw new HttpError(413, 'body too large');
+    const text = await request.text();
+    if (text.length > MAX_BATCH_BODY) throw new HttpError(413, 'body too large');
+    let body;
+    try { body = JSON.parse(text); } catch { throw new HttpError(400, 'body must be a JSON object'); }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'body must be a JSON object');
+    const extra = Object.keys(body).filter(k => k !== 'items');
+    if (extra.length) throw new HttpError(400, `unknown field: ${extra[0]}`);
+    if (!Array.isArray(body.items) || body.items.length === 0) throw new HttpError(400, 'items must be a non-empty list');
+    if (body.items.length > MAX_BATCH) throw new HttpError(400, `at most ${MAX_BATCH} items per request`);
+
     const now = new Date();
-    const { address, listing } = parseScoreInput(await readScoreRequest(request, url), now);
-    const place = await resolveMunicipality(address);
-    if (!place) return fresh({ covered: false, reason: NOT_COVERED });
-    const { muni } = place;
-    const lat = listing.lat ?? place.lat, lon = listing.lon ?? place.lon;
-    // What the listing publishes (exact address or not) drives the location and scam checks.
-    const precision = listing.location_precision
-      || (address.street && address.number ? 'address' : address.street ? 'street' : 'municipality');
-    const result = scoreListing({ ...listing, nis: muni.nis, lat, lon, location_precision: precision }, model, now);
-    return fresh({
-      covered: true,
-      municipality: { nis: muni.nis, name: muni.name, province: muni.province },
-      lat, lon, location_precision: precision,
-      geocoded: place.precision ? { address: place.formatted, precision: place.precision } : null,
-      ...result,
-    });
+    const places = new Map();   // nis or postcode -> Promise of the resolved place
+    const resolve = address => {
+      const k = address.nis !== null ? `n${address.nis}` : `p${address.postcode}`;
+      if (!places.has(k)) places.set(k, resolveMunicipality({ ...address, street: null, number: null }));
+      return places.get(k);
+    };
+    const results = await Promise.all(body.items.map(async item => {
+      const key = item && typeof item === 'object' && typeof item.key === 'string' && item.key.length <= 64 ? item.key : null;
+      try {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) throw new HttpError(400, 'item must be a JSON object');
+        if (item.key !== undefined && key === null) throw new HttpError(400, 'key must be text (max 64 characters)');
+        const unknown = Object.keys(item).filter(k => !ITEM_FIELDS.has(k));
+        if (unknown.length) throw new HttpError(400, `unknown field: ${unknown[0]}`);
+        const { key: _k, ...raw } = item;
+        return { key, ...(await scoreOne(raw, now, resolve, 'municipality')) };
+      } catch (e) {
+        if (e instanceof HttpError) return { key, error: e.message, status: e.status };
+        return { key, error: 'internal error', status: 500 };
+      }
+    }));
+    return fresh({ results });
   } catch (e) {
     if (e instanceof HttpError) return fresh({ detail: e.message }, e.status);
     throw e;
@@ -372,6 +431,7 @@ export default {
     if (!p.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...CORS, 'cache-control': 'no-store' } });
     if (p === '/api/score') return handleScore(request, url);
+    if (p === '/api/score/batch') return handleBatch(request);
     if (request.method !== 'GET' && request.method !== 'HEAD') return json({ detail: 'method not allowed' }, 405);
     try {
       const data = await loadData(env);
