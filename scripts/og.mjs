@@ -23,7 +23,8 @@ await page.addStyleTag({ content: `
   .og p { margin: 16px 0 0; font-size: 22px; line-height: 1.4; color: #b6bcc6; }
   .og .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
   .og .chips span { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #3b434e; background: #10141a; border-radius: 99px; padding: 5px 12px; font-size: 16px; color: #e8eaed; }
-  .og .chips i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .og .chips .pin { display: inline-flex; }
+  .og .chips .pin i { width: 14px; height: 14px; box-sizing: border-box; border-width: 1.5px; }
   .og small { display: block; margin-top: 16px; font-size: 15px; color: #8e96a2; }
 ` });
 await page.evaluate(() => {
@@ -31,7 +32,7 @@ await page.evaluate(() => {
   d.className = 'og';
   d.innerHTML = `<div class="og-brand"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1f4fd1"/><path d="M8 20l6-6 4 4 7-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Going Rate</h1></div>
     <p>Flemish listings next to the going rate from real Statbel sale prices, on the map and on Immoweb, with the risks a low price can hide.</p>
-    <div class="chips"><span><i style="background:#1f8a4c"></i>under</span><span><i style="background:#8b9099"></i>fair</span><span><i style="background:#cf3f3f"></i>over</span><span>▲ risk flags on every score</span></div>
+    <div class="chips"><span><span class="pin under"><i></i></span>under</span><span><span class="pin fair"><i></i></span>fair</span><span><span class="pin over"><i></i></span>over</span><span><span class="pin not_comparable"><i></i></span>not comparable</span><span>▲ risk flags on every score</span></div>
     <small>Statbel · Digitaal Vlaanderen · VMM · live public-sector sales · not investment advice</small>`;
   document.querySelector('.map-wrap').appendChild(d);
 });
