@@ -1,6 +1,7 @@
 // Going Rate for Immoweb, background service worker. Its only job: forward the scoring facts from
 // the content script to the Going Rate API. The extension's host permission means no CORS and no
-// page referrer, so the API only ever sees the allow-listed facts. Nothing is stored.
+// page referrer, so the API only ever sees the allow-listed facts. Nothing is stored here (the two
+// on/off switches live in chrome.storage.sync, written by the popup).
 importScripts('extract.js');
 
 const API = 'https://goingrate.julietous.workers.dev/api/score';
@@ -36,7 +37,8 @@ async function post(url, payload) {
     });
     let data = null;
     try { data = await res.json(); } catch { data = null; }
-    return { status: res.status, data };
+    // Retry-After (429/503) lets the content script wait as long as the service asks before its one retry.
+    return { status: res.status, data, retryAfter: res.headers.get('retry-after') };
   } catch (e) {
     return { networkError: true };
   } finally {

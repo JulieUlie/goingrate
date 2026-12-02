@@ -5,8 +5,23 @@ panel in the bottom-right corner that compares the asking price with the **going
 homes in that municipality sold for, from Statbel sale prices. It also lists risk flags and the total
 cost to buy, from the [Going Rate](https://goingrate.julietous.workers.dev/) service.
 
-**New in 1.1:** on Immoweb's search results, every result card gets a small Going Rate badge next to its
-price, so you can see at a glance which homes are priced under or over the going rate.
+## What's new in 1.2
+
+- **Toolbar button.** Click the Going Rate icon for two switches: Going Rate on Immoweb (everything) and
+  badges on search results. Changes apply at once, without reloading Immoweb. The popup also says whether
+  Going Rate is active on the page you have open, and links to the map and to how scores are calculated.
+- **Lighter search pages.** Badges are scored only for results on screen or about to scroll into view,
+  in small batches, each result at most once per page. A “…” badge shows while it waits.
+- **More reliable.** A brief network problem, a server error or a “too busy” answer is retried once
+  automatically (waiting as long as the service asks); after that the panel or badge offers **Retry**.
+  An answer that says the listing cannot be scored is not retried.
+- **Badge details** now include a one-line colour legend and a link to the going rate of that municipality
+  on the Going Rate map.
+- **Accessibility:** Escape returns focus to the badge, loading and results are announced to screen
+  readers, animations stop when your system asks for reduced motion, and the badge never moves the price
+  or resizes Immoweb's result cards (also when Immoweb redraws them).
+
+In 1.1: a small Going Rate badge on each Immoweb search result, next to its price.
 
 ## Install (unpacked)
 
@@ -31,7 +46,16 @@ Works in Chrome, Edge, Brave and other Chromium browsers (version 111 or later).
 
 It also says so when there is nothing to score: price on request, a new-build project page (open one
 unit), a life annuity sale, a sold listing, or a municipality outside the covered provinces. If the
-service cannot be reached, the panel offers **Try again**.
+service cannot be reached even after one automatic retry, the panel offers **Try again**.
+
+## The toolbar button
+
+Pin Going Rate to the toolbar (puzzle icon, then the pin) and click it for:
+
+- **Going Rate on Immoweb**: switches the panel and the badges off or on, everywhere, at once.
+- **Badges on search results**: switches only the search badges off or on.
+- A status line: “Active on this Immoweb page” or “Open an Immoweb listing or search page”.
+- Links to the Going Rate map and to how this is calculated. Not investment advice.
 
 The panel is keyboard accessible: the arrow button (or **Escape** inside the panel) collapses it to a
 small score chip, and it follows your system’s light or dark mode. On small or short windows it starts
@@ -40,11 +64,16 @@ collapsed, and it stays above Immoweb’s bottom contact bar and below Immoweb�
 ## Badges on search results
 
 On a search results page (`/nl/zoeken/…`, `/fr/recherche/…`, `/en/search/…`, list or map) each result card
-shows a badge: “−12% under” (green), “≈ fair” (grey), “+8% over” (red), “not comparable” (cyan, dashed) or
-“no score” (price on request, a new-build project, or outside the covered provinces). Click the badge (or
-focus it and press Enter) for the going rate, asking price and going rate per m², the confidence, the two
-most important flags and a link to how this is calculated; Escape closes it. Results that appear later (a
-new search, other filters) get badges too, and each result is asked for only once per page.
+on screen shows a badge: “−12% under” (green), “≈ fair” (grey), “+8% over” (red), “not comparable” (cyan,
+dashed) or “no score” (price on request, a new-build project, or outside the covered provinces). Click the
+badge (or focus it and press Enter) for the going rate, asking price and going rate per m², the confidence,
+the two most important flags, a colour legend, a link to the going rate in that municipality and a link to
+how this is calculated; Escape closes it and puts focus back on the badge.
+
+Only results on screen or within about 400 px of it are scored, in batches of at most 60; scrolling scores
+the next ones. Results that appear later (a new search, other filters) get badges too, and each result is
+asked for only once per page. If Going Rate cannot be reached after one automatic retry, the badge reads
+“retry”: open it and click **Retry**.
 
 Result cards show fewer facts than a listing page (no street, plot area, building year or flood scores), so
 a badge is a quick indication: open the listing for the full panel.
@@ -70,11 +99,16 @@ systematic copying of its listings, and this extension does not do that:
 - It never sends the page address, the Immoweb listing number, photos, the description, the seller’s
   or agent’s name or contact details, or anything about you. The request carries no cookies and no
   referrer.
-- It stores nothing: no history, no listing data, no settings. A score is kept in memory only for the
-  page you are on and is gone when you leave it or close the tab.
-- Permissions: only access to the Going Rate site (to ask for the score). The panel is added to Immoweb
-  listing and search pages through the extension's content scripts, which needs no extra permission. No other
-  permissions.
+- It stores no listing data and no history. A score is kept in memory only for the page you are on and
+  is gone when you leave it or close the tab. The only thing saved (in `chrome.storage.sync`, so Chrome
+  may sync it to your other browsers) is the position of the two toolbar switches: `enabled` and
+  `badges`, each true or false.
+- It never retries on its own more than once, and never asks for results you have not scrolled near.
+- Permissions: `storage` (for the two switches) and access to the Going Rate site (to ask for the score).
+  The panel and badges are added to Immoweb listing and search pages through the extension's content
+  scripts, which needs no extra permission. The toolbar popup learns whether Going Rate is active by
+  asking its own content script in the current tab, so it needs no “tabs” permission and never reads the
+  tab's address. No other permissions.
 
 ## Limits
 
@@ -98,9 +132,13 @@ systematic copying of its listings, and this extension does not do that:
 - `src/extract.js` reads the inline `window.classified` JSON from the page and maps it to the API request
   (allow-list in `ALLOWED_FIELDS`). `src/content.js` runs it, watches for URL changes and shows
   `src/panel.js` (styles in `src/styles.js`, inside a shadow root). `src/background.js` makes the API call.
-- `src/search.js` runs on search pages: `GoingRateExtract.fromCard()` reads each result card (sharing the
-  mapping in `fromFacts()` with listing pages), and the background worker sends the cards in batches of at
-  most 60 to `POST /api/score/batch`.
+- `src/search.js` runs on search pages: an IntersectionObserver (rootMargin 400 px) picks the cards near
+  the viewport, `GoingRateExtract.fromCard()` reads each one (sharing the mapping in `fromFacts()` with
+  listing pages), and after a short debounce the background worker sends them in batches of at most 60 to
+  `POST /api/score/batch`.
+- `src/settings.js` holds the two switches (`chrome.storage.sync`, `storage.onChanged` for live updates);
+  `src/net.js` does the one retry (network error, 5xx, 429 with `Retry-After` up to 30 s; never 4xx).
+  `popup/` is the toolbar popup.
 - Tests: `npx playwright test --project=extension` from `apps/goingrate` (synthetic pages, mocked API).
 - Package: `node scripts/pack-extension.mjs` writes `site/downloads/going-rate-immoweb.zip`
   (`--icons` re-renders the PNG icons from `icons/icon.svg`).

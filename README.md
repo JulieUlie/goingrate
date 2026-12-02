@@ -50,7 +50,10 @@ Immoweb's terms forbid automated copying and reuse of its listings, so they neve
 - You browse Immoweb yourself. On a listing you open, the extension reads that one page's price, type, area, postcode, EPC and building year in your own browser.
 - It sends only those facts to `POST /api/score`, which returns the going rate, the score, the risk flags and the total cost.
 - It shows the result in a panel on the Immoweb page.
-- Nothing is stored, crawled or published.
+- On Immoweb search results, each card in or near view gets a badge (*under*, *≈ fair*, *over* or *no score*) with a small popover; cards are scored in batches through `POST /api/score/batch`, each once.
+- A toolbar popup has two switches (Going Rate on/off, search badges on/off); those two switches are the only thing it stores.
+- Passing failures (network, 5xx, 429 with Retry-After) are retried once, then a Retry button appears; 4xx answers are never retried.
+- Nothing else is stored, crawled or published, and no other Immoweb page is fetched.
 
 Download it from the site ("Use on Immoweb"), or from `site/downloads/going-rate-immoweb.zip`. Install via `chrome://extensions` → Developer mode → Load unpacked.
 
@@ -134,11 +137,11 @@ backend/                 Python 3.14: ingestion, scoring, FastAPI
   goingrate/api.py       FastAPI: /api/meta, /api/listings, /api/listings/{id}, /api/municipalities
   db/schema.sql          PostgreSQL + PostGIS schema (listings, price stats, baselines, scores, watchlists)
   data/                  Statbel extract and municipality boundaries (no listings)
-  tests/                 pytest: 45 tests
+  tests/                 pytest: 181 tests
 worker/index.js          The same API on Cloudflare Workers: model.json (going rates) + live listings from KV + /api/score
 extension/               Chrome/Edge extension: Going Rate panel on Immoweb listing pages
 site/                    Leaflet front end (responsive: desktop, tablet, phone)
-tests/                   Playwright: API, desktop UI, tablet and phone (30 tests)
+tests/                   Playwright: API, scoring, desktop UI, tablet, phone and extension (143 tests)
 ```
 
 ## Run locally
@@ -156,7 +159,7 @@ python -m venv .venv && .venv/Scripts/pip install fastapi uvicorn pytest numpy h
 cd ..
 npm install
 npm run dev                                                   # Worker + site on :8133
-npx playwright test                                           # 30 tests (starts wrangler on :8134)
+npx playwright test                                           # 143 tests (starts wrangler on :8134)
 ```
 
 ## Tests
@@ -171,7 +174,7 @@ npx playwright test                                           # 30 tests (starts
   - Blocked sources.
   - Every listing adapter on synthetic pages (fictitious values), the combined run (failure isolation, cross-source dedupe) and charset decoding.
   - The API, including the EPC filter.
-- **Playwright (30):**
+- **Playwright (143):**
   - API filters, validation and the flags rule.
   - Desktop map, detail, filters, deep links, About and map layers.
   - Default filters visible on entry, dark/light theme, and axe accessibility scans in both themes.

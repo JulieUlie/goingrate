@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Going Rate</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<main class="pop">
+  <header class="head">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#1f4fd1"/><path d="M8 20l6-6 4 4 7-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1>Going Rate</h1>
+    <span class="ver" id="ver"></span>
+  </header>
+
+  <p class="status" id="status" role="status" aria-live="polite">Open an Immoweb listing or search page</p>
+
+  <div class="row">
+    <label for="sw-enabled"><b>Going Rate on Immoweb</b><span>Panel on listings, badges on results</span></label>
+    <input type="checkbox" role="switch" id="sw-enabled" checked>
+  </div>
+  <div class="row">
+    <label for="sw-badges"><b>Badges on search results</b><span>Scored as results scroll into view</span></label>
+    <input type="checkbox" role="switch" id="sw-badges" checked>
+  </div>
+
+  <nav class="links">
+    <a href="https://goingrate.julietous.workers.dev/" target="_blank" rel="noopener noreferrer">Going Rate map</a>
+    <a href="https://goingrate.julietous.workers.dev/" target="_blank" rel="noopener noreferrer">How this is calculated</a>
+  </nav>
+  <p class="fine">Not investment advice. Only these two switches are saved; no listing data.</p>
+</main>
+<script src="../src/settings.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

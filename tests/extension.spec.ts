@@ -119,7 +119,8 @@ const test = base.extend<Fixtures>({
     const others: string[] = [];
     // Everything except the mocked API is blocked and recorded, unless a test page route (added later,
     // so it wins) serves it. The browser's own favicon probe is blocked but not counted.
-    await context.route(url => url.href !== API && url.href !== BATCH, route => {
+    // The extension's own pages (the toolbar popup) are not network requests and stay untouched.
+    await context.route(url => url.protocol !== 'chrome-extension:' && url.href !== API && url.href !== BATCH, route => {
       const u = route.request().url();
       if (!u.endsWith('/favicon.ico')) others.push(u);
       return route.abort();
@@ -238,25 +239,60 @@ test('price on request: explains, and asks the API nothing', async ({ page, api,
   expect(api.calls).toHaveLength(0);
 });
 
-test('API error: shows a retry button that works', async ({ page, api, open }) => {
+test('API error: one automatic retry, then a retry button that works', async ({ page, api, open }) => {
   let n = 0;
-  api.handle(route => (++n === 1 ? json(route, 500, { detail: 'Invented server failure' }) : json(route, 200, scored())));
+  api.handle(route => (++n <= 2 ? json(route, 500, { detail: 'Invented server failure' }) : json(route, 200, scored())));
   await open(HOUSE_URL, listing());
   const p = panel(page);
   await expect(p.locator('.msg-title')).toHaveText('Could not get a score');
   await expect(p).toContainText('Invented server failure');
+  expect(api.calls).toHaveLength(2);           // the first answer and its one automatic retry
   await p.getByRole('button', { name: 'Try again' }).click();
   await expect(big(page)).toHaveText('12% under the going rate');
-  expect(api.calls).toHaveLength(2);
+  expect(api.calls).toHaveLength(3);
 });
 
-test('network failure: shows a retry button', async ({ page, api, open }) => {
+test('network failure: retried once, then a retry button', async ({ page, api, open }) => {
   let n = 0;
-  api.handle(route => (++n === 1 ? route.abort('internetdisconnected') : json(route, 200, scored({ band: 'over', score: -0.2 }))));
+  api.handle(route => (++n <= 2 ? route.abort('internetdisconnected') : json(route, 200, scored({ band: 'over', score: -0.2 }))));
   await open(HOUSE_URL, listing());
   await expect(panel(page)).toContainText('could not be reached');
   await panel(page).getByRole('button', { name: 'Try again' }).click();
   await expect(big(page)).toHaveText('20% over the going rate');
+});
+
+test('retry: a 503 is retried once automatically and then scores', async ({ page, api, open }) => {
+  let n = 0;
+  api.handle(route => (++n === 1 ? json(route, 503, { detail: 'Invented outage' }) : json(route, 200, scored())));
+  await open(HOUSE_URL, listing());
+  await expect(big(page)).toHaveText('12% under the going rate');
+  expect(api.calls).toHaveLength(2);
+  await expect(panel(page).getByRole('button', { name: 'Try again' })).toHaveCount(0);
+});
+
+test('retry: a 429 waits for Retry-After before the one retry', async ({ page, api, open }) => {
+  const at: number[] = [];
+  api.handle(route => {
+    at.push(Date.now());
+    return at.length === 1
+      ? route.fulfill({ status: 429, contentType: 'application/json', headers: { 'retry-after': '2', 'access-control-allow-origin': '*' }, body: '{"detail":"slow down"}' })
+      : json(route, 200, scored());
+  });
+  await open(HOUSE_URL, listing());
+  await expect(big(page)).toHaveText('12% under the going rate', { timeout: 8000 });
+  expect(at).toHaveLength(2);
+  expect(at[1] - at[0]).toBeGreaterThanOrEqual(1900);
+});
+
+test('retry: a 400 (cannot be scored) is never retried and offers no retry button', async ({ page, api, open }) => {
+  api.handle(route => json(route, 400, { detail: 'Invented validation problem' }));
+  await open(HOUSE_URL, listing());
+  const p = panel(page);
+  await expect(p.locator('.msg-title')).toHaveText('Could not get a score');
+  await expect(p).toContainText('cannot score this listing: Invented validation problem');
+  await expect(p.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  await page.waitForTimeout(2000);
+  expect(api.calls).toHaveLength(1);
 });
 
 test('privacy: the request carries only allow-listed scoring facts', async ({ page, api, open, others }) => {
@@ -492,10 +528,14 @@ test('the manifest asks for the minimum', async () => {
   const { readFileSync } = await import('node:fs');
   const manifest = JSON.parse(readFileSync(resolve(EXT, 'manifest.json'), 'utf8'));
   expect(manifest.manifest_version).toBe(3);
-  expect(manifest.permissions ?? []).toEqual([]);
+  // Only "storage", for the two on/off switches; no tabs, no scripting, no Immoweb host access.
+  expect(manifest.permissions).toEqual(['storage']);
+  expect(manifest.optional_permissions).toBeUndefined();
+  expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.1.0');
+  expect(manifest.version).toBe('1.2.0');
+  expect(manifest.action.default_popup).toBe('popup/popup.html');
   for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/'))).toBe(true);
   expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
     'https://www.immoweb.be/en/search*']);
@@ -522,10 +562,12 @@ function cardHtml(c: Card): string {
     <div class="card__description">SECRET-CARD-DESCRIPTION ${c.id}</div><div class="agency">Fictief Kantoor</div>
   </article>`;
 }
-function searchHtml(cards: Card[]): string {
-  return `<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Synthetic results</title></head>
+function searchHtml(cards: Card[], css = ''): string {
+  return `<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Synthetic results</title><style>${css}</style></head>
 <body style="margin:0;font-family:sans-serif"><main id="list" style="padding:20px">${cards.map(cardHtml).join('\n')}</main></body></html>`;
 }
+const TALL = 'article.card--result{height:300px;overflow:hidden;box-sizing:border-box}';
+const COMPACT = 'article.card--result{height:10px;overflow:hidden;margin:0;padding:0}';
 // Mocked batch answers: the band follows the asking price, so each card gets a known verdict.
 function batchAnswer(it: Obj): Obj {
   if (it.asking_price === 300000) return { key: it.key, ...scored() };
@@ -535,12 +577,63 @@ function batchAnswer(it: Obj): Obj {
   if (it.asking_price === 610000) return { key: it.key, covered: false, reason: 'Outside the covered provinces (Antwerpen, Limburg, Oost-Vlaanderen, Vlaams-Brabant)' };
   return { key: it.key, error: 'invented item error', status: 400 };
 }
-const badge = (page: Page, id: number) => page.locator(`#result_${id} .goingrate-badge`).locator('button');
+const badge = (page: Page, id: number) => page.locator(`#result_${id} .goingrate-badge`).locator('button.b');
 const pop = (page: Page, id: number) => page.locator(`#result_${id} .goingrate-badge`).locator('.pop');
-const openSearch = async (context: BrowserContext, page: Page, cards: Card[], url = SEARCH_URL) => {
-  await context.route(url, route => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: searchHtml(cards) }));
+const openSearch = async (context: BrowserContext, page: Page, cards: Card[], url = SEARCH_URL, css = '') => {
+  await context.route(url, route => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: searchHtml(cards, css) }));
   await page.goto(url);
 };
+const live = (page: Page) => page.locator('#goingrate-live [role="status"]');
+
+// The toolbar popup, opened as a page of the real extension.
+async function openPopup(context: BrowserContext): Promise<Page> {
+  let [sw] = context.serviceWorkers();
+  if (!sw) sw = await context.waitForEvent('serviceworker');
+  const id = new URL(sw.url()).host;
+  const p = await context.newPage();
+  await p.goto(`chrome-extension://${id}/popup/popup.html`);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.2\.0$/);
+  return p;
+}
+const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
+const switchBadges = (p: Page) => p.getByRole('switch', { name: /Badges on search results/ });
+// The popup's status for the Immoweb tab (opened as a page, the popup's own tab is the active one).
+async function popupStatusForImmowebTab(p: Page): Promise<string | null> {
+  return p.evaluate(async () => {
+    const g = globalThis as any;
+    const tabs: any[] = await g.chrome.tabs.query({});
+    for (const t of tabs) if (await g.GoingRatePopup.ping(t.id)) return g.GoingRatePopup.showStatusFor(t.id);
+    return null;
+  });
+}
+
+// WCAG contrast of the text of every element matching `sel` in an open shadow root against its effective
+// background. Returns the pairs below `min`.
+async function lowContrast(host: import('@playwright/test').Locator, sel: string, min = 4.5) {
+  return host.evaluate((h, [s, m]) => {
+    const rgb = (c: string) => (c.match(/[\d.]+/g) || []).map(Number);
+    const lum = (c: number[]) => {
+      const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+      return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+    };
+    const bgOf = (el: Element | null): number[] => {
+      for (let e: any = el; e; e = e.parentElement || (e.getRootNode() as any).host) {
+        const c = rgb(getComputedStyle(e).backgroundColor);
+        if (c.length === 3 || (c.length === 4 && c[3] > 0.9)) return c.slice(0, 3);
+      }
+      return [255, 255, 255];
+    };
+    const root = (h as Element).shadowRoot!;
+    const out: string[] = [];
+    for (const el of root.querySelectorAll(s as string)) {
+      const fg = rgb(getComputedStyle(el).color), bg = bgOf(el);
+      const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+      const ratio = (a + 0.05) / (b + 0.05);
+      if (ratio < (m as number)) out.push(`${el.className || el.tagName} ${ratio.toFixed(2)}`);
+    }
+    return out;
+  }, [sel, min] as const);
+}
 
 test.describe('search results', () => {
   test.beforeEach(async ({ batch }) => {
@@ -640,8 +733,9 @@ test.describe('search results', () => {
   });
 
   test('more than 60 cards are split into batches of at most 60', async ({ page, context, batch }) => {
+    // Compact cards, so all 70 are on screen at once.
     const cards = Array.from({ length: 70 }, (_, i) => ({ id: 91100000 + i, price: '€ 300.000' }));
-    await openSearch(context, page, cards);
+    await openSearch(context, page, cards, SEARCH_URL, COMPACT);
     await expect(badge(page, 91100069)).toHaveText('−12% under');
     await expect(badge(page, 91100000)).toHaveText('−12% under');
     expect(batch.calls.map(c => c.body.items.length)).toEqual([60, 10]);
@@ -672,5 +766,296 @@ test.describe('search results', () => {
     await open(HOUSE_URL, listing());
     await expect(big(page)).toBeVisible();
     await expect(page.locator('.goingrate-badge')).toHaveCount(0);
+  });
+});
+
+// ------------------------------------------------------------------ 1.2: popup, visibility, retry, a11y
+test.describe('1.2 refinements', () => {
+  test.beforeEach(async ({ batch }) => {
+    batch.handle((route, body) => json(route, 200, { results: body.items.map(batchAnswer) }));
+  });
+
+  test('popup: the main switch persists and hides/shows the panel live', async ({ page, context, api, open }) => {
+    await open(HOUSE_URL, listing());
+    await expect(big(page)).toHaveText('12% under the going rate');
+    const pop = await openPopup(context);
+    await expect(pop.locator('#status')).toHaveText('Open an Immoweb listing or search page');   // its own tab is active
+    expect(await popupStatusForImmowebTab(pop)).toBe('listing');
+    await expect(pop.locator('#status')).toHaveText('Active on this Immoweb page');
+    await expect(pop.getByRole('link', { name: 'Going Rate map' })).toHaveAttribute('href', 'https://goingrate.julietous.workers.dev/');
+    await expect(pop.getByRole('link', { name: 'How this is calculated' })).toHaveAttribute('href', 'https://goingrate.julietous.workers.dev/');
+    await expect(pop.locator('body')).toContainText('Not investment advice');
+
+    await expect(switchMain(pop)).toBeChecked();
+    await switchMain(pop).click();
+    await expect(panel(page)).toHaveCount(0);                       // gone without a reload
+    await expect(switchBadges(pop)).toBeDisabled();
+    await expect(pop.locator('#status')).toHaveText('Switched off: no panel or badges on Immoweb');
+    // Only the two switches are stored, nothing else and nothing in local storage.
+    const stored = await pop.evaluate(async () => {
+      const c = (globalThis as any).chrome;
+      return { sync: await c.storage.sync.get(null), local: await c.storage.local.get(null) };
+    });
+    expect(stored.sync).toEqual({ enabled: false });
+    expect(stored.local).toEqual({});
+    // Persists: a fresh popup shows it off, and a reloaded listing shows no panel and asks nothing.
+    await pop.reload();
+    await expect(switchMain(pop)).not.toBeChecked();
+    await page.bringToFront();
+    await page.reload();
+    await page.waitForTimeout(800);
+    await expect(panel(page)).toHaveCount(0);
+    expect(api.calls).toHaveLength(1);
+    // Back on: the panel returns live.
+    await switchMain(pop).click();
+    await expect(big(page)).toHaveText('12% under the going rate');
+    expect(api.calls).toHaveLength(2);
+    await switchMain(pop).click();
+    await expect(panel(page)).toHaveCount(0);
+    await switchMain(pop).click();
+    await expect(big(page)).toHaveText('12% under the going rate');
+    expect(api.calls).toHaveLength(2);                              // same page: from memory
+  });
+
+  test('popup: the badges switch hides/shows badges live and stops new requests', async ({ page, context, batch }) => {
+    await openSearch(context, page, [{ id: 92000001, price: '€ 300.000' }, { id: 92000002, price: '€ 400.000' }]);
+    await expect(badge(page, 92000001)).toHaveText('−12% under');
+    const pop = await openPopup(context);
+    expect(await popupStatusForImmowebTab(pop)).toBe('search');
+    await expect(pop.locator('#status')).toHaveText('Active on this Immoweb page');
+    await switchBadges(pop).click();
+    await expect(pop.locator('#status')).toHaveText('Active on this Immoweb page (badges off)');
+    await page.bringToFront();
+    await expect(badge(page, 92000001)).toBeHidden();
+    await expect(badge(page, 92000002)).toBeHidden();
+    // New results while off: no badge, no request.
+    await page.evaluate(html => document.querySelector('#list')!.insertAdjacentHTML('beforeend', html), cardHtml({ id: 92000003, price: '€ 291.000' }));
+    await page.waitForTimeout(800);
+    expect(batch.calls).toHaveLength(1);
+    await expect(page.locator('#result_92000003 .goingrate-badge')).toHaveCount(0);
+    expect(await pop.evaluate(() => (globalThis as any).chrome.storage.sync.get(null))).toEqual({ badges: false });
+    // On again: old badges come back, the new card is scored.
+    await switchBadges(pop).click();
+    await expect(badge(page, 92000001)).toBeVisible();
+    await expect(badge(page, 92000003)).toHaveText('≈ fair');
+    expect(batch.calls).toHaveLength(2);
+    expect(batch.calls[1].body.items).toHaveLength(1);
+    // The main switch also hides badges.
+    await switchMain(pop).click();
+    await expect(badge(page, 92000002)).toBeHidden();
+    await switchMain(pop).click();
+    await expect(badge(page, 92000002)).toHaveText('+8% over');
+    await expect(badge(page, 92000002)).toBeVisible();
+    expect(batch.calls).toHaveLength(2);
+    await expect(page.locator('.goingrate-badge')).toHaveCount(3);
+  });
+
+  test('only cards in or near the viewport are requested, each once', async ({ page, context, batch }) => {
+    const cards = Array.from({ length: 20 }, (_, i) => ({ id: 92100000 + i, price: `€ ${300 + i}.000` }));
+    batch.handle((route, body) => json(route, 200, { results: body.items.map((it: Obj) => ({ key: it.key, ...scored() })) }));
+    await openSearch(context, page, cards, SEARCH_URL, TALL);      // 20 x 300px: most far below the fold
+    await expect(badge(page, 92100000)).toHaveText('−12% under');
+    const asked = () => batch.calls.flatMap(c => c.body.items.map((i: Obj) => i.asking_price));
+    await page.waitForTimeout(500);
+    const first = asked();
+    expect(first.length).toBeGreaterThan(0);
+    expect(first.length).toBeLessThanOrEqual(6);                    // 800px viewport + 400px margin
+    expect(first).not.toContain(315000);
+    await expect(page.locator('#result_92100015 .goingrate-badge')).toHaveCount(0);
+    // Scrolling down asks for the cards that come near, and only those.
+    for (let y = 0; y <= 6000; y += 600) {
+      await page.evaluate(top => window.scrollTo(0, top), y);
+      await page.waitForTimeout(250);
+    }
+    await expect(badge(page, 92100019)).toHaveText('−12% under');
+    await expect.poll(() => asked().length).toBe(20);
+    expect(new Set(asked()).size).toBe(20);                         // never twice
+    expect(batch.calls.length).toBeGreaterThan(1);
+    // Scrolling back up asks nothing again.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(800);
+    expect(asked()).toHaveLength(20);
+  });
+
+  test('loading badge, then the result, announced politely', async ({ page, context }) => {
+    let release!: () => void;
+    const gate = new Promise<void>(r => { release = r; });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await context.route(BATCH, async route => {
+      await gate;
+      const body = route.request().postDataJSON();
+      await json(route, 200, { results: body.items.map(batchAnswer) });
+    });
+    await openSearch(context, page, [{ id: 92200001, price: '€ 300.000' }]);
+    const btn = badge(page, 92200001);
+    await expect(btn).toHaveText('…');
+    await expect(btn).toHaveAttribute('aria-busy', 'true');
+    await expect(btn).toHaveAttribute('aria-label', /checking the going rate/);
+    await expect(live(page)).toHaveText('Going Rate: checking 1 result…');
+    await expect(live(page)).toHaveAttribute('aria-live', 'polite');
+    // prefers-reduced-motion: the loading dot does not pulse.
+    const anim = await btn.evaluate(el => getComputedStyle(el, '::before').animationName);
+    expect(anim).toBe('none');
+    release();
+    await expect(btn).toHaveText('−12% under');
+    await expect(btn).not.toHaveAttribute('aria-busy', /.*/);
+    await expect(live(page)).toHaveText('Going Rate: 1 result scored');
+  });
+
+  test('batch: a 503 is retried once, then scores', async ({ page, context, batch }) => {
+    let n = 0;
+    batch.handle((route, body) => (++n === 1 ? json(route, 503, { detail: 'Invented outage' })
+      : json(route, 200, { results: body.items.map(batchAnswer) })));
+    await openSearch(context, page, [{ id: 92300001, price: '€ 300.000' }, { id: 92300002, price: '€ 400.000' }]);
+    await expect(badge(page, 92300001)).toHaveText('−12% under');
+    await expect(badge(page, 92300002)).toHaveText('+8% over');
+    expect(batch.calls).toHaveLength(2);
+    expect(batch.calls[1].body.items).toHaveLength(2);
+  });
+
+  test('batch: two failures give a retry badge; Retry asks again', async ({ page, context, batch }) => {
+    let n = 0;
+    batch.handle((route, body) => (++n <= 2 ? route.abort('internetdisconnected')
+      : json(route, 200, { results: body.items.map(batchAnswer) })));
+    await openSearch(context, page, [{ id: 92400001, price: '€ 300.000' }]);
+    const btn = badge(page, 92400001);
+    await expect(btn).toHaveText('retry');
+    await expect(live(page)).toContainText('could not be scored');
+    expect(batch.calls).toHaveLength(2);
+    await btn.click();
+    const p = pop(page, 92400001);
+    await expect(p).toContainText('could not be reached');
+    await p.getByRole('button', { name: 'Retry' }).click();
+    await expect(btn).toHaveText('−12% under');
+    await expect(btn).toBeFocused();
+    expect(batch.calls).toHaveLength(3);
+  });
+
+  test('batch: a 400 is never retried', async ({ page, context, batch }) => {
+    batch.handle(route => json(route, 400, { detail: 'Invented bad request' }));
+    await openSearch(context, page, [{ id: 92500001, price: '€ 300.000' }]);
+    const btn = badge(page, 92500001);
+    await expect(btn).toHaveText('no score');
+    await page.waitForTimeout(2000);
+    expect(batch.calls).toHaveLength(1);
+    await btn.click();
+    await expect(pop(page, 92500001)).toContainText('Invented bad request');
+    await expect(pop(page, 92500001).getByRole('button', { name: 'Retry' })).toHaveCount(0);
+  });
+
+  test('popover: colour legend, municipality link, Escape returns focus to the badge', async ({ page, context }) => {
+    await openSearch(context, page, [{ id: 92600001, price: '€ 300.000' }]);
+    const btn = badge(page, 92600001);
+    await expect(btn).toHaveText('−12% under');
+    await btn.click();
+    const p = pop(page, 92600001);
+    await expect(p.locator('.legend')).toHaveText(/under\s*fair\s*over\s*not comparable/);
+    await expect(p.locator('.legend')).toHaveAttribute('aria-label', 'Colours: green under, grey fair, red over, cyan dashed not comparable');
+    const muni = p.getByRole('link', { name: 'Going rate in Testdorp' });
+    await expect(muni).toHaveAttribute('href', 'https://goingrate.julietous.workers.dev/#m-99999');
+    await expect(muni).toHaveAttribute('rel', /noreferrer/);
+    await muni.focus();
+    await page.keyboard.press('Escape');
+    await expect(p).toBeHidden();
+    await expect(btn).toBeFocused();
+    await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('re-rendered cards keep exactly one badge and ask nothing new', async ({ page, context, batch }) => {
+    await openSearch(context, page, [{ id: 92700001, price: '€ 300.000' }, { id: 92700002, price: '€ 400.000' }]);
+    await expect(badge(page, 92700002)).toHaveText('+8% over');
+    // The framework re-renders card 1 from its own HTML (which now holds our host, without its shadow root)...
+    await page.evaluate(() => { const c = document.querySelector('#result_92700001')!; c.outerHTML = c.outerHTML; });
+    // ...and rebuilds the inside of card 2.
+    await page.evaluate(() => { const c = document.querySelector('#result_92700002')!; c.innerHTML = c.innerHTML; });
+    await expect(badge(page, 92700001)).toHaveText('−12% under');
+    await expect(badge(page, 92700002)).toHaveText('+8% over');
+    await page.waitForTimeout(800);
+    await expect(page.locator('#result_92700001 .goingrate-badge')).toHaveCount(1);
+    await expect(page.locator('#result_92700002 .goingrate-badge')).toHaveCount(1);
+    expect(batch.calls).toHaveLength(1);
+  });
+
+  test('badges do not move the price or resize the card', async ({ page, context }) => {
+    let release!: () => void;
+    const gate = new Promise<void>(r => { release = r; });
+    await context.route(BATCH, async route => {
+      await gate;
+      const body = route.request().postDataJSON();
+      await json(route, 200, { results: body.items.map(batchAnswer) });
+    });
+    await openSearch(context, page, [{ id: 92800001, price: '€ 300.000' }, { id: 92800002, price: '€ 400.000' }]);
+    const geo = () => page.evaluate(() => {
+      const c = document.querySelector('#result_92800001')!;
+      const p = c.querySelector('.card--result__price span')!.getBoundingClientRect();
+      const n = document.querySelector('#result_92800002')!.getBoundingClientRect();
+      return { px: p.x, py: p.y, cardH: c.getBoundingClientRect().height, nextY: n.y };
+    });
+    await expect(badge(page, 92800001)).toHaveText('…');
+    const loading = await geo();
+    release();
+    await expect(badge(page, 92800001)).toHaveText('−12% under');
+    const done = await geo();
+    expect(done).toEqual(loading);
+    // Same geometry as with no badge at all.
+    await page.evaluate(() => document.querySelectorAll('.goingrate-badge').forEach(h => (h as HTMLElement).style.setProperty('display', 'none', 'important')));
+    expect(await geo()).toEqual(done);
+  });
+
+  test('contrast: badges, popover and the panel meet WCAG AA, light and dark', async ({ page, context, open }) => {
+    await openSearch(context, page, [
+      { id: 92900001, price: '€ 300.000' }, { id: 92900002, price: '€ 291.000' }, { id: 92900003, price: '€ 400.000' },
+      { id: 92900004, price: '€ 500.000' }, { id: 92900005, price: 'Prijs op aanvraag' },
+    ]);
+    await expect(badge(page, 92900004)).toHaveText('not comparable');
+    const popSel = 'button.b, .pop h3, .pop p, .pop th, .pop td, .pop a, .pop li';
+    for (const id of [92900001, 92900002, 92900003, 92900004, 92900005]) {
+      await badge(page, id).click();
+      expect(await lowContrast(page.locator(`#result_${id} .goingrate-badge`), popSel)).toEqual([]);
+    }
+    // The retry (error) badge colours.
+    const host1 = page.locator('#result_92900001 .goingrate-badge');
+    await host1.evaluate(h => { h.shadowRoot!.querySelector('span')!.className = 'err'; });
+    expect(await lowContrast(host1, 'button.b')).toEqual([]);
+
+    await open(HOUSE_URL, listing());
+    await expect(big(page)).toBeVisible();
+    const host = panel(page);
+    // Probes for every band, flag level and chip, inside the panel's own shadow root.
+    await host.evaluate(h => {
+      const body = h.shadowRoot!.querySelector('.body')!;
+      const probe = document.createElement('div');
+      probe.innerHTML = ['under', 'over', 'fair', 'not_comparable'].map(b => `<div class="score ${b}"><p class="big ${b}">x</p><p class="why">x</p></div>`).join('')
+        + '<ul class="flags">' + ['high', 'medium', 'low', 'info'].map(l => `<li class="flag ${l}"><b><em>${l}</em>t</b><span>d</span></li>`).join('') + '</ul>'
+        + ['under', 'over', 'fair'].map(b => `<span class="chip ${b}">x</span>`).join('') + '<p class="note">x</p><p class="none">x</p>';
+      body.prepend(probe);
+    });
+    const sel = '.big, .why, .note, .none, .conf, th, td, .flag b, .flag em, .flag span, .chip, .foot a, .foot span, .title, h3';
+    expect(await lowContrast(host, sel)).toEqual([]);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    expect(await lowContrast(host, sel)).toEqual([]);
+
+    const pop = await openPopup(context);
+    const popupLow = () => pop.evaluate(() => {
+      const rgb = (c: string) => (c.match(/[\d.]+/g) || []).map(Number);
+      const lum = (c: number[]) => {
+        const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+        return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+      };
+      const out: string[] = [];
+      for (const el of document.querySelectorAll('h1, .ver, .status, label b, label span, .links a, .fine')) {
+        let bg = [255, 255, 255];
+        for (let e: Element | null = el; e; e = e.parentElement) {
+          const c = rgb(getComputedStyle(e).backgroundColor);
+          if (c.length === 3 || (c.length === 4 && c[3] > 0.9)) { bg = c.slice(0, 3); break; }
+        }
+        const [a, b] = [lum(rgb(getComputedStyle(el).color)), lum(bg)].sort((x, y) => y - x);
+        if ((a + 0.05) / (b + 0.05) < 4.5) out.push(`${el.className || el.tagName}`);
+      }
+      return out;
+    });
+    expect(await popupLow()).toEqual([]);
+    await pop.emulateMedia({ colorScheme: 'dark' });
+    expect(await popupLow()).toEqual([]);
   });
 });

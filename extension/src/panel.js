@@ -11,13 +11,13 @@
 
   // Fixed texts for the states that have no score.
   const MESSAGES = {
-    price_on_request: ['No asking price', 'This listing shows its price on request, so there is nothing to compare with the going rate.'],
-    project: ['New-build project', 'This page groups several units. Open one unit to see its score.'],
+    price_on_request: ['No asking price', 'This listing shows its price on request, so there is nothing to compare.'],
+    project: ['New-build project', 'This page groups several units. Open one unit to score it.'],
     sold: ['Marked as sold', 'Sold listings are not scored.'],
-    life_annuity: ['Life annuity sale', 'The price of a life annuity sale (lijfrente / viager) is not a sale price, so it is not scored.'],
-    no_postcode: ['No postcode on this page', 'Going Rate needs the postcode to find the local going rate, and this listing does not show one.'],
-    unreadable: ['Listing details not found', 'Going Rate could not read the facts of this listing. Try again, or reload the page.'],
-    stale: ['Reload to score this listing', 'The page changed without reloading. Reload it to score the listing you see now.'],
+    life_annuity: ['Life annuity sale', 'A life annuity price (lijfrente / viager) is not a sale price, so it is not scored.'],
+    no_postcode: ['No postcode on this page', 'The going rate is local, and this listing shows no postcode.'],
+    unreadable: ['Listing details not found', 'Going Rate could not read this listing. Try again or reload the page.'],
+    stale: ['Reload to score this listing', 'The listing changed without a page reload. Reload to score the one you see.'],
   };
 
   function h(tag, attrs, ...children) {
@@ -112,7 +112,7 @@
         h('a', { href: SITE, target: '_blank', rel: 'noopener noreferrer', text: 'How this is calculated' }),
         h('span', { text: 'Not investment advice' }));
     }
-    function show(...nodes) { body.replaceChildren(...nodes, footer()); body.scrollTop = 0; }
+    function show(...nodes) { body.replaceChildren(...nodes.filter(n => n != null), footer()); body.scrollTop = 0; }
 
     function loading() {
       box.setAttribute('aria-busy', 'true');
@@ -136,16 +136,18 @@
       box.removeAttribute('aria-busy');
       setChip('n/a');
       show(h('p', { class: 'msg-title', text: 'Not covered here' }),
-        h('p', { class: 'msg', text: reason || 'Going Rate does not cover this area yet.' }));
+        h('p', { class: 'msg', text: reason || 'Going Rate does not cover this area.' }));
       announce('Going Rate: not covered here');
     }
 
-    function error(text) {
+    // canRetry: false for answers that would not change on a retry (4xx), so no button is offered.
+    function error(text, canRetry) {
       box.removeAttribute('aria-busy');
       setChip('!');
       show(h('p', { class: 'msg-title', text: 'Could not get a score' }),
         h('p', { class: 'msg', text }),
-        h('button', { type: 'button', class: 'retry', onclick: () => handlers.onRetry && handlers.onRetry(), text: 'Try again' }));
+        canRetry === false ? null
+          : h('button', { type: 'button', class: 'retry', onclick: () => handlers.onRetry && handlers.onRetry(), text: 'Try again' }));
       announce('Going Rate: could not get a score');
     }
 
@@ -199,7 +201,7 @@
     }
 
     function flagsSection(flags) {
-      const list = Array.isArray(flags) ? flags.slice() : [];
+      const list = Array.isArray(flags) ? flags.filter(f => f && typeof f === 'object') : [];
       list.sort((a, b) => (LEVEL_ORDER[a.level] ?? 9) - (LEVEL_ORDER[b.level] ?? 9));
       return h('section', { 'aria-labelledby': 'gr-flags' },
         h('h3', { id: 'gr-flags', text: `Risk flags (${list.length})` }),
@@ -214,7 +216,7 @@
       if (!c || !Array.isArray(c.scenarios) || !c.scenarios.length) return null;
       const rows = c.scenarios.slice(0, 2).map(s => h('tr', { class: 'cost-total' },
         h('th', { scope: 'row', text: s.label || s.key || 'Scenario' }),
-        h('td', { text: `${eur.format(s.total)}${typeof s.extra_pct === 'number' ? ` (+${(s.extra_pct * 100).toFixed(1)}%)` : ''}` })));
+        h('td', { text: `${typeof s.total === 'number' && Number.isFinite(s.total) ? eur.format(s.total) : '—'}${typeof s.extra_pct === 'number' ? ` (+${(s.extra_pct * 100).toFixed(1)}%)` : ''}` })));
       return h('section', { 'aria-labelledby': 'gr-costs' },
         h('h3', { id: 'gr-costs', text: 'Total cost to buy' }),
         h('table', {}, h('tbody', {}, rows)),

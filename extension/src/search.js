@@ -1,49 +1,70 @@
 // Going Rate for Immoweb, content script for SEARCH RESULT pages (/nl/zoeken/..., /fr/recherche/...,
-// /en/search/...). Puts a small Going Rate badge on every result card the user has on screen.
+// /en/search/...). Puts a small Going Rate badge on the result cards the user has on (or near) screen.
 // It reads only the cards already in the page the user opened (extract.js fromCard), never fetches,
 // paginates or prefetches other Immoweb pages, and keeps answers in memory for this page only.
+// Cards are scored only when they come within ~400px of the viewport, each at most once per page.
 (function () {
   'use strict';
   if (globalThis.__goingRateSearchLoaded) return;
   globalThis.__goingRateSearchLoaded = true;
 
   const BATCH_API = 'https://goingrate.julietous.workers.dev/api/score/batch';
-  const HOW = 'https://goingrate.julietous.workers.dev/';
+  const SITE = 'https://goingrate.julietous.workers.dev/';
   const MAX_BATCH = 60;
-  const DEBOUNCE_MS = 300;
+  const DEBOUNCE_MS = 150;       // gathers the cards that scroll into view together into one request
+  const SCAN_MS = 250;
+  const ROOT_MARGIN = '400px 0px';
   const TIMEOUT_MS = 20000;
   const X = globalThis.GoingRateExtract;
+  const N = globalThis.GoingRateNet;
+  const S = globalThis.GoingRateSettings;
   const CARD_SEL = 'article.card--result';
+  const HOST_CLASS = 'goingrate-badge';
   const LEVEL_ORDER = { high: 0, medium: 1, low: 2, info: 3 };
   const eur = new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 
-  // Memory only, this page: listing number (never sent) -> {body, data} once answered.
-  const answers = new Map();
-  const pending = new Map();     // listing number -> [badge, ...] waiting for the answer
-  const seen = new WeakSet();    // card elements already handled
+  // Memory only, this page. The listing number (cardId) never leaves the page: requests carry a counter key.
+  const answers = new Map();     // cardId -> {body, data}: final answers (scores, not covered, 4xx item errors)
+  const failed = new Map();      // cardId -> {body, why}: passing failures, waiting for the user's Retry
+  const requested = new Set();   // cardId asked for (in flight or answered)
+  const queue = new Map();       // cardId -> body: near the viewport, waiting for the debounce
+  const badgesById = new Map();  // cardId -> Set of badges showing that card
+  const badgeOf = new WeakMap(); // host element -> badge
+  const near = new WeakSet();    // card elements that came within ROOT_MARGIN of the viewport
+  let observed = new WeakSet();  // card elements the IntersectionObserver watches
+  let active = false;            // settings: extension on AND search badges on
   let keySeq = 0;
-  let timer = null;
+  let flushTimer = null, scanTimer = null;
   let openPop = null;
+  let live = null;
 
   const CSS = `
-:host { all: initial; display: inline-block; position: relative; vertical-align: middle; margin: 4px 0 0 8px;
-  font: 600 13px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; z-index: 5; }
+:host { all: initial; display: inline-block; position: relative; vertical-align: middle;
+  /* Negative block margins: the badge never makes the price line taller, so the card does not move. */
+  margin: -6px 0 -6px 8px; height: 22px;
+  font: 600 13px/20px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; z-index: 5; }
 button.b { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
-  padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  height: 22px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
   box-shadow: 0 0 0 3px var(--glow), 0 1px 2px rgba(0,0,0,.12); white-space: nowrap; font: inherit; }
 button.b:focus-visible { outline: 2px solid #1f4fd1; outline-offset: 2px; }
-button.b::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); }
+button.b::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); flex: none; }
 .under { --ink: #1a7a43; --bg: #edf7f0; --line: #9fd0b0; --glow: rgba(26,122,67,.14); --dot: #1a7a43; }
 .fair { --ink: #3d434c; --bg: #f3f3f4; --line: #cfd2d6; --glow: rgba(61,67,76,.10); --dot: #8a9099; }
 .over { --ink: #b42f2f; --bg: #fcefef; --line: #e9a9a9; --glow: rgba(180,47,47,.14); --dot: #b42f2f; }
 .nc { --ink: #0b6f80; --bg: #ecf8fa; --line: #2aa5b8; --glow: rgba(11,111,128,.14); --dot: #0b8aa0; }
-.nc button.b, button.b.nc { border-style: dashed; }
+.nc button.b { border-style: dashed; }
 .none, .wait { --ink: #5f6570; --bg: #f7f7f5; --line: #d9d9d4; --glow: rgba(0,0,0,.04); --dot: #b5b9bf; }
-.wait button.b { font-weight: 500; }
-.pop { position: absolute; left: 0; top: calc(100% + 6px); width: 260px; box-sizing: border-box; padding: 12px 14px;
-  background: #fff; color: #1d2024; border: 1px solid #e2e0d9; border-radius: 10px;
+.err { --ink: #8a4a06; --bg: #fdf6ec; --line: #e7c08f; --glow: rgba(154,82,8,.12); --dot: #b86a12; }
+.wait button.b { font-weight: 500; min-width: 38px; justify-content: center; }
+.wait button.b::before { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .wait button.b::before { animation: none; } }
+.pop { position: absolute; left: 0; top: calc(100% + 8px); width: 264px; box-sizing: border-box; padding: 12px 14px;
+  background: #fff; color: #1d2024; border: 1px solid #d9d6cc; border-radius: 10px;
   box-shadow: 0 8px 24px rgba(0,0,0,.18); font: 400 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  z-index: 10; white-space: normal; }
+  z-index: 10; white-space: normal; text-align: left; }
+.pop.up { top: auto; bottom: calc(100% + 8px); }
+.pop.end { left: auto; right: 0; }
 .pop[hidden] { display: none; }
 .pop h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; }
 .pop table { border-collapse: collapse; width: 100%; margin: 4px 0 6px; }
@@ -51,16 +72,29 @@ button.b::before { content: ""; width: 7px; height: 7px; border-radius: 50%; bac
 .pop td { text-align: right; padding: 2px 0; font-variant-numeric: tabular-nums; }
 .pop p { margin: 4px 0; }
 .pop ul { margin: 4px 0; padding-left: 16px; }
-.pop .conf { color: #4a5059; }
-.pop a { color: #1f4fd1; }
+.pop .conf, .pop .legend { color: #4a5059; }
+.pop .legend { font-size: 12px; margin-top: 8px; }
+.pop .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 3px 0 0; vertical-align: 0; }
+.pop .legend span { white-space: nowrap; margin-right: 6px; }
+.pop .legend .under { background: #1a7a43; } .pop .legend .fair { background: #8a9099; }
+.pop .legend .over { background: #b42f2f; } .pop .legend .nc { background: transparent; border: 1.5px dashed #0b8aa0; width: 5px; height: 5px; }
+.pop a { color: #1f4fd1; text-underline-offset: 2px; }
+.pop .links { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; }
+.pop button.retry { all: unset; box-sizing: border-box; cursor: pointer; margin-top: 6px; padding: 5px 12px; border-radius: 8px;
+  background: #1f4fd1; color: #fff; font-weight: 600; }
+.pop button.retry:focus-visible { outline: 2px solid #1f4fd1; outline-offset: 2px; }
 `;
+  const LIVE_CSS = `:host { all: initial; }
+p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }`;
 
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
       if (k === 'text') el.textContent = v;
       else if (k === 'class') el.className = v;
-      else el.setAttribute(k, v);
+      else if (k === 'onclick') el.addEventListener('click', v);
+      else el.setAttribute(k, v === true ? '' : v);
     }
     for (const k of kids.flat()) if (k != null) el.append(k);
     return el;
@@ -75,9 +109,28 @@ button.b::before { content: ""; width: 7px; height: 7px; border-radius: 50%; bac
     not_for_sale: 'Not for sale.',
     unreadable: 'Going Rate could not read this card.',
     not_covered: 'Outside the covered provinces (Antwerpen, Limburg, Oost-Vlaanderen, Vlaams-Brabant).',
-    error: 'Going Rate could not score this result.',
+    error: 'Going Rate cannot score this result.',
+  };
+  const FAILED = {
+    unreachable: 'Going Rate could not be reached.',
+    busy: 'Going Rate is busy right now.',
+    server: 'Going Rate had a problem.',
   };
 
+  // ------------------------------------------------------------ screen reader announcements
+  function announce(text) {
+    if (!active) return;   // badges switched off: no live region, nothing to announce
+    if (!live || !live.isConnected) {
+      live = h('span', { id: 'goingrate-live' });
+      const root = live.attachShadow({ mode: 'open' });
+      root.append(h('style', { text: LIVE_CSS }), h('p', { role: 'status', 'aria-live': 'polite' }));
+      (document.body || document.documentElement).append(live);
+    }
+    const p = live.shadowRoot.querySelector('p');
+    p.textContent = text;
+  }
+
+  // ------------------------------------------------------------ badge
   // Badge text, class and spoken label for an API answer.
   function verdict(d) {
     if (!d || d.error) return { text: 'no score', cls: 'none', say: 'no score' };
@@ -89,11 +142,17 @@ button.b::before { content: ""; width: 7px; height: 7px; border-radius: 50%; bac
     return { text: 'not comparable', cls: 'nc', say: 'not comparable' };
   }
 
+  const howLink = () => h('a', { href: SITE, target: '_blank', rel: 'noopener noreferrer', text: 'How this is calculated' });
+  const legend = () => h('p', { class: 'legend', 'aria-label': 'Colours: green under, grey fair, red over, cyan dashed not comparable' },
+    [['under', 'under'], ['fair', 'fair'], ['over', 'over'], ['nc', 'not comparable']]
+      .map(([c, t]) => h('span', { 'aria-hidden': 'true' }, h('i', { class: c }), t)));
+
   function popContent(d, body, reasonKey) {
     const nodes = [h('h3', { text: 'Going Rate' })];
+    const links = [];
     if (reasonKey || !d || d.error || d.covered === false) {
       const why = reasonKey ? NO_SCORE[reasonKey] : d && d.covered === false ? (d.reason || NO_SCORE.not_covered)
-        : (d && typeof d.error === 'string' ? `Going Rate could not score this result: ${d.error}` : NO_SCORE.error);
+        : (d && typeof d.error === 'string' ? `Going Rate cannot score this result: ${d.error}` : NO_SCORE.error);
       nodes.push(h('p', { text: why }));
     } else {
       const v = verdict(d);
@@ -104,64 +163,146 @@ button.b::before { content: ""; width: 7px; height: 7px; border-radius: 50%; bac
         h('tr', {}, h('th', { text: 'Going rate' }), h('td', { text: d.expected_price ? eur.format(d.expected_price) : '—' })),
         h('tr', {}, h('th', { text: 'Asking / m²' }), h('td', { text: m2(body.asking_price) })),
         h('tr', {}, h('th', { text: 'Going rate / m²' }), h('td', { text: m2(d.expected_price) }))));
-      const conf = d.confidence ? `${d.confidence.charAt(0).toUpperCase()}${d.confidence.slice(1)} confidence` : 'Confidence unknown';
-      const muni = d.municipality && d.municipality.name ? ` · ${d.municipality.name}` : '';
-      nodes.push(h('p', { class: 'conf', text: conf + muni }));
-      const flags = (Array.isArray(d.flags) ? d.flags.slice() : [])
+      const conf = typeof d.confidence === 'string' && d.confidence ? `${d.confidence.charAt(0).toUpperCase()}${d.confidence.slice(1)} confidence` : 'Confidence unknown';
+      const m = d.municipality || {};
+      nodes.push(h('p', { class: 'conf', text: conf + (m.name ? ` · ${m.name}` : '') }));
+      const flags = (Array.isArray(d.flags) ? d.flags.filter(f => f && typeof f === 'object') : [])
         .sort((a, b) => (LEVEL_ORDER[a.level] ?? 9) - (LEVEL_ORDER[b.level] ?? 9)).slice(0, 2);
       if (flags.length) nodes.push(h('ul', { class: 'flags' }, flags.map(f => h('li', { text: f.title || '' }))));
+      nodes.push(legend());
+      if (typeof m.nis === 'string' && /^\d{5}$/.test(m.nis) && m.name) {
+        links.push(h('a', { class: 'muni', href: `${SITE}#m-${m.nis}`, target: '_blank', rel: 'noopener noreferrer', text: `Going rate in ${m.name}` }));
+      }
     }
-    nodes.push(h('p', {}, h('a', { href: HOW, target: '_blank', rel: 'noopener noreferrer', text: 'How this is calculated' })));
+    links.push(howLink());
+    nodes.push(h('p', { class: 'links' }, links));
     return nodes;
   }
 
-  function closePop() {
+  function closePop(refocus) {
     if (!openPop) return;
-    openPop.pop.hidden = true;
-    openPop.btn.setAttribute('aria-expanded', 'false');
+    const { btn, pop } = openPop;
+    pop.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
     openPop = null;
+    if (refocus) btn.focus();
   }
 
-  // One badge (shadow root, so Immoweb's styles do not leak in) next to the card's price.
-  function makeBadge(card) {
+  function openPopFor(badge) {
+    closePop(false);
+    const { btn, pop } = badge;
+    pop.classList.remove('up', 'end');
+    pop.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    openPop = badge;
+    // Keep it on screen: open upwards near the bottom, align right near the right edge.
+    const r = pop.getBoundingClientRect();
+    if (r.bottom > innerHeight - 8 && r.top - r.height - btn.offsetHeight - 16 > 0) pop.classList.add('up');
+    if (r.right > innerWidth - 8) pop.classList.add('end');
+  }
+
+  // One badge (shadow root, so Immoweb's styles do not leak in), inside the card's price line.
+  function makeBadge(card, id) {
     const host = document.createElement('span');
-    host.className = 'goingrate-badge';
+    host.className = HOST_CLASS;
     const root = host.attachShadow({ mode: 'open' });
     const wrap = h('span', { class: 'wait' });
     const popId = `gr-pop-${++keySeq}`;
-    const btn = h('button', { class: 'b', type: 'button', 'aria-expanded': 'false', 'aria-controls': popId,
-      'aria-label': 'Going Rate: scoring…', text: 'Going Rate…' });
-    const pop = h('div', { class: 'pop', id: popId, role: 'dialog', 'aria-label': 'Going Rate details', hidden: '' });
+    const btn = h('button', { class: 'b', type: 'button', 'aria-expanded': 'false', 'aria-controls': popId });
+    const pop = h('div', { class: 'pop', id: popId, role: 'group', 'aria-label': 'Going Rate details', hidden: true });
     wrap.append(btn, pop);
     root.append(h('style', { text: CSS }), wrap);
+    const badge = { id, host, wrap, btn, pop, state: null };
+
+    // Clicks on the badge never reach Immoweb's card (no navigation), except our own links.
     const stop = e => { e.stopPropagation(); };
     for (const ev of ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart']) host.addEventListener(ev, stop);
-    btn.addEventListener('click', e => {
-      e.preventDefault(); e.stopPropagation();
-      if (openPop && openPop.btn === btn) { closePop(); return; }
-      closePop();
-      pop.hidden = false;
-      btn.setAttribute('aria-expanded', 'true');
-      openPop = { btn, pop };
+    host.addEventListener('click', e => {
+      e.stopPropagation();
+      if (!e.composedPath().some(n => n && n.tagName === 'A')) e.preventDefault();
     });
-    host.addEventListener('click', e => e.stopPropagation());
+    btn.addEventListener('click', () => {
+      if (openPop === badge) closePop(false); else openPopFor(badge);
+    });
     host.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && openPop && openPop.btn === btn) { e.stopPropagation(); closePop(); btn.focus(); }
+      if (e.key === 'Escape' && openPop === badge) { e.stopPropagation(); e.preventDefault(); closePop(true); }
     });
-    const anchor = card.querySelector('.card--result__price-container') || card.querySelector('.card--result__price')
-      || card.querySelector('.card__title') || card;
-    anchor.append(host);
-    const badge = { host, wrap, btn, pop };
+    // Tabbing out of the badge closes its details (relatedTarget is retargeted to the host inside it).
+    host.addEventListener('focusout', e => {
+      const to = e.relatedTarget;
+      if (openPop === badge && to && to !== host && !host.contains(to)) closePop(false);
+    });
+
+    badge.loading = () => {
+      badge.state = 'wait';
+      wrap.className = 'wait';
+      btn.textContent = '…';
+      btn.setAttribute('aria-busy', 'true');
+      btn.setAttribute('aria-label', 'Going Rate: checking the going rate. Show details');
+      pop.replaceChildren(h('h3', { text: 'Going Rate' }), h('p', { text: 'Checking the going rate…' }), h('p', { class: 'links' }, howLink()));
+    };
     badge.set = (d, body, reasonKey) => {
+      badge.state = 'done';
       const v = reasonKey ? { text: 'no score', cls: 'none', say: 'no score' } : verdict(d);
       wrap.className = v.cls;
       btn.textContent = v.text;
+      btn.removeAttribute('aria-busy');
       btn.setAttribute('aria-label', `Going Rate: ${v.say}. Show details`);
       pop.replaceChildren(...popContent(d, body, reasonKey));
     };
+    badge.fail = why => {
+      badge.state = 'err';
+      wrap.className = 'err';
+      btn.textContent = 'retry';
+      btn.removeAttribute('aria-busy');
+      btn.setAttribute('aria-label', 'Going Rate: could not get a score. Show details');
+      pop.replaceChildren(h('h3', { text: 'Going Rate' }), h('p', { text: `${FAILED[why] || FAILED.server} Your page is fine; only the score is missing.` }),
+        h('button', { type: 'button', class: 'retry', text: 'Retry', onclick: () => retryFailed(badge) }),
+        h('p', { class: 'links' }, howLink()));
+    };
+
+    const anchor = card.querySelector('.card--result__price') || card.querySelector('.card--result__price-container')
+      || card.querySelector('.card__title') || card;
+    anchor.append(host);
+    badgeOf.set(host, badge);
+    if (id) {
+      if (!badgesById.has(id)) badgesById.set(id, new Set());
+      badgesById.get(id).add(badge);
+    }
     return badge;
   }
 
+  // Every connected badge showing card `id` (prunes the ones Immoweb removed).
+  function badgesFor(id) {
+    const set = badgesById.get(id);
+    if (!set) return [];
+    for (const b of set) if (!b.host.isConnected) set.delete(b);
+    return [...set];
+  }
+
+  // The one badge of a card: re-uses it, drops copies (e.g. a re-render that cloned our host without its
+  // shadow root), or creates it with what is already known about that listing on this page.
+  function ensureBadge(card) {
+    if (!active) return null;
+    let keep = null;
+    for (const host of card.querySelectorAll(`.${HOST_CLASS}`)) {
+      if (!keep && badgeOf.has(host)) keep = badgeOf.get(host);
+      else host.remove();
+    }
+    if (keep) return keep;
+    const ex = X.fromCard(card);
+    if (ex.status === 'unreadable' && !ex.cardId) return null;
+    if (ex.status !== 'ok') { const b = makeBadge(card, null); b.set(null, null, ex.status); return b; }
+    const id = ex.cardId;
+    const b = makeBadge(card, id);
+    const done = answers.get(id);
+    if (done) b.set(done.data, done.body);
+    else if (failed.has(id)) b.fail(failed.get(id).why);
+    else { b.loading(); enqueue(id, ex.body); }
+    return b;
+  }
+
+  // ------------------------------------------------------------ network
   // Background worker first (host permission: no CORS, no page referrer); direct fetch as a fallback.
   async function directBatch(items) {
     const ctrl = new AbortController();
@@ -173,71 +314,167 @@ button.b::before { content: ""; width: 7px; height: 7px; border-radius: 50%; bac
       });
       let data = null;
       try { data = await res.json(); } catch { data = null; }
-      return { status: res.status, data };
+      return { status: res.status, data, retryAfter: res.headers.get('retry-after') };
     } catch {
       return { networkError: true };
     } finally { clearTimeout(t); }
   }
-  function requestBatch(items) {
+  function requestOnce(items) {
     const rt = globalThis.chrome && chrome.runtime;
     if (!rt || !rt.id || typeof rt.sendMessage !== 'function') return directBatch(items);
     return new Promise(resolve => {
       try {
         rt.sendMessage({ type: 'goingrate:batch', items }, res => {
-          if (rt.lastError || !res) resolve(directBatch(items));
+          // The worker may already have sent the request: report a network error (withRetry retries once)
+          // instead of sending it again directly.
+          if (rt.lastError || !res) resolve({ networkError: true });
           else resolve(res);
         });
       } catch { resolve(directBatch(items)); }
     });
   }
 
+  function enqueue(id, body) {
+    if (requested.has(id) || queue.has(id) || answers.has(id)) return;
+    queue.set(id, body);
+    if (flushTimer) clearTimeout(flushTimer);
+    flushTimer = setTimeout(flush, DEBOUNCE_MS);
+  }
+
+  function flush() {
+    flushTimer = null;
+    if (!active || !queue.size) return;
+    const group = [...queue].map(([id, body]) => ({ id, body, key: `k${++keySeq}` }));
+    queue.clear();
+    for (const g of group) requested.add(g.id);
+    announce(`Going Rate: checking ${group.length} ${group.length === 1 ? 'result' : 'results'}…`);
+    for (let i = 0; i < group.length; i += MAX_BATCH) sendBatch(group.slice(i, i + MAX_BATCH));
+  }
+
   async function sendBatch(group) {
     // group: [{key, id, body}]; the key is a per-page counter, not the listing number.
-    const res = await requestBatch(group.map(g => Object.assign({ key: g.key }, X.toRequest(g.body))));
-    const byKey = new Map();
-    if (!res.networkError && res.status < 400 && res.data && Array.isArray(res.data.results)) {
+    const items = group.map(g => Object.assign({ key: g.key }, X.toRequest(g.body)));
+    const res = await N.withRetry(() => requestOnce(items));
+    let scored = 0, missing = 0;
+    const settle = (g, data) => { answers.set(g.id, { body: g.body, data }); for (const b of badgesFor(g.id)) b.set(data, g.body); };
+    const fail = (g, why) => {
+      requested.delete(g.id);
+      failed.set(g.id, { body: g.body, why });
+      missing++;
+      for (const b of badgesFor(g.id)) b.fail(why);
+    };
+    if (N.retryable(res)) {
+      const why = res.networkError ? 'unreachable' : res.status === 429 ? 'busy' : 'server';
+      for (const g of group) fail(g, why);
+    } else if (res.status >= 400 || !res.data || !Array.isArray(res.data.results)) {
+      // The request itself was refused (4xx): retrying would get the same answer.
+      const detail = res.data && typeof res.data.detail === 'string' ? res.data.detail : `answer ${res.status || 'missing'}`;
+      for (const g of group) settle(g, { error: detail });
+    } else {
+      const byKey = new Map();
       for (const r of res.data.results) if (r && typeof r.key === 'string') byKey.set(r.key, r);
+      for (const g of group) {
+        const r = byKey.get(g.key);
+        if (r && r.error && typeof r.status === 'number' && r.status >= 500) fail(g, 'server');
+        else { settle(g, r || { error: 'no answer' }); scored++; }
+      }
     }
-    for (const g of group) {
-      const r = byKey.get(g.key);
-      const data = r ? r : { error: res.networkError ? 'not reachable' : 'no answer' };
-      if (r) answers.set(g.id, { body: g.body, data });   // keep failures retryable on a reload only
-      for (const b of pending.get(g.id) || []) b.set(data, g.body);
-      pending.delete(g.id);
-    }
+    announce(missing
+      ? `Going Rate: ${scored} scored, ${missing} could not be scored. Open a badge to retry.`
+      : `Going Rate: ${scored} ${scored === 1 ? 'result' : 'results'} scored`);
   }
+
+  // The user's Retry: asks again for every result that failed (never automatic beyond the one retry).
+  function retryFailed(fromBadge) {
+    if (!active) return;
+    const ids = [...failed.keys()];
+    for (const id of ids) {
+      const { body } = failed.get(id);
+      failed.delete(id);
+      for (const b of badgesFor(id)) b.loading();
+      enqueue(id, body);
+    }
+    if (fromBadge) fromBadge.btn.focus();   // the Retry button is gone; keep focus on the badge
+    if (flushTimer) { clearTimeout(flushTimer); flush(); }
+  }
+
+  // ------------------------------------------------------------ visibility and re-renders
+  const io = new IntersectionObserver(entries => {
+    if (!active) return;
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      near.add(e.target);
+      io.unobserve(e.target);
+      ensureBadge(e.target);
+    }
+  }, { rootMargin: ROOT_MARGIN });
 
   function scan() {
-    timer = null;
-    if (!X.isSearchUrl(location.href)) return;
-    const todo = [];
+    scanTimer = null;
+    if (!active || !X.isSearchUrl(location.href)) return;
     for (const card of document.querySelectorAll(CARD_SEL)) {
-      if (seen.has(card) || card.querySelector('.goingrate-badge')) continue;
-      seen.add(card);
-      const ex = X.fromCard(card);
-      if (ex.status === 'unreadable' && !ex.cardId) continue;
-      const badge = makeBadge(card);
-      if (ex.status !== 'ok') { badge.set(null, null, ex.status); continue; }
-      const done = answers.get(ex.cardId);
-      if (done) { badge.set(done.data, done.body); continue; }
-      if (pending.has(ex.cardId)) { pending.get(ex.cardId).push(badge); continue; }
-      pending.set(ex.cardId, [badge]);
-      todo.push({ key: `k${++keySeq}`, id: ex.cardId, body: ex.body });
+      if (near.has(card)) ensureBadge(card);            // re-rendered inside: put its badge back
+      else if (!observed.has(card)) { observed.add(card); io.observe(card); }
     }
-    for (let i = 0; i < todo.length; i += MAX_BATCH) sendBatch(todo.slice(i, i + MAX_BATCH));
   }
-  function schedule() {
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(scan, DEBOUNCE_MS);
+  function scheduleScan() {
+    if (scanTimer) clearTimeout(scanTimer);
+    scanTimer = setTimeout(scan, SCAN_MS);
   }
 
-  document.addEventListener('click', e => { if (openPop && !e.composedPath().includes(openPop.pop)) closePop(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
+  function setHidden(hidden) {
+    for (const host of document.querySelectorAll(`.${HOST_CLASS}`)) {
+      if (hidden) host.style.setProperty('display', 'none', 'important');
+      else host.style.removeProperty('display');
+    }
+  }
+
+  // Live on/off from the toolbar popup.
+  function apply(s) {
+    const want = !!(s.enabled && s.badges);
+    if (want === active) return;
+    active = want;
+    if (!active) {
+      closePop(false);
+      if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+      // Cards waiting for the debounce are not asked for; their badges come back when switched on.
+      for (const id of queue.keys()) for (const b of badgesFor(id)) {
+        const card = b.host.closest(CARD_SEL);
+        if (card) near.delete(card);
+        b.host.remove();
+      }
+      queue.clear();
+      io.disconnect();
+      observed = new WeakSet();
+      setHidden(true);
+      if (live) live.remove();
+    } else {
+      setHidden(false);
+      scan();
+    }
+  }
+
+  document.addEventListener('click', e => { if (openPop && !e.composedPath().includes(openPop.host)) closePop(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && openPop) closePop(e.composedPath().includes(openPop.host)); });
   new MutationObserver(muts => {
-    if (muts.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && !(n.classList && n.classList.contains('goingrate-badge'))))) schedule();
+    if (!active) return;
+    const ours = n => n.nodeType !== 1 || (n.classList && n.classList.contains(HOST_CLASS)) || n.id === 'goingrate-live';
+    if (muts.some(m => [...m.addedNodes].some(n => !ours(n)) || [...m.removedNodes].some(n => n.nodeType === 1 && n.classList && n.classList.contains(HOST_CLASS)))) scheduleScan();
   }).observe(document.documentElement, { childList: true, subtree: true });
   // SPA: a new search (other filters, next page the user clicked) changes the URL without a reload.
   let lastHref = location.href;
-  setInterval(() => { if (location.href !== lastHref) { lastHref = location.href; schedule(); } }, 1000);
-  schedule();
+  setInterval(() => { if (location.href !== lastHref) { lastHref = location.href; scheduleScan(); } }, 1000);
+
+  // The toolbar popup asks whether Going Rate is at work in this tab.
+  try {
+    chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+      if (!msg || msg.type !== 'goingrate:ping' || sender.id !== chrome.runtime.id) return false;
+      if (!X.isSearchUrl(location.href)) return false;
+      sendResponse({ page: 'search', badges: active });
+      return false;
+    });
+  } catch { /* no runtime */ }
+
+  S.onChange(apply);
+  S.get().then(apply);
 })();
