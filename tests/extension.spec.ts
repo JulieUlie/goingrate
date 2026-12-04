@@ -1287,3 +1287,46 @@ test.describe('idealista spain', () => {
     await expect(panel(page)).toHaveCount(0);
   });
 });
+
+// ------------------------------------------------------------------ gaps: sender check, full watchlist, failed save
+test.describe('guards', () => {
+  test('background refuses requests from other extension pages (only the watchlist page may batch)', async ({ context, api, batch }) => {
+    const p = await openPopup(context);
+    const answers = await p.evaluate(async () => {
+      const c = (globalThis as any).chrome;
+      const send = (msg: any) => new Promise(res => c.runtime.sendMessage(msg, (r: any) => { void c.runtime.lastError; res(r === undefined ? 'refused' : r); }));
+      return [await send({ type: 'goingrate:score', body: { asking_price: 1, postcode: '2999' } }),
+        await send({ type: 'goingrate:batch', items: [{ key: 'k', asking_price: 1, postcode: '2999' }] })];
+    });
+    expect(answers).toEqual(['refused', 'refused']);
+    expect(api.calls).toHaveLength(0);
+    expect(batch.calls).toHaveLength(0);
+  });
+
+  test('a full watchlist (200) refuses one more and says so', async ({ context, page, open }) => {
+    let [sw] = context.serviceWorkers();
+    if (!sw) sw = await context.waitForEvent('serviceworker');
+    await sw.evaluate(async () => {
+      const list = Array.from({ length: 200 }, (_, i) => ({ id: `immoweb:${i + 1}`, url: `https://www.immoweb.be/en/classified/house/for-sale/x/1000/${i + 1}`, title: `House ${i}`, saved_at: '2026-11-01T00:00:00.000Z' }));
+      await (globalThis as any).chrome.storage.local.set({ watchlist: list });
+    });
+    await open(HOUSE_URL, listing());
+    const star = panel(page).getByRole('button', { name: /watchlist/i });
+    await expect(star).toHaveAttribute('aria-pressed', 'false');
+    await star.click();
+    await expect(panel(page).locator('[role="status"]')).toHaveText(/watchlist is full \(200 listings\)/);
+    await expect(star).toHaveAttribute('aria-pressed', 'false');
+    expect(await sw.evaluate(async () => ((await (globalThis as any).chrome.storage.local.get('watchlist')).watchlist).length)).toBe(200);
+  });
+
+  test('a failed save is reported, not swallowed', async ({ context }) => {
+    const p = await openPopup(context);
+    const out = await p.evaluate(async () => {
+      const c = (globalThis as any).chrome, W = (globalThis as any).GoingRateWatchlist;
+      c.storage.local.set = () => { throw new Error('quota'); };
+      try { await W.add({ id: 'immoweb:1', url: 'https://www.immoweb.be/en/classified/house/for-sale/a/1000/1' }); return 'saved'; }
+      catch (e: any) { return e.message; }
+    });
+    expect(out).toBe('Could not save the watchlist');
+  });
+});
