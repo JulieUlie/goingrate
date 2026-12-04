@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Going Rate watchlist</title>
+<link rel="stylesheet" href="watchlist.css">
+</head>
+<body>
+<header class="top">
+  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#1f4fd1"/><path d="M8 20l6-6 4 4 7-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>Watchlist <span class="count" id="count"></span></h1>
+</header>
+
+<main class="wrap">
+  <p class="intro">Listings you starred, saved only in this browser. Prices update when you open a listing again or see it in search results; Going Rate never visits the portal for you.</p>
+
+  <div class="bar" role="toolbar" aria-label="Watchlist actions">
+    <label class="sort">Sort by
+      <select id="sort">
+        <option value="saved">Recently saved</option>
+        <option value="drop">Biggest price drop</option>
+        <option value="under">Most under the going rate</option>
+        <option value="price">Lowest price</option>
+        <option value="seen">Recently seen</option>
+      </select>
+    </label>
+    <span class="spacer"></span>
+    <button type="button" id="refresh">Refresh going rates</button>
+    <button type="button" id="export">Export CSV</button>
+    <button type="button" id="clear" class="danger">Clear all</button>
+  </div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+
+  <ul class="list" id="list"></ul>
+  <div class="empty" id="empty" hidden>
+    <p class="big">Your watchlist is empty.</p>
+    <p>Open an Immoweb listing and click the ☆ in the Going Rate panel, or the ☆ in a search badge's details.</p>
+  </div>
+
+  <p class="fine">Not investment advice. <a href="https://goingrate.julietous.workers.dev/" target="_blank" rel="noopener noreferrer">How the going rate is calculated</a></p>
+</main>
+<script src="../src/extract.js"></script>
+<script src="../src/net.js"></script>
+<script src="../src/watchlist.js"></script>
+<script src="watchlist.js"></script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 // Going Rate for Immoweb, background service worker. Its only job: forward the scoring facts from
 // the content script to the Going Rate API. The extension's host permission means no CORS and no
 // page referrer, so the API only ever sees the allow-listed facts. Nothing is stored here (the two
-// on/off switches live in chrome.storage.sync, written by the popup).
+// on/off switches live in chrome.storage.sync; the watchlist in chrome.storage.local, this browser only).
 importScripts('extract.js');
 
 const API = 'https://goingrate.julietous.workers.dev/api/score';
@@ -48,7 +48,9 @@ async function post(url, payload) {
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || (msg.type !== 'goingrate:score' && msg.type !== 'goingrate:batch') || sender.id !== chrome.runtime.id) return false;
-  if (!sender.url || !/^https:\/\/www\.immoweb\.be\//.test(sender.url)) return false;
+  // Immoweb pages, or the extension's own watchlist page ("Refresh going rates", batch only).
+  const ownPage = sender.url && sender.url.startsWith(chrome.runtime.getURL('watchlist/')) && msg.type === 'goingrate:batch';
+  if (!ownPage && (!sender.url || !/^https:\/\/www\.immoweb\.be\//.test(sender.url))) return false;
   (msg.type === 'goingrate:batch' ? scoreBatch(msg.items) : score(msg.body)).then(sendResponse);
   return true;   // answer asynchronously
 });

@@ -534,7 +534,7 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.2.0');
+  expect(manifest.version).toBe('1.3.0');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
   for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/'))).toBe(true);
   expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
@@ -592,7 +592,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.2\.0$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.3\.0$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
@@ -726,7 +726,7 @@ test.describe('search results', () => {
     await page.evaluate(html => document.querySelector('#list')!.insertAdjacentHTML('beforeend', html),
       cardHtml({ id: 91000031, price: '€ 300.000' }).replace('result_91000031', 'result_copy'));
     await page.evaluate(() => history.pushState({}, '', location.pathname + '?provincie=TEST&page=1&sort=new'));
-    await expect(page.locator('#result_copy .goingrate-badge button')).toHaveText('−12% under');
+    await expect(page.locator('#result_copy .goingrate-badge button.b')).toHaveText('−12% under');
     await page.waitForTimeout(1500);
     expect(batch.calls).toHaveLength(2);
     await expect(page.locator('.goingrate-badge')).toHaveCount(5);
@@ -1043,7 +1043,7 @@ test.describe('1.2 refinements', () => {
         return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
       };
       const out: string[] = [];
-      for (const el of document.querySelectorAll('h1, .ver, .status, label b, label span, .links a, .fine')) {
+      for (const el of document.querySelectorAll('h1, .ver, .status, label b, label span, .links a, .fine, .wl h2, .wl-empty, .wl-open')) {
         let bg = [255, 255, 255];
         for (let e: Element | null = el; e; e = e.parentElement) {
           const c = rgb(getComputedStyle(e).backgroundColor);
@@ -1057,5 +1057,189 @@ test.describe('1.2 refinements', () => {
     expect(await popupLow()).toEqual([]);
     await pop.emulateMedia({ colorScheme: 'dark' });
     expect(await popupLow()).toEqual([]);
+  });
+});
+
+// ------------------------------------------------------------------ 1.3: watchlist (chrome.storage.local only)
+test.describe('watchlist', () => {
+  const star = (page: Page) => panel(page).getByRole('button', { name: /watchlist/i });
+  const info = (page: Page) => panel(page).locator('.watchinfo');
+  async function extId(context: BrowserContext) {
+    let [sw] = context.serviceWorkers();
+    if (!sw) sw = await context.waitForEvent('serviceworker');
+    return new URL(sw.url()).host;
+  }
+  async function worker(context: BrowserContext) {
+    let [sw] = context.serviceWorkers();
+    if (!sw) sw = await context.waitForEvent('serviceworker');
+    return sw;
+  }
+  async function stored(context: BrowserContext): Promise<Obj[]> {
+    return (await worker(context)).evaluate(async () => ((await (globalThis as any).chrome.storage.local.get('watchlist')).watchlist) || []);
+  }
+  async function seed(context: BrowserContext, list: Obj[]) {
+    await (await worker(context)).evaluate(async l => { await (globalThis as any).chrome.storage.local.set({ watchlist: l }); }, list);
+  }
+  const entry = (over: Obj = {}): Obj => merge({
+    id: 'immoweb:90000001', url: HOUSE_URL, title: 'House · Testdorp (2999)', property_type: 'house', postcode: '2999',
+    locality: 'Testdorp', living_area: 150, epc: 'C', saved_at: '2026-11-01T10:00:00.000Z', saved_price: 300000, price: 300000,
+    seen_at: '2026-11-01T10:00:00.000Z', history: [{ at: '2026-11-01T10:00:00.000Z', price: 300000 }],
+    score: { band: 'under', score: 0.12, expected_price: 340000, municipality: 'Testdorp', nis: '99999', at: '2026-11-01T10:00:00.000Z' },
+    facts: { property_type: 'house', asking_price: 300000, postcode: '2999', locality: 'Testdorp', living_area: 150 }, note: '',
+  }, over);
+
+  test('star on a listing saves it in this browser only, with allow-listed facts', async ({ context, page, open, others }) => {
+    await open(HOUSE_URL + '?searchId=abc', listing());
+    await expect(big(page)).toHaveText('12% under the going rate');
+    await expect(star(page)).toHaveAttribute('aria-pressed', 'false');
+    await expect(star(page)).toHaveAccessibleName('Add to watchlist');
+    await expect(info(page)).toBeHidden();
+    await star(page).click();
+    await expect(star(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect(info(page)).toContainText('On your watchlist since');
+    await expect(info(page)).toContainText('300.000');
+    const list = await stored(context);
+    expect(list).toHaveLength(1);
+    const e = list[0];
+    expect(e.id).toBe('immoweb:90000001');
+    expect(e.url).toBe(HOUSE_URL);                                  // no query string
+    expect(e.title).toBe('House · Testdorp (2999)');
+    expect(e.score).toMatchObject({ band: 'under', score: 0.12, expected_price: 340000, nis: '99999' });
+    expect(Object.keys(e.facts).every(k => ALLOWED.includes(k))).toBe(true);
+    const raw = JSON.stringify(list);
+    for (const secret of ['SECRET', 'Fictief', 'agent@example', 'fake-photo']) expect(raw).not.toContain(secret);
+    // Nothing about the watchlist is sent anywhere, and sync still holds no listing data.
+    expect(others).toEqual([]);
+    expect(await (await worker(context)).evaluate(() => (globalThis as any).chrome.storage.sync.get(null))).toEqual({});
+  });
+
+  test('a later visit records the new price and shows the change; the star removes it again', async ({ context, page, open, api }) => {
+    await seed(context, [entry()]);
+    api.handle(route => json(route, 200, scored({ asking_price: 285000 })));
+    await open(HOUSE_URL, listing({ transaction: { sale: { price: 285000 } }, price: { mainValue: 285000 } }));
+    await expect(star(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect(info(page)).toContainText(/since 1 Nov 2026 at €\s?300\.000/);
+    await expect(info(page).locator('.down')).toHaveText(/285\.000 \(−5%\)/);
+    await expect.poll(async () => (await stored(context))[0].history.map((h: Obj) => h.price)).toEqual([300000, 285000]);
+    const e = (await stored(context))[0];
+    expect(e.price).toBe(285000);
+    expect(e.saved_price).toBe(300000);
+    await star(page).click();
+    await expect(star(page)).toHaveAttribute('aria-pressed', 'false');
+    await expect(info(page)).toBeHidden();
+    await expect.poll(() => stored(context)).toEqual([]);
+  });
+
+  test('no star for a listing without price, but a saved one can be removed and is marked sold', async ({ context, page, open, api }) => {
+    await open(APT_URL, listing({ id: 90000002, price: { hidePrice: true, mainValue: null }, transaction: { sale: { price: null } } }));
+    await expect(panel(page).locator('.msg-title')).toHaveText('No asking price');
+    await expect(star(page)).toBeHidden();
+
+    await seed(context, [entry()]);
+    await open(HOUSE_URL, listing({ flags: { isSoldOrRented: true } }));
+    await expect(panel(page).locator('.msg-title')).toHaveText('Marked as sold');
+    await expect(star(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => (await stored(context))[0].gone).toBe(true);
+    expect(api.calls).toHaveLength(0);
+  });
+
+  test('search badge details: add to watchlist, star on the badge, price seen in results is recorded', async ({ context, page, batch }) => {
+    batch.handle((route, body) => json(route, 200, { results: body.items.map(batchAnswer) }));
+    await seed(context, [entry({ id: 'immoweb:7002', url: 'https://www.immoweb.be/nl/zoekertje/huis/te-koop/testdorp/2999/7002', saved_price: 420000, price: 420000,
+      history: [{ at: '2026-11-01T10:00:00.000Z', price: 420000 }] })]);
+    await openSearch(context, page, [{ id: 7001 }, { id: 7002, price: '€ 400.000' }]);
+    await expect(badge(page, 7001)).toHaveText('−12% under');
+    await expect(badge(page, 7002)).toHaveClass(/\bw\b/);            // already saved: star on its badge
+    await expect.poll(async () => (await stored(context)).find(e => e.id === 'immoweb:7002')!.price).toBe(400000);
+
+    await badge(page, 7001).click();
+    await pop(page, 7001).getByRole('button', { name: /Add to watchlist/ }).click();
+    await expect(pop(page, 7001).getByRole('button', { name: /On watchlist/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(badge(page, 7001)).toHaveClass(/\bw\b/);
+    await expect(page).toHaveURL(SEARCH_URL);                        // the click did not open the card
+    const e = (await stored(context)).find(x => x.id === 'immoweb:7001')!;
+    expect(e.url).toBe('https://www.immoweb.be/nl/zoekertje/huis/te-koop/testdorp/2999/7001');
+    expect(e.score.band).toBe('under');
+    await badge(page, 7002).click();
+    await expect(pop(page, 7002).locator('.wnote')).toContainText(/420\.000, now −4\.8%/);
+  });
+
+  test('popup lists saved listings and removes one; the open panel follows live', async ({ context, page, open }) => {
+    await seed(context, [entry(), entry({ id: 'immoweb:5', url: 'https://www.immoweb.be/en/classified/house/for-sale/b/3999/5', title: 'House · B (3999)', saved_at: '2026-11-02T10:00:00.000Z' })]);
+    await open(HOUSE_URL, listing());
+    await expect(star(page)).toHaveAttribute('aria-pressed', 'true');
+    const p = await openPopup(context);
+    await expect(p.locator('#wl-count')).toHaveText('(2)');
+    await expect(p.locator('.wl-item')).toHaveCount(2);
+    await expect(p.locator('.wl-item a.t').first()).toHaveAttribute('href', HOUSE_URL);
+    await expect(p.locator('.wl-item').first()).toContainText('12% under the going rate');
+    await p.getByRole('button', { name: 'Remove House · Testdorp (2999) from watchlist' }).click();
+    await expect(p.locator('.wl-item')).toHaveCount(1);
+    await expect(star(page)).toHaveAttribute('aria-pressed', 'false');
+    await expect(p.getByRole('link', { name: /Open full watchlist/ })).toHaveAttribute('href', '../watchlist/watchlist.html');
+  });
+
+  test('watchlist page: sort, note, CSV export, refresh through the API, clear all', async ({ context, batch }) => {
+    await seed(context, [
+      entry(),
+      entry({ id: 'immoweb:6', url: 'https://www.immoweb.be/en/classified/house/for-sale/c/3999/6', title: '=HYPERLINK("x") House', price: 250000, saved_price: 280000,
+        saved_at: '2026-10-01T10:00:00.000Z', history: [{ at: '2026-10-01T10:00:00.000Z', price: 280000 }, { at: '2026-11-20T10:00:00.000Z', price: 250000 }],
+        score: { band: 'over', score: -0.08, expected_price: 230000 }, facts: { property_type: 'house', asking_price: 250000, postcode: '3999', living_area: 120 } }),
+    ]);
+    const p = await context.newPage();
+    await p.goto(`chrome-extension://${await extId(context)}/watchlist/watchlist.html`);
+    await expect(p.locator('.item')).toHaveCount(2);
+    await expect(p.locator('#count')).toHaveText('(2)');
+    await expect(p.locator('.item h2').first()).toHaveText('House · Testdorp (2999)');   // recently saved first
+    await p.locator('#sort').selectOption('drop');
+    await expect(p.locator('.item h2').first()).toHaveText('=HYPERLINK("x") House');
+    await expect(p.locator('.item').first().locator('.change')).toHaveText(/−€\s?30\.000 \(−10\.7%\)/);
+    await expect(p.locator('.item').first().locator('summary')).toHaveText('Price history (2)');
+
+    const note = p.getByRole('textbox', { name: 'Note for House · Testdorp (2999)' });
+    await note.fill('Viewing on Saturday');
+    await note.blur();
+    await expect.poll(async () => (await stored(context)).find(e => e.id === 'immoweb:90000001')!.note).toBe('Viewing on Saturday');
+
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Export CSV' }).click()]);
+    const { readFileSync } = await import('node:fs');
+    const csv = readFileSync((await dl.path())!, 'utf8');
+    expect(dl.suggestedFilename()).toMatch(/^going-rate-watchlist-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(csv).toContain('title,locality,postcode');
+    expect(csv).toContain(`"'=HYPERLINK(""x"") House"`);           // formula neutralised
+    expect(csv).toContain('Viewing on Saturday');
+
+    batch.handle((route, body) => json(route, 200, { results: body.items.map((it: Obj) => ({ key: it.key, ...scored({ band: 'fair', score: 0.02, expected_price: 306000 }) })) }));
+    await p.getByRole('button', { name: 'Refresh going rates' }).click();
+    await expect(p.locator('#status')).toHaveText('Going rates refreshed for 2 listings.');
+    expect(batch.calls).toHaveLength(1);
+    expect(batch.calls[0].body.items).toHaveLength(2);
+    for (const it of batch.calls[0].body.items) expect(Object.keys(it).every(k => k === 'key' || ALLOWED.includes(k))).toBe(true);
+    await expect(p.locator('.verdict').first()).toHaveText('Around the going rate');
+
+    p.once('dialog', d => d.accept());
+    await p.getByRole('button', { name: 'Clear all' }).click();
+    await expect(p.locator('#empty')).toBeVisible();
+    expect(await stored(context)).toEqual([]);
+  });
+
+  test('stored entries are sanitised: unknown sites, bad fields and over-long notes are dropped', async ({ context }) => {
+    const p = await openPopup(context);
+    const out = await p.evaluate(() => {
+      const W = (globalThis as any).GoingRateWatchlist;
+      return {
+        other: W.sanitize({ id: 'x:1', url: 'https://evil.example/listing/1' }),
+        http: W.sanitize({ id: 'x:1', url: 'http://www.immoweb.be/en/classified/x/1' }),
+        ok: W.sanitize({ id: 'immoweb:1', url: 'https://www.immoweb.be/en/classified/house/for-sale/a/1000/1?x=1', note: 'n'.repeat(400),
+          score: { band: 'evil', score: 'x', nis: '<b>' }, facts: { asking_price: 1, description: 'nope' }, html: '<script>' }),
+      };
+    });
+    expect(out.other).toBeNull();
+    expect(out.http).toBeNull();
+    expect(out.ok.url).toBe('https://www.immoweb.be/en/classified/house/for-sale/a/1000/1');
+    expect(out.ok.note).toHaveLength(300);
+    expect(out.ok.score).toMatchObject({ band: 'not_comparable', score: null, nis: null });
+    expect(out.ok.facts).toEqual({ asking_price: 1 });
+    expect(out.ok.html).toBeUndefined();
   });
 });

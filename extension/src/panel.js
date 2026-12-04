@@ -50,6 +50,7 @@
     ['rect', { width: 32, height: 32, rx: 8, fill: '#1f4fd1' }],
     ['path', { d: 'M8 20l6-6 4 4 7-8', fill: 'none', stroke: '#fff', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }],
   ], 'logo');
+  const star = () => svg('0 0 16 16', [['path', { d: 'M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linejoin': 'round' }]]);
   const chevron = () => svg('0 0 16 16', [['path', { d: 'M4 6l4 4 4-4', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }]]);
 
   // Same wording as the Going Rate site.
@@ -78,11 +79,15 @@
     let collapsed = (root.innerWidth || 1280) < 1024 || (root.innerHeight || 800) < 700;
     const chip = h('span', { class: 'chip', hidden: true });
     const toggle = h('button', { type: 'button', class: 'toggle', 'aria-controls': 'gr-body' }, chevron());
+    // Watchlist star: hidden until the content script knows whether this listing can be saved.
+    const watchBtn = h('button', { type: 'button', class: 'watch', hidden: true, 'aria-pressed': 'false' }, star());
+    const watchInfo = h('p', { class: 'watchinfo', hidden: true });
+    watchBtn.addEventListener('click', () => { if (handlers.onWatch) handlers.onWatch(watchBtn.getAttribute('aria-pressed') !== 'true'); });
     const status = h('p', { class: 'sr', role: 'status', 'aria-live': 'polite' });
     const body = h('div', { class: 'body', id: 'gr-body' });
     const box = h('section', { class: 'gr', 'aria-labelledby': 'gr-title' },
       h('div', { class: 'card' },
-        h('div', { class: 'head' }, logo(), h('h2', { class: 'title', id: 'gr-title', text: 'Going Rate' }), chip, toggle),
+        h('div', { class: 'head' }, logo(), h('h2', { class: 'title', id: 'gr-title', text: 'Going Rate' }), chip, watchBtn, toggle),
         body),
       status);
     shadow.append(style, box);
@@ -112,7 +117,34 @@
         h('a', { href: SITE, target: '_blank', rel: 'noopener noreferrer', text: 'How this is calculated' }),
         h('span', { text: 'Not investment advice' }));
     }
-    function show(...nodes) { body.replaceChildren(...nodes.filter(n => n != null), footer()); body.scrollTop = 0; }
+    function show(...nodes) { body.replaceChildren(watchInfo, ...nodes.filter(n => n != null), footer()); body.scrollTop = 0; }
+
+    // Watchlist state from the content script: {available, saved, busy, entry, change, listUrl}.
+    function setWatch(w) {
+      const st = w || {};
+      watchBtn.hidden = !st.available;
+      watchBtn.disabled = !!st.busy;
+      watchBtn.setAttribute('aria-pressed', String(!!st.saved));
+      const label = st.saved ? 'On your watchlist. Remove from watchlist' : 'Add to watchlist';
+      watchBtn.setAttribute('aria-label', label);
+      watchBtn.title = st.saved ? 'On your watchlist (click to remove)' : 'Add to watchlist';
+      const e = st.saved ? st.entry : null;
+      if (!e) { watchInfo.hidden = true; watchInfo.replaceChildren(); return; }
+      const saved = e.saved_at ? new Date(e.saved_at) : null;
+      const when = saved && !isNaN(saved) ? saved.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
+      const kids = [h('b', { text: 'On your watchlist' })];
+      if (when) kids.push(` since ${when}`);
+      if (e.saved_price) kids.push(` at ${eur.format(e.saved_price)}`);
+      kids.push('.');
+      const ch = st.change;
+      if (ch) {
+        const pct = Math.abs(ch.pct * 100).toFixed(1).replace(/\.0$/, '');
+        kids.push(' Now ', h('span', { class: ch.diff < 0 ? 'down' : 'up', text: `${eur.format(ch.to)} (${ch.diff < 0 ? '−' : '+'}${pct}%)` }), '.');
+      }
+      watchInfo.replaceChildren(...kids);
+      watchInfo.hidden = false;
+    }
+    function watchMessage(text) { announce(text); }
 
     function loading() {
       box.setAttribute('aria-busy', 'true');
@@ -226,7 +258,7 @@
 
     function destroy() { host.remove(); }
 
-    return { host, loading, message, notCovered, error, result, destroy, setCollapsed, isCollapsed: () => collapsed };
+    return { host, loading, message, notCovered, error, result, destroy, setCollapsed, setWatch, watchMessage, isCollapsed: () => collapsed };
   }
 
   root.GoingRatePanel = { create, scoreSentence, shortScore, MESSAGES };

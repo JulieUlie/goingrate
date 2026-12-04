@@ -57,5 +57,53 @@
     } catch { /* no tabs API */ }
   });
 
-  globalThis.GoingRatePopup = { showStatusFor, ping };
+  // ---------------------------------------------------------------- watchlist (latest 5)
+  const W = globalThis.GoingRateWatchlist;
+  const eur = new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const PREVIEW = 5;
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function verdict(sc) {
+    if (!sc || sc.score == null || sc.band === 'not_comparable') return null;
+    const p = Math.round(Math.abs(sc.score) * 100);
+    if (sc.band === 'fair') return 'around the going rate';
+    return `${p}% ${sc.band === 'under' ? 'under' : 'over'} the going rate`;
+  }
+
+  function renderWatchlist(list) {
+    const ul = $('wl-list');
+    ul.replaceChildren();
+    $('wl-count').textContent = list.length ? `(${list.length})` : '';
+    $('wl-empty').hidden = list.length > 0;
+    $('wl-open').hidden = list.length === 0;
+    for (const e of list.slice(0, PREVIEW)) {
+      const li = el('li', 'wl-item');
+      const txt = el('span', 'txt');
+      const a = el('a', 't', e.title);
+      a.href = e.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      const sub = el('span', 'sub');
+      if (e.price) sub.append(eur.format(e.price));
+      const ch = W.priceChange(e);
+      if (ch) {
+        const pct = Math.abs(ch.pct * 100).toFixed(1).replace(/\.0$/, '');
+        sub.append(' ', el('span', ch.diff < 0 ? 'down' : 'up', `${ch.diff < 0 ? '−' : '+'}${pct}%`));
+      }
+      const v = verdict(e.score);
+      if (v) sub.append(` · ${v}`);
+      if (e.gone) sub.append(' ', el('span', 'gone', '· marked sold'));
+      txt.append(a, sub);
+      const rm = el('button', null, '×');
+      rm.type = 'button';
+      rm.title = 'Remove from watchlist';
+      rm.setAttribute('aria-label', `Remove ${e.title} from watchlist`);
+      rm.addEventListener('click', () => { W.remove(e.id).then(() => W.list()).then(renderWatchlist); });
+      li.append(txt, rm);
+      ul.append(li);
+    }
+    if (list.length > PREVIEW) $('wl-open').textContent = `Open full watchlist (${list.length - PREVIEW} more)`;
+    else $('wl-open').textContent = 'Open full watchlist';
+  }
+  if (W) { W.list().then(renderWatchlist); W.onChange(renderWatchlist); }
+
+  globalThis.GoingRatePopup = { showStatusFor, ping, renderWatchlist };
 })();

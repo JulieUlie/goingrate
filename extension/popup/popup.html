@@ -24,13 +24,22 @@
     <input type="checkbox" role="switch" id="sw-badges" checked>
   </div>
 
+  <section class="wl" aria-labelledby="wl-title">
+    <h2 id="wl-title">Watchlist <span class="count" id="wl-count"></span></h2>
+    <ul class="wl-list" id="wl-list"></ul>
+    <p class="wl-empty" id="wl-empty">Click the ☆ on a listing or a search badge to keep an eye on it.</p>
+    <a class="wl-open" id="wl-open" href="../watchlist/watchlist.html" target="_blank" rel="noopener">Open full watchlist</a>
+  </section>
+
   <nav class="links">
     <a href="https://goingrate.julietous.workers.dev/" target="_blank" rel="noopener noreferrer">Going Rate map</a>
     <a href="https://goingrate.julietous.workers.dev/" target="_blank" rel="noopener noreferrer">How this is calculated</a>
   </nav>
-  <p class="fine">Not investment advice. Only these two switches are saved; no listing data.</p>
+  <p class="fine">Not investment advice. Only the switches and your watchlist are saved, in this browser; the watchlist is never sent anywhere.</p>
 </main>
 <script src="../src/settings.js"></script>
+<script src="../src/extract.js"></script>
+<script src="../src/watchlist.js"></script>
 <script src="popup.js"></script>
 </body>
 </html>

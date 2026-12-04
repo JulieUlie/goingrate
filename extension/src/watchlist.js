@@ -1,0 +1,235 @@
+// Going Rate watchlist: listings the user chose to keep an eye on, saved ONLY in this browser
+// (chrome.storage.local: not synced, never sent anywhere). Each entry keeps the facts shown at the
+// moment of saving plus the prices seen on later visits to that same listing, so the user can see
+// price changes. Nothing is fetched in the background: prices update only when the user opens the
+// listing again (or a search page that shows it). Used by both content scripts, the popup and the
+// watchlist page.
+(function (root) {
+  'use strict';
+
+  const KEY = 'watchlist';
+  const MAX_ENTRIES = 200;
+  const MAX_HISTORY = 24;
+  const MAX_NOTE = 300;
+  const SITES = { immoweb: /^https:\/\/www\.immoweb\.be\//i };
+
+  function area() {
+    try { return (root.chrome && chrome.storage && chrome.storage.local) || null; } catch { return null; }
+  }
+
+  const str = (v, n) => (typeof v === 'string' && v.trim() ? v.replace(/\s+/g, ' ').trim().slice(0, n) : null);
+  const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const pos = v => { const n = num(v); return n !== null && n > 0 ? n : null; };
+  const BANDS = ['under', 'fair', 'over', 'not_comparable'];
+
+  // A listing URL without query string or hash, only for the sites the extension knows.
+  function cleanUrl(href) {
+    let u;
+    try { u = new URL(href); } catch { return null; }
+    if (u.protocol !== 'https:') return null;
+    const site = Object.keys(SITES).find(k => SITES[k].test(u.href));
+    if (!site) return null;
+    return { site, url: `${u.origin}${u.pathname}` };
+  }
+
+  // Keep only known fields with sane values: the storage never holds page HTML or free page text
+  // beyond a short title and locality.
+  function sanitize(e) {
+    if (!e || typeof e !== 'object') return null;
+    const loc = cleanUrl(e.url);
+    const id = str(e.id, 80);
+    if (!loc || !id) return null;
+    const history = (Array.isArray(e.history) ? e.history : [])
+      .map(p => ({ at: str(p && p.at, 30), price: pos(p && p.price) }))
+      .filter(p => p.at && p.price)
+      .slice(-MAX_HISTORY);
+    const score = e.score && typeof e.score === 'object' ? {
+      band: BANDS.includes(e.score.band) ? e.score.band : 'not_comparable',
+      score: num(e.score.score),
+      expected_price: pos(e.score.expected_price),
+      municipality: str(e.score.municipality, 80),
+      nis: typeof e.score.nis === 'string' && /^\d{5}$/.test(e.score.nis) ? e.score.nis : null,
+      at: str(e.score.at, 30),
+    } : null;
+    const facts = {};
+    if (e.facts && typeof e.facts === 'object' && root.GoingRateExtract) {
+      Object.assign(facts, root.GoingRateExtract.toRequest(e.facts));
+    }
+    return {
+      id,
+      site: loc.site,
+      url: loc.url,
+      title: str(e.title, 120) || 'Listing',
+      property_type: str(e.property_type, 20),
+      postcode: str(e.postcode, 12),
+      locality: str(e.locality, 80),
+      living_area: pos(e.living_area),
+      plot_area: pos(e.plot_area),
+      epc: str(e.epc, 4),
+      saved_at: str(e.saved_at, 30) || new Date().toISOString(),
+      saved_price: pos(e.saved_price),
+      price: pos(e.price),
+      seen_at: str(e.seen_at, 30),
+      gone: e.gone === true,
+      history,
+      score,
+      facts,
+      note: str(e.note, MAX_NOTE) || '',
+    };
+  }
+
+  function readAll() {
+    const s = area();
+    if (!s) return Promise.resolve([]);
+    return new Promise(resolve => {
+      try {
+        s.get({ [KEY]: [] }, v => {
+          let err = null;
+          try { err = chrome.runtime.lastError; } catch { /* context gone */ }
+          const list = !err && v && Array.isArray(v[KEY]) ? v[KEY] : [];
+          resolve(list.map(sanitize).filter(Boolean));
+        });
+      } catch { resolve([]); }
+    });
+  }
+
+  function writeAll(list) {
+    const s = area();
+    if (!s) return Promise.resolve(false);
+    const clean = list.map(sanitize).filter(Boolean).slice(0, MAX_ENTRIES);
+    return new Promise(resolve => {
+      try {
+        s.set({ [KEY]: clean }, () => {
+          let err = null;
+          try { err = chrome.runtime.lastError; } catch { /* context gone */ }
+          resolve(!err);
+        });
+      } catch { resolve(false); }
+    });
+  }
+
+  // Writes are serialised so two quick clicks (or two tabs in this page) never lose an update.
+  let chain = Promise.resolve();
+  function mutate(fn) {
+    const next = chain.then(async () => {
+      const list = await readAll();
+      const out = fn(list);
+      const result = out && out.result;
+      const ok = await writeAll(out ? out.list : list);
+      return ok ? result : Promise.reject(new Error('Could not save the watchlist'));
+    });
+    chain = next.catch(() => {});
+    return next;
+  }
+
+  const list = () => readAll();
+  const get = id => readAll().then(l => l.find(e => e.id === id) || null);
+
+  // Build an entry from what the panel or a search badge knows. `ex` is extract()'s {body}, `data` the
+  // API answer (may be null when no score is available).
+  function entryFrom({ id, url, title, body, data, now }) {
+    const b = body || {};
+    const d = data && typeof data === 'object' && data.covered !== false && !data.error ? data : null;
+    const at = now || new Date().toISOString();
+    const price = pos(b.asking_price);
+    return {
+      id, url, title,
+      property_type: b.property_type, postcode: b.postcode, locality: b.locality,
+      living_area: b.living_area, plot_area: b.plot_area, epc: b.epc,
+      saved_at: at, saved_price: price, price, seen_at: at,
+      history: price ? [{ at, price }] : [],
+      score: d ? { band: d.band, score: d.score, expected_price: d.expected_price,
+        municipality: d.municipality && d.municipality.name, nis: d.municipality && d.municipality.nis, at } : null,
+      facts: b,
+    };
+  }
+
+  function add(entry) {
+    const e = sanitize(entry);
+    if (!e) return Promise.reject(new Error('This listing cannot be saved'));
+    return mutate(l => {
+      const rest = l.filter(x => x.id !== e.id);
+      if (rest.length >= MAX_ENTRIES) return { list: l, result: { added: false, full: true } };
+      return { list: [e, ...rest], result: { added: true, entry: e } };
+    });
+  }
+
+  const remove = id => mutate(l => ({ list: l.filter(x => x.id !== id), result: true }));
+  const clear = () => mutate(() => ({ list: [], result: true }));
+
+  function setNote(id, note) {
+    return mutate(l => ({ list: l.map(x => (x.id === id ? Object.assign({}, x, { note: str(note, MAX_NOTE) || '' }) : x)), result: true }));
+  }
+
+  // The user opened this listing again (or saw it in search results): record its current price and
+  // score. Only for entries already on the list; returns the updated entry, or null.
+  function observe(id, { body, data, gone, now } = {}) {
+    return mutate(l => {
+      const i = l.findIndex(x => x.id === id);
+      if (i < 0) return { list: l, result: null };
+      const at = now || new Date().toISOString();
+      const e = Object.assign({}, l[i], { seen_at: at, gone: gone === true });
+      const price = body ? pos(body.asking_price) : null;
+      if (price) {
+        const last = e.history.length ? e.history[e.history.length - 1].price : null;
+        if (last !== price) e.history = [...e.history, { at, price }].slice(-MAX_HISTORY);
+        e.price = price;
+        if (body) e.facts = body;
+      }
+      const d = data && typeof data === 'object' && data.covered !== false && !data.error ? data : null;
+      if (d) e.score = { band: d.band, score: d.score, expected_price: d.expected_price,
+        municipality: d.municipality && d.municipality.name, nis: d.municipality && d.municipality.nis, at };
+      const next = l.slice();
+      next[i] = e;
+      return { list: next, result: sanitize(e) };
+    });
+  }
+
+  // A short title built from the facts only (never from the page's own free text).
+  const TYPE_LABEL = { house: 'House', apartment: 'Apartment', land: 'Building land', other: 'Property' };
+  function titleFor(body) {
+    const b = body || {};
+    const where = [str(b.locality, 60), str(b.postcode, 12) ? `(${b.postcode})` : null].filter(Boolean).join(' ');
+    return [TYPE_LABEL[b.property_type] || 'Property', where].filter(Boolean).join(' · ');
+  }
+  const idFor = (site, listingId) => (listingId ? `${site}:${String(listingId).slice(0, 60)}` : null);
+
+  // Price change since saving: {from, to, diff, pct} or null when unchanged/unknown.
+  function priceChange(e) {
+    if (!e || !e.saved_price || !e.price || e.saved_price === e.price) return null;
+    return { from: e.saved_price, to: e.price, diff: e.price - e.saved_price, pct: (e.price - e.saved_price) / e.saved_price };
+  }
+
+  function onChange(cb) {
+    try {
+      chrome.storage.onChanged.addListener((changes, name) => {
+        if (name !== 'local' || !(KEY in changes)) return;
+        const v = changes[KEY].newValue;
+        cb((Array.isArray(v) ? v : []).map(sanitize).filter(Boolean));
+      });
+    } catch { /* no storage: nothing to watch */ }
+  }
+
+  // CSV for spreadsheets. Cells that start with = + - @ are prefixed so a spreadsheet never runs them.
+  function toCSV(entries) {
+    const cols = ['title', 'locality', 'postcode', 'property_type', 'living_area', 'plot_area', 'epc',
+      'saved_price', 'price', 'change_pct', 'going_rate', 'score_band', 'under_going_rate_pct', 'saved_at', 'seen_at', 'note', 'url'];
+    const cell = v => {
+      if (v === null || v === undefined) return '';
+      let s = String(v);
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+      return /[",;\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const rows = entries.map(e => {
+      const ch = priceChange(e);
+      return [e.title, e.locality, e.postcode, e.property_type, e.living_area, e.plot_area, e.epc,
+        e.saved_price, e.price, ch ? (ch.pct * 100).toFixed(1) : '',
+        e.score && e.score.expected_price, e.score && e.score.band,
+        e.score && e.score.score != null ? (e.score.score * 100).toFixed(1) : '',
+        e.saved_at, e.seen_at, e.note, e.url].map(cell).join(',');
+    });
+    return [cols.join(','), ...rows].join('\r\n');
+  }
+
+  root.GoingRateWatchlist = { KEY, titleFor, idFor, MAX_ENTRIES, MAX_NOTE, cleanUrl, sanitize, entryFrom, list, get, add, remove, clear, setNote, observe, priceChange, onChange, toCSV };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

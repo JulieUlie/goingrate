@@ -49,8 +49,24 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink-2);
 }
 .toggle:hover { background: var(--soft); }
+.toggle:focus-visible, .watch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .toggle svg { width: 16px; height: 16px; transition: none; }
 .gr.collapsed .toggle svg { transform: rotate(180deg); }
+.watch {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink-2); padding: 0;
+}
+.watch:hover { background: var(--soft); }
+.watch svg { width: 16px; height: 16px; }
+.watch[aria-pressed="true"] { color: #b7791f; border-color: currentColor; }
+.watch[aria-pressed="true"] svg path { fill: currentColor; }
+.watch[hidden] { display: none; }
+.watch:disabled { opacity: .5; cursor: default; }
+.watchinfo { margin: 0 0 10px; padding: 7px 10px; border-radius: 8px; background: var(--soft); border: 1px solid var(--line); font-size: 13px; }
+.watchinfo b { font-weight: 600; }
+.watchinfo .down { color: var(--under); font-weight: 600; }
+.watchinfo .up { color: var(--over); font-weight: 600; }
+.watchinfo a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .gr.collapsed .body { display: none; }
 .gr.collapsed { width: auto; }
 .body { padding: 12px; overflow-y: auto; overscroll-behavior: contain; }

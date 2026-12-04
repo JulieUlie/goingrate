@@ -1,7 +1,8 @@
 // Going Rate for Immoweb, content script. Runs only on the Immoweb listing page the user opened:
 // reads that page's facts (extract.js), asks the Going Rate API for a score and shows the panel.
-// No crawling, no other pages, no listing data stored: results live in memory for this tab only.
-// The toolbar switch (settings.js) hides and shows the panel live.
+// No crawling, no other pages. Scores live in memory for this tab only; a listing is stored only when
+// the user adds it to the watchlist (watchlist.js, this browser only). The toolbar switch (settings.js)
+// hides and shows the panel live.
 (function () {
   'use strict';
   if (globalThis.__goingRateContentLoaded) return;
@@ -13,6 +14,7 @@
   const P = globalThis.GoingRatePanel;
   const N = globalThis.GoingRateNet;
   const S = globalThis.GoingRateSettings;
+  const W = globalThis.GoingRateWatchlist;
 
   const cache = new Map();      // listing id -> API answer; memory only, this tab, this page load
   let panel = null;
@@ -20,10 +22,12 @@
   let lastHref = null;
   let runId = 0;
   let enabled = null;           // null until the settings are read
+  let current = null;           // {id, url, ex} of the listing on screen, for the watchlist star
+  let watchBusy = false;
 
   function ensurePanel() {
     if (!panel || !panel.host.isConnected) {
-      panel = P.create(document, { onRetry: () => run(true), onReload: () => location.reload() });
+      panel = P.create(document, { onRetry: () => run(true), onReload: () => location.reload(), onWatch: toggleWatch });
     }
     return panel;
   }
@@ -31,6 +35,50 @@
     if (panel) panel.destroy();
     panel = null;
     shownFor = null;
+    current = null;
+  }
+
+  // ---------------------------------------------------------------- watchlist
+  // Shows the star for the listing on screen. Adding needs a readable listing with a price; a saved
+  // listing can always be removed (even once it shows "sold" or "price on request").
+  async function refreshWatch(observe) {
+    const c = current;
+    if (!c || !panel || !W) return;
+    let entry = await W.get(c.id);
+    if (current !== c || !panel) return;
+    if (entry && observe) {
+      const data = cache.get(c.ex.listingId) || null;
+      const gone = c.ex.status === 'sold';
+      entry = (await W.observe(c.id, { body: c.ex.status === 'ok' ? c.ex.body : null, data, gone }).catch(() => null)) || entry;
+      if (current !== c || !panel) return;
+    }
+    panel.setWatch({ available: !!entry || c.ex.status === 'ok', saved: !!entry, busy: watchBusy, entry, change: W.priceChange(entry) });
+  }
+
+  async function toggleWatch(add) {
+    const c = current;
+    if (!c || watchBusy) return;
+    watchBusy = true;
+    await refreshWatch(false);
+    try {
+      if (add) {
+        const res = await W.add(W.entryFrom({ id: c.id, url: c.url, title: W.titleFor(c.ex.body), body: c.ex.body, data: cache.get(c.ex.listingId) || null }));
+        if (panel) panel.watchMessage(res && res.full ? `Your watchlist is full (${W.MAX_ENTRIES} listings). Remove one first.` : 'Added to your watchlist');
+      } else {
+        await W.remove(c.id);
+        if (panel) panel.watchMessage('Removed from your watchlist');
+      }
+    } catch {
+      if (panel) panel.watchMessage('The watchlist could not be saved. Try again.');
+    } finally {
+      watchBusy = false;
+      refreshWatch(false);
+    }
+  }
+
+  function setCurrent(ex) {
+    const loc = W && W.cleanUrl(location.href);
+    current = loc && ex.listingId ? { id: W.idFor(loc.site, ex.listingId), url: loc.url, ex } : null;
   }
 
   // Direct call, used when the extension background is not available. No cookies, no referrer:
@@ -92,9 +140,11 @@
 
     const p = ensurePanel();
     shownFor = ex.listingId || null;
-    if (ex.status !== 'ok') { p.message(ex.status); return; }
+    setCurrent(ex);
+    if (ex.status !== 'ok') { p.message(ex.status); refreshWatch(true); return; }
+    refreshWatch(false);
 
-    if (!force && cache.has(ex.listingId)) { render(p, cache.get(ex.listingId), ex); return; }
+    if (!force && cache.has(ex.listingId)) { render(p, cache.get(ex.listingId), ex); refreshWatch(true); return; }
     p.loading();
     const res = await requestScore(ex.body);
     if (my !== runId || !enabled || !panel) return;   // moved on, or switched off meanwhile
@@ -114,6 +164,7 @@
       cache.set(ex.listingId, res.data);
       render(p, res.data, ex);
     }
+    refreshWatch(true);   // a saved listing records today's price (and score, when there is one)
   }
 
   // Immoweb may change the URL without a reload. Re-run when the listing in the URL changes.
@@ -150,6 +201,7 @@
     if (!enabled) { runId++; removePanel(); }
     else run(false);   // a score already fetched on this page comes from memory, no new request
   }
+  if (W) W.onChange(() => refreshWatch(false));   // e.g. removed from the popup
   S.onChange(apply);
   S.get().then(apply);
 })();

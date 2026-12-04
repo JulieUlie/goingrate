@@ -192,7 +192,20 @@
     <button class="icon-btn about-close" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2 id="immoweb-title">Going Rate on Immoweb</h2>
     <p class="lead">Browse Immoweb as usual. On every listing you open, a Going Rate panel shows the going rate, how far the price is above or below it, the risk flags and the total cost to buy. It also shows a small badge on the search results you scroll past.</p>
-    <p>Click the Going Rate button in your browser’s toolbar to switch the panel or the search badges off and on at any time.</p>
+    <h3 id="ext-where">Where it works</h3>
+    <ul class="ext-list">
+      <li><b>Immoweb listing pages</b> (immoweb.be, in Dutch <code>/nl/zoekertje/…</code>, French <code>/fr/annonce/…</code> or English <code>/en/classified/…</code>): the Going Rate panel.</li>
+      <li><b>Immoweb search results</b> (<code>/nl/zoeken</code>, <code>/fr/recherche</code>, <code>/en/search</code>): a badge on each result.</li>
+      <li>Only houses, apartments and plots for sale in <b>Antwerpen, Limburg, Oost-Vlaanderen and Vlaams-Brabant</b> get a score. Other places show “Not covered here”. Other websites are not supported (yet).</li>
+    </ul>
+    <h3 id="ext-can">What you can do with it</h3>
+    <ul class="ext-list">
+      <li><b>See the going rate</b> on a listing: how far the asking price is above or below it, with confidence, risk flags and the total cost to buy.</li>
+      <li><b>Scan search results</b>: green, grey or red badges (under, fair, over). Click one for the details.</li>
+      <li><b>Keep a watchlist</b>: click the ☆ in the panel or in a badge’s details. When you open a saved listing again, it records the new price and shows the change since you saved it.</li>
+      <li><b>Manage the watchlist</b> from the toolbar button, or on the full watchlist page: sort it (for example by biggest price drop), add your own notes, refresh the going rates, export to CSV (Excel) or clear it.</li>
+      <li><b>Switch it off and on</b>: the toolbar button has switches for the panel and for the search badges.</li>
+    </ul>
     <p><a class="goto" id="ext-download" href="downloads/going-rate-immoweb.zip" download>Download the extension (Chrome, Edge, Brave)</a></p>
     <h3>Install in one minute</h3>
     <ol class="steps">
@@ -202,7 +215,7 @@
       <li>Open any house, apartment or plot for sale on Immoweb in Antwerpen, Limburg, Oost-Vlaanderen or Vlaams-Brabant.</li>
     </ol>
     <h3>What it sends, and what it does not</h3>
-    <p>The extension runs only in your own browser, on the Immoweb page you opened yourself. From that one page it sends Going Rate only the facts it needs for the score: property type, asking price, postcode, municipality, street and house number, living and plot area, number of facades, building year, EPC label, sale type, map position and the P and G flood scores. Going Rate uses the address only to look up the municipality with the Digitaal Vlaanderen geolocation service, and stores nothing. It never copies, stores or publishes Immoweb listings, never opens other pages, and sends no link, photos, descriptions or contact details.</p>
+    <p>The extension runs only in your own browser, on the Immoweb page you opened yourself. From that one page it sends Going Rate only the facts it needs for the score: property type, asking price, postcode, municipality, street and house number, living and plot area, number of facades, building year, EPC label, sale type, map position and the P and G flood scores. Going Rate uses the address only to look up the municipality with the Digitaal Vlaanderen geolocation service, and stores nothing. Your watchlist stays only in your own browser and is never sent anywhere. It never copies, stores or publishes Immoweb listings, never opens other pages, and sends no link, photos, descriptions or contact details.</p>
     <p class="fine">Not investment advice. Going rates come from Statbel's notarial sale prices.</p>
   </div>
 </dialog>

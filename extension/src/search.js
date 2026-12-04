@@ -18,6 +18,7 @@
   const X = globalThis.GoingRateExtract;
   const N = globalThis.GoingRateNet;
   const S = globalThis.GoingRateSettings;
+  const W = globalThis.GoingRateWatchlist;
   const CARD_SEL = 'article.card--result';
   const HOST_CLASS = 'goingrate-badge';
   const LEVEL_ORDER = { high: 0, medium: 1, low: 2, info: 3 };
@@ -37,6 +38,8 @@
   let flushTimer = null, scanTimer = null;
   let openPop = null;
   let live = null;
+  let watched = new Map();       // watchlist id -> entry (this browser's watchlist, read from local storage)
+  const observedIds = new Set(); // watched listings whose price was already recorded on this page
 
   const CSS = `
 :host { all: initial; display: inline-block; position: relative; vertical-align: middle;
@@ -83,6 +86,13 @@ button.b::before { content: ""; width: 7px; height: 7px; border-radius: 50%; bac
 .pop button.retry { all: unset; box-sizing: border-box; cursor: pointer; margin-top: 6px; padding: 5px 12px; border-radius: 8px;
   background: #1f4fd1; color: #fff; font-weight: 600; }
 .pop button.retry:focus-visible { outline: 2px solid #1f4fd1; outline-offset: 2px; }
+button.b.w::after { content: "★"; color: #b7791f; margin-left: 1px; }
+.pop button.watch { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  margin-top: 6px; padding: 4px 10px; border-radius: 8px; border: 1px solid #d9d6cc; background: #fff; color: #1d2024; font-weight: 600; }
+.pop button.watch[aria-pressed="true"] { border-color: #b7791f; color: #8a5a12; background: #fdf6ec; }
+.pop button.watch:focus-visible { outline: 2px solid #1f4fd1; outline-offset: 2px; }
+.pop .wnote { color: #4a5059; font-size: 12px; }
+.pop .wnote .down { color: #1a7a43; font-weight: 600; } .pop .wnote .up { color: #b42f2f; font-weight: 600; }
 `;
   const LIVE_CSS = `:host { all: initial; }
 p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }`;
@@ -179,6 +189,64 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     return nodes;
   }
 
+  // Watchlist button (and price change for a saved listing) at the bottom of a badge's details.
+  function watchNodes(badge) {
+    if (!W || !badge.wid) return [];
+    const e = watched.get(badge.wid) || null;
+    const ok = badge.last && badge.last.body && !badge.last.reasonKey;
+    if (!e && !ok) return [];
+    const nodes = [];
+    const ch = W.priceChange(e);
+    if (ch) {
+      const pct = Math.abs(ch.pct * 100).toFixed(1).replace(/\.0$/, '');
+      nodes.push(h('p', { class: 'wnote' }, `Saved at ${eur.format(ch.from)}, now `,
+        h('span', { class: ch.diff < 0 ? 'down' : 'up', text: `${ch.diff < 0 ? '−' : '+'}${pct}%` })));
+    }
+    nodes.push(h('button', {
+      type: 'button', class: 'watch', 'aria-pressed': String(!!e),
+      text: e ? '★ On watchlist (remove)' : '☆ Add to watchlist',
+      onclick: () => toggleWatch(badge, !e),
+    }));
+    return nodes;
+  }
+
+  async function toggleWatch(badge, add) {
+    const last = badge.last || {};
+    try {
+      if (add) {
+        const res = await W.add(W.entryFrom({ id: badge.wid, url: badge.url, title: W.titleFor(last.body), body: last.body, data: last.d }));
+        announce(res && res.full ? `Your watchlist is full (${W.MAX_ENTRIES} listings). Remove one first.` : 'Added to your watchlist');
+      } else {
+        await W.remove(badge.wid);
+        announce('Removed from your watchlist');
+      }
+      watched = new Map((await W.list()).map(e => [e.id, e]));
+    } catch {
+      announce('The watchlist could not be saved. Try again.');
+    }
+    refreshWatchMarks();
+    const btn = badge.pop.querySelector('button.watch');
+    if (btn) btn.focus();
+  }
+
+  // Star on the badges of saved listings; details re-drawn so their button shows the new state.
+  function refreshWatchMarks() {
+    for (const set of badgesById.values()) for (const b of set) {
+      if (!b.host.isConnected || !b.wid) continue;
+      b.btn.classList.toggle('w', watched.has(b.wid));
+      if (b.state === 'done') b.redraw();
+    }
+  }
+
+  // A saved listing seen in these results: record its current price (once per page).
+  function observeWatched(id, body, data) {
+    if (!W) return;
+    const wid = W.idFor('immoweb', id);
+    if (!watched.has(wid) || observedIds.has(wid)) return;
+    observedIds.add(wid);
+    W.observe(wid, { body, data }).catch(() => {});
+  }
+
   function closePop(refocus) {
     if (!openPop) return;
     const { btn, pop } = openPop;
@@ -202,7 +270,7 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
   }
 
   // One badge (shadow root, so Immoweb's styles do not leak in), inside the card's price line.
-  function makeBadge(card, id) {
+  function makeBadge(card, id, url) {
     const host = document.createElement('span');
     host.className = HOST_CLASS;
     const root = host.attachShadow({ mode: 'open' });
@@ -212,7 +280,9 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     const pop = h('div', { class: 'pop', id: popId, role: 'group', 'aria-label': 'Going Rate details', hidden: true });
     wrap.append(btn, pop);
     root.append(h('style', { text: CSS }), wrap);
-    const badge = { id, host, wrap, btn, pop, state: null };
+    const loc = W && url ? W.cleanUrl(url) : null;
+    const badge = { id, host, wrap, btn, pop, state: null, last: null,
+      wid: W && id && loc ? W.idFor(loc.site, id) : null, url: loc ? loc.url : null };
 
     // Clicks on the badge never reach Immoweb's card (no navigation), except our own links.
     const stop = e => { e.stopPropagation(); };
@@ -243,13 +313,17 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     };
     badge.set = (d, body, reasonKey) => {
       badge.state = 'done';
+      badge.last = { d, body, reasonKey };
       const v = reasonKey ? { text: 'no score', cls: 'none', say: 'no score' } : verdict(d);
       wrap.className = v.cls;
       btn.textContent = v.text;
       btn.removeAttribute('aria-busy');
       btn.setAttribute('aria-label', `Going Rate: ${v.say}. Show details`);
-      pop.replaceChildren(...popContent(d, body, reasonKey));
+      pop.replaceChildren(...popContent(d, body, reasonKey), ...watchNodes(badge));
+      btn.classList.toggle('w', !!(badge.wid && watched.has(badge.wid)));
+      if (badge.wid && watched.has(badge.wid)) btn.setAttribute('aria-label', `Going Rate: ${v.say}, on your watchlist. Show details`);
     };
+    badge.redraw = () => { if (badge.last) badge.set(badge.last.d, badge.last.body, badge.last.reasonKey); };
     badge.fail = why => {
       badge.state = 'err';
       wrap.className = 'err';
@@ -294,7 +368,7 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     if (ex.status === 'unreadable' && !ex.cardId) return null;
     if (ex.status !== 'ok') { const b = makeBadge(card, null); b.set(null, null, ex.status); return b; }
     const id = ex.cardId;
-    const b = makeBadge(card, id);
+    const b = makeBadge(card, id, ex.cardUrl);
     const done = answers.get(id);
     if (done) b.set(done.data, done.body);
     else if (failed.has(id)) b.fail(failed.get(id).why);
@@ -356,7 +430,11 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     const items = group.map(g => Object.assign({ key: g.key }, X.toRequest(g.body)));
     const res = await N.withRetry(() => requestOnce(items));
     let scored = 0, missing = 0;
-    const settle = (g, data) => { answers.set(g.id, { body: g.body, data }); for (const b of badgesFor(g.id)) b.set(data, g.body); };
+    const settle = (g, data) => {
+      answers.set(g.id, { body: g.body, data });
+      for (const b of badgesFor(g.id)) b.set(data, g.body);
+      observeWatched(g.id, g.body, data);
+    };
     const fail = (g, why) => {
       requested.delete(g.id);
       failed.set(g.id, { body: g.body, why });
@@ -475,6 +553,10 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     });
   } catch { /* no runtime */ }
 
+  if (W) {
+    W.onChange(list => { watched = new Map(list.map(e => [e.id, e])); refreshWatchMarks(); });
+    W.list().then(list => { watched = new Map(list.map(e => [e.id, e])); refreshWatchMarks(); });
+  }
   S.onChange(apply);
   S.get().then(apply);
 })();

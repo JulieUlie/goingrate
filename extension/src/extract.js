@@ -228,7 +228,7 @@
       epc: epcM ? epcM[1] : null,
       auction: AUCTION_TEXT.test(flagText),
     });
-    return Object.assign({ cardId: urlInfo.id }, res);
+    return Object.assign({ cardId: urlInfo.id, cardUrl: link.href }, res);   // both stay in the page
   }
 
   // Fields with a fixed set of values; anything else is dropped.
