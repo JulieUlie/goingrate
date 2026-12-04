@@ -55,8 +55,6 @@ Immoweb's terms forbid automated copying and reuse of its listings, so they neve
 - Passing failures (network, 5xx, 429 with Retry-After) are retried once, then a Retry button appears; 4xx answers are never retried.
 - Nothing else is stored, crawled or published, and no other Immoweb page is fetched.
 
-- **Watchlist (1.3):** star a listing in the panel or a search badge. It is kept only in your browser (`chrome.storage.local`, never sent), records price changes when you see the listing again, and has a full page with sorting, notes, refreshed going rates and CSV export.
-
 Download it from the site ("Use on Immoweb"), or from `site/downloads/going-rate-immoweb.zip`. Install via `chrome://extensions` → Developer mode → Load unpacked.
 
 There are **no invented listings** in the app: the map shows only live public-sector sales (government, municipal and housing bodies).
@@ -143,7 +141,7 @@ backend/                 Python 3.14: ingestion, scoring, FastAPI
 worker/index.js          The same API on Cloudflare Workers: model.json (going rates) + live listings from KV + /api/score
 extension/               Chrome/Edge extension: Going Rate panel on Immoweb listing pages
 site/                    Leaflet front end (responsive: desktop, tablet, phone)
-tests/                   Playwright: API, scoring, desktop UI, tablet, phone and extension (150 tests)
+tests/                   Playwright: API, scoring, desktop UI, tablet, phone and extension (143 tests)
 ```
 
 ## Run locally

@@ -534,9 +534,9 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.3.0');
+  expect(manifest.version).toBe('1.4.0');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
-  for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/'))).toBe(true);
+  for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*')).toBe(true);
   expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
     'https://www.immoweb.be/en/search*']);
 });
@@ -592,7 +592,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.3\.0$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.4\.0$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
@@ -1241,5 +1241,49 @@ test.describe('watchlist', () => {
     expect(out.ok.score).toMatchObject({ band: 'not_comparable', score: null, nis: null });
     expect(out.ok.facts).toEqual({ asking_price: 1 });
     expect(out.ok.html).toBeUndefined();
+  });
+});
+
+// ------------------------------------------------------------------ 1.4: Idealista Spain (price per m² + watchlist, no API)
+test.describe('idealista spain', () => {
+  const URL_ES = 'https://www.idealista.com/inmueble/90000009/';
+  const esHtml = (price = '147.000 €', area = '59 m²', title = 'Dúplex en venta en Calle Inventada') => `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Synthetic</title></head>
+<body><main><h1 class="main-info__title"><span class="main-info__title-main">${title}</span><span class="main-info__title-minor">Pueblo Ficticio, Jaén</span></h1>
+<div class="info-data"><span class="info-data-price"><span class="txt-bold">${price}</span></span></div>
+<div class="info-features"><span>${area}</span><span>1 hab.</span></div><p class="comment">SECRET-ES-DESCRIPTION</p></main></body></html>`;
+  const star = (page: Page) => panel(page).getByRole('button', { name: /watchlist/i });
+
+  test('shows price per m², explains there is no going rate, asks no API', async ({ context, page, api, batch, others }) => {
+    await context.route(URL_ES + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: esHtml() }));
+    await page.goto(URL_ES);
+    await expect(panel(page).locator('.chip')).toHaveText(/2\.492\/m²/);
+    await expect(panel(page)).toContainText('No going rate for Spain yet');
+    await expect(panel(page)).toContainText('147.000');
+    expect(api.calls).toHaveLength(0);
+    expect(batch.calls).toHaveLength(0);
+    expect(others).toEqual([]);
+  });
+
+  test('watchlist: star saves it, a later price is recorded', async ({ context, page }) => {
+    let html = esHtml();
+    await context.route(URL_ES + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }));
+    await page.goto(URL_ES + '?xtmc=1');
+    await star(page).click();
+    await expect(star(page)).toHaveAttribute('aria-pressed', 'true');
+    const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+    const list = async () => sw.evaluate(async () => ((await (globalThis as any).chrome.storage.local.get('watchlist')).watchlist) || []);
+    const e = (await list())[0];
+    expect(e).toMatchObject({ id: 'idealista:90000009', site: 'idealista', url: URL_ES, title: 'Apartment · Calle Inventada, Pueblo Ficticio, Jaén', price: 147000, living_area: 59 });
+    expect(JSON.stringify(e)).not.toContain('SECRET');
+    html = esHtml('139.000 €');
+    await page.reload();
+    await expect(panel(page).locator('.watchinfo .down')).toHaveText(/139\.000 \(−5\.4%\)/);
+  });
+
+  test('rental listings get no panel', async ({ context, page }) => {
+    await context.route(URL_ES + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: esHtml('600 €/mes', '59 m²', 'Piso en alquiler en Calle Inventada') }));
+    await page.goto(URL_ES);
+    await page.waitForTimeout(800);
+    await expect(panel(page)).toHaveCount(0);
   });
 });

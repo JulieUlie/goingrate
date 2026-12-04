@@ -256,9 +256,23 @@
         c.note ? h('p', { class: 'note', text: c.note }) : null);
     }
 
+    // No going rate available (e.g. Spain): asking price, price per m² and an explanation.
+    function basic(b, note) {
+      box.removeAttribute('aria-busy');
+      const area = b.property_type === 'land' ? b.plot_area : b.living_area;
+      setChip(area ? `${eur.format(b.asking_price / area)}/m²` : 'n/a');
+      show(h('table', {}, h('tbody', {},
+          h('tr', {}, h('th', { scope: 'row', text: 'Asking price' }), h('td', { text: eur.format(b.asking_price) })),
+          h('tr', {}, h('th', { scope: 'row', text: b.property_type === 'land' ? 'Per m² plot' : 'Per m²' }), h('td', { text: area ? `${eur.format(b.asking_price / area)}/m²` : '—' })),
+          area ? h('tr', {}, h('th', { scope: 'row', text: 'Area' }), h('td', { text: `${int.format(area)} m²` })) : null)),
+        note ? h('p', { class: 'msg-title', text: note.title }) : null,
+        note ? h('p', { class: 'msg', text: note.text }) : null);
+      announce(`Going Rate: ${area ? eur.format(b.asking_price / area) + ' per square metre' : 'asking price shown'}`);
+    }
+
     function destroy() { host.remove(); }
 
-    return { host, loading, message, notCovered, error, result, destroy, setCollapsed, setWatch, watchMessage, isCollapsed: () => collapsed };
+    return { host, basic, loading, message, notCovered, error, result, destroy, setCollapsed, setWatch, watchMessage, isCollapsed: () => collapsed };
   }
 
   root.GoingRatePanel = { create, scoreSentence, shortScore, MESSAGES };

@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Going Rate for Immoweb",
   "short_name": "Going Rate",
-  "version": "1.3.0",
-  "description": "On Immoweb listings and search results you are viewing, compare the asking price with the Statbel going rate in Flanders, with risk flags, total cost and a private watchlist.",
+  "version": "1.4.0",
+  "description": "On Immoweb listings and search results, compare the asking price with the Statbel going rate in Flanders, with risk flags, total cost and a private watchlist. On Idealista Spain: price per m² and the watchlist.",
   "homepage_url": "https://goingrate.julietous.workers.dev/",
   "minimum_chrome_version": "111",
   "icons": {
@@ -59,6 +59,20 @@
         "src/watchlist.js",
         "src/net.js",
         "src/search.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.idealista.com/inmueble/*"
+      ],
+      "js": [
+        "src/extract.js",
+        "src/settings.js",
+        "src/watchlist.js",
+        "src/styles.js",
+        "src/panel.js",
+        "src/idealista.js"
       ],
       "run_at": "document_idle"
     }

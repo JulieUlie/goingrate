@@ -11,7 +11,7 @@
   const MAX_ENTRIES = 200;
   const MAX_HISTORY = 24;
   const MAX_NOTE = 300;
-  const SITES = { immoweb: /^https:\/\/www\.immoweb\.be\//i };
+  const SITES = { immoweb: /^https:\/\/www\.immoweb\.be\//i, idealista: /^https:\/\/www\.idealista\.com\/inmueble\//i };
 
   function area() {
     try { return (root.chrome && chrome.storage && chrome.storage.local) || null; } catch { return null; }

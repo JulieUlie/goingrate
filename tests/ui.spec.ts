@@ -319,7 +319,7 @@ test('a #m-<nis> deep link opens the municipality and "Show listings here" only 
 test('clicking a municipality on the going-rate layer opens its panel', async ({ page }) => {
   await page.getByRole('button', { name: /Map layers/ }).click();
   await page.getByLabel(/Going rate per municipality/).check();
-  const path = page.locator('.leaflet-overlay-pane path').first();
+  const path = page.locator('.leaflet-overlay-pane path').filter({ visible: true }).first();
   await expect(path).toBeVisible();
   await path.dispatchEvent('click');
   await expect(page.getByRole('complementary', { name: 'Municipality going rates' }).locator('.d-title')).not.toHaveText('');
