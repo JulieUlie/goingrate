@@ -534,9 +534,9 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.4.0');
+  expect(manifest.version).toBe('1.5.0');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
-  for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*')).toBe(true);
+  for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*')).toBe(true);
   expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
     'https://www.immoweb.be/en/search*']);
 });
@@ -592,7 +592,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.4\.0$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.5\.0$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
@@ -1328,5 +1328,36 @@ test.describe('guards', () => {
       catch (e: any) { return e.message; }
     });
     expect(out).toBe('Could not save the watchlist');
+  });
+});
+
+// ------------------------------------------------------------------ 1.5: Fotocasa (same as Idealista: price per m² + watchlist)
+test.describe('fotocasa spain', () => {
+  const URL_FC = 'https://www.fotocasa.es/es/comprar/vivienda/pueblo-ficticio/no-amueblado/190000009/d';
+  const fcHtml = (price = '55.000 €') => `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Synthetic</title>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Jaén"},{"@type":"ListItem","position":2,"name":"Comarca Ficticia"},{"@type":"ListItem","position":3,"name":"Pueblo Ficticio"},{"@type":"ListItem","position":4,"name":"Centro"}]}</script></head>
+<body><main><h1 class="text-x font-bold">Casa o chalet en venta en Calle Inventada, Centro</h1>
+<section aria-label="Precio del inmueble"><span>${price}</span></section>
+<ul><li><span>3 habs.</span></li><li><span>152 m²</span></li><li><span>122 m² terreno</span></li></ul><p>SECRET-FC-DESCRIPTION</p></main></body></html>`;
+  const star = (page: Page) => panel(page).getByRole('button', { name: /watchlist/i });
+
+  test('price per m² from the labelled price and the area, watchlist with breadcrumb town, no API', async ({ context, page, api, others }) => {
+    let html = fcHtml();
+    await context.route(URL_FC + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }));
+    await page.goto(URL_FC + '?from=list');
+    await expect(panel(page).locator('.chip')).toHaveText(/362\/m²/);
+    await expect(panel(page)).toContainText('No going rate for Spain yet');
+    await star(page).click();
+    await expect(star(page)).toHaveAttribute('aria-pressed', 'true');
+    const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+    const list = async () => sw.evaluate(async () => ((await (globalThis as any).chrome.storage.local.get('watchlist')).watchlist) || []);
+    const e = (await list())[0];
+    expect(e).toMatchObject({ id: 'fotocasa:190000009', site: 'fotocasa', url: URL_FC, title: 'House · Calle Inventada, Centro, Pueblo Ficticio', price: 55000, living_area: 152 });
+    expect(JSON.stringify(e)).not.toContain('SECRET');
+    html = fcHtml('49.500 €');
+    await page.reload();
+    await expect(panel(page).locator('.watchinfo .down')).toHaveText(/49\.500 \(−10%\)/);
+    expect(api.calls).toHaveLength(0);
+    expect(others).toEqual([]);
   });
 });

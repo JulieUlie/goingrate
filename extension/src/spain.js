@@ -1,20 +1,49 @@
-// Going Rate on Idealista Spain (www.idealista.com/inmueble/<id>/), content script. Reads only the
+// Going Rate on Spanish portals (Idealista /inmueble/<id>/ and Fotocasa /comprar/.../<id>/d), content script. Reads only the
 // listing page the user opened, from its visible text: price, built area, type and place. There is no
 // official going rate for Spain that can be loaded live yet, so the panel shows the price per m² and
 // the watchlist star; nothing is sent to any server.
 (function () {
   'use strict';
-  if (globalThis.__goingRateIdealistaLoaded) return;
-  globalThis.__goingRateIdealistaLoaded = true;
+  if (globalThis.__goingRateSpainLoaded) return;
+  globalThis.__goingRateSpainLoaded = true;
 
   const P = globalThis.GoingRatePanel;
   const S = globalThis.GoingRateSettings;
   const W = globalThis.GoingRateWatchlist;
   const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
 
+  const IDEALISTA = /^https:\/\/www\.idealista\.com\/inmueble\/(\d{4,12})\/?/i;
+  const FOTOCASA = /^https:\/\/www\.fotocasa\.es\/[a-z]{2}\/comprar\/[^/?#]+\/[^/?#]+\/[^/?#]+\/(\d{5,12})\/d\b/i;
   function listingId(href) {
-    const m = /^https:\/\/www\.idealista\.com\/inmueble\/(\d{4,12})\/?/i.exec(href || '');
+    const m = IDEALISTA.exec(href || '') || FOTOCASA.exec(href || '');
     return m ? m[1] : null;
+  }
+
+  // Fotocasa: classes are generated, so read by meaning: the labelled price region, the h1, the first
+  // "N m²" item (not "N m² terreno") and the municipality from the page's breadcrumb data.
+  function fotocasa(doc, id) {
+    const title = text(doc.querySelector('main h1') || doc.querySelector('h1'));
+    if (!title) return { status: 'unreadable', id };
+    const priceText = text(doc.querySelector('[aria-label="Precio del inmueble"]'));
+    const asking = /€/.test(priceText) ? amount(priceText) : null;
+    if (!asking || asking < 1000) return { status: 'price_on_request', id };
+    const areaEl = [...doc.querySelectorAll('main li, main span')].find(e => /^\s*\d[\d.]*\s*m²\s*$/.test(e.textContent));
+    const area = areaEl ? amount(areaEl.textContent) : null;
+    let town = null;
+    for (const s of doc.querySelectorAll('script[type="application/ld+json"]')) {
+      try {
+        const j = JSON.parse(s.textContent);
+        if (j && j['@type'] === 'BreadcrumbList' && Array.isArray(j.itemListElement)) {
+          const named = j.itemListElement.filter(i => i && typeof i.name === 'string');
+          town = named.length >= 3 ? named[2].name : named.length ? named[named.length - 1].name : null;
+        }
+      } catch { /* not JSON */ }
+    }
+    const type = typeOf(title);
+    const zone = (title.match(/\ben venta en (.+)$/i) || [])[1] || '';
+    const locality = [zone, town].filter(Boolean).join(', ').slice(0, 80) || null;
+    return { status: 'ok', id, body: { property_type: type, asking_price: asking, locality,
+      living_area: type === 'land' ? null : area, plot_area: type === 'land' ? area : null } };
   }
 
   // "Dúplex en venta en San Bartolomé" -> apartment; casa/chalet/finca -> house; terreno/solar -> land.
@@ -31,6 +60,7 @@
   function extract(doc, href) {
     const id = listingId(href);
     if (!id) return { status: 'not_listing' };
+    if (FOTOCASA.test(href)) return fotocasa(doc, id);
     const title = text(doc.querySelector('.main-info__title-main') || doc.querySelector('h1'));
     if (!title) return { status: 'unreadable', id };
     if (/\balquiler\b/i.test(title)) return { status: 'not_for_sale', id };
@@ -104,7 +134,8 @@
     refreshWatch();
   }
 
-  setInterval(() => { if (enabled && location.href !== lastHref) run(); }, 1000);
+  // Single-page navigation (Fotocasa): re-read on a URL change, and again once the new listing is on screen.
+  setInterval(() => { if (enabled && location.href !== lastHref) { run(); setTimeout(() => { if (enabled) run(); }, 1500); } }, 1000);
   try {
     chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (!msg || msg.type !== 'goingrate:ping' || sender.id !== chrome.runtime.id) return false;
@@ -117,5 +148,5 @@
   function apply(s) { if (s.enabled === enabled) return; enabled = s.enabled; run(); }
   S.onChange(apply);
   S.get().then(apply);
-  globalThis.GoingRateIdealista = { extract, typeOf };
+  globalThis.GoingRateSpain = { extract, typeOf };
 })();
