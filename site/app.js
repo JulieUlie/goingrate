@@ -3,9 +3,29 @@
   'use strict';
 
   const $ = s => document.querySelector(s);
-  const eur = new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-  const int = new Intl.NumberFormat('nl-BE', { maximumFractionDigits: 0 });
-  const fmtDate = d => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  // ---------------------------------------------------------------- language
+  // UI texts live in window.GRi18n (i18n.js). /api/* gets lang=, so the worker translates its own texts too.
+  const GRI = window.GRi18n || { LANGS: ['en'], dict: { en: {} }, NUM_LOCALE: { en: 'nl-BE' }, DATE_LOCALE: { en: 'en-GB' }, pick: () => 'en' };
+  let lang = GRI.pick();
+  // t('key', { name: value }) fills {name}. A missing text falls back to English, then to the key itself.
+  const t = (key, vars) => {
+    let s = (GRI.dict[lang] || {})[key] ?? GRI.dict.en?.[key] ?? key;
+    if (vars) for (const k of Object.keys(vars)) s = s.split(`{${k}}`).join(vars[k]);
+    return s;
+  };
+  // base_one / base_other, chosen by the count.
+  const plural = (base, n, extra = {}) => t(`${base}_${n === 1 ? 'one' : 'other'}`, { n, ...extra });
+  let eur, int;
+  const dloc = () => GRI.DATE_LOCALE[lang] || 'en-GB';
+  function setFormats() {
+    const nl = GRI.NUM_LOCALE[lang] || 'nl-BE';
+    eur = new Intl.NumberFormat(nl, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+    int = new Intl.NumberFormat(nl, { maximumFractionDigits: 0 });
+  }
+  setFormats();
+  const fmtDate = d => new Date(d).toLocaleDateString(dloc(), { day: 'numeric', month: 'short', year: 'numeric' });
+  const dateTime = d => new Date(d).toLocaleString(dloc(), { dateStyle: 'medium', timeStyle: 'short' });
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const isWeb = u => typeof u === 'string' && /^https?:\/\//.test(u);
   // Source ids a listing counts for: its own source plus the sites it is also listed on (merged twins).
@@ -17,20 +37,22 @@
   const narrow = () => matchMedia('(max-width: 900px)').matches;
   const phone = () => matchMedia('(max-width: 600px)').matches;
 
-  const TYPE = { house: 'House', apartment: 'Apartment', land: 'Building land', other: 'Other property' };
-  const KEY = { house_23: 'houses with 2–3 facades', house_4: 'detached houses (4 facades)', house: 'houses',
-                apartment: 'apartments', land: 'building land' };
-  const SALE = { private: 'Private sale', auction: 'Online auction', public_sale: 'Government sale', forced_sale: 'Forced sale' };
+  const typeName = k => t(`type_${k}`);
+  const keyName = k => t(`key_${k}`);
+  const saleName = k => t(`sale_${k}`);
+  const levelName = l => (['high', 'medium', 'low', 'info'].includes(l) ? t(`lvl_${l}`) : l);
   const RISK_ORDER = { low: 0, medium: 1, high: 2 };
 
   const state = { meta: null, items: [], all: [], sources: new Map(), markers: new Map(), selected: null, muni: null,
-                  munis: null, sort: 'score' };
+                  munis: null, sort: 'score', count: 0 };
   // Listing sources are data-driven: any open source of these kinds in /api/meta, plus every source id
   // that appears in the listings, gets a filter chip and a row on the Sources page.
   const LISTING_KINDS = new Set(['government', 'municipal', 'housing', 'agency']);
 
   async function api(path) {
-    const r = await fetch(path, { headers: { accept: 'application/json' } });
+    const url = new URL(path, location.origin);
+    url.searchParams.set('lang', lang);
+    const r = await fetch(url, { headers: { accept: 'application/json' } });
     if (!r.ok) throw new Error(`${path}: ${r.status}`);
     return r.json();
   }
@@ -46,20 +68,34 @@
   const pinLayer = L.layerGroup().addTo(map);
   window.goingRateMap = map;   // used by scripts/og.mjs to frame the share banner
 
-  const wms = (url, layers, attribution, extra = {}) => L.tileLayer.wms(url, {
-    layers, format: 'image/png', transparent: true, version: '1.3.0', attribution, opacity: 0.6, ...extra });
+  // Overlay attributions are keyed, so they can change with the language (see refreshAttributions).
+  const attrLayers = [];       // [layer, attribution key]
+  const wms = (url, layers, attrKey, extra = {}) => {
+    const layer = L.tileLayer.wms(url, {
+      layers, format: 'image/png', transparent: true, version: '1.3.0', attribution: attrKey ? t(attrKey) : '', opacity: 0.6, ...extra });
+    if (attrKey) attrLayers.push([layer, attrKey]);
+    return layer;
+  };
   const overlays = {
     flood: L.layerGroup([
-      wms('https://inspirepub.waterinfo.be/arcgis/services/informatieplicht/overstromingsgevoelige_gebieden_fluviaal/MapServer/WMSServer', '0', 'Flood maps: Bron: VMM'),
+      wms('https://inspirepub.waterinfo.be/arcgis/services/informatieplicht/overstromingsgevoelige_gebieden_fluviaal/MapServer/WMSServer', '0', 'attr_flood'),
       wms('https://inspirepub.waterinfo.be/arcgis/services/informatieplicht/overstromingsgevoelige_gebieden_pluviaal/MapServer/WMSServer', '0', ''),
       wms('https://inspirepub.waterinfo.be/arcgis/services/informatieplicht/overstromingsgevoelige_gebieden_vanuit_de_zee/MapServer/WMSServer', '0', ''),
     ]),
     zoning: wms('https://www.mercator.vlaanderen.be/raadpleegdienstenmercatorpubliek/ows', 'lu:lu_gwp_gv',
-      'Zoning: Bron: Departement Omgeving (informative)', { opacity: 0.5 }),
+      'attr_zoning', { opacity: 0.5 }),
     parcels: wms('https://geo.api.vlaanderen.be/Adpf/wms', 'Adpf',
-      'Parcels: Bron: GRB, Digitaal Vlaanderen', { minZoom: 15, opacity: 0.8 }),
+      'attr_parcels', { minZoom: 15, opacity: 0.8 }),
     choropleth: null,
   };
+  function refreshAttributions() {
+    for (const [layer, key] of attrLayers) {
+      const on = map.hasLayer(layer);
+      if (on) map.removeLayer(layer);     // the control counts the old text out before it changes
+      layer.options.attribution = t(key);
+      if (on) map.addLayer(layer);
+    }
+  }
 
   function pinIcon(it) {
     const cls = ['pin', it.band, it.strong ? 'strong' : '', it.risk_level === 'high' ? 'risk' : '',
@@ -83,18 +119,20 @@
 
   // ---------------------------------------------------------------- texts
   function shortScore(it) {
-    if (it.band === 'not_comparable' || it.score == null) return 'n/a';
+    if (it.band === 'not_comparable' || it.score == null) return t('na');
     const p = Math.round(Math.abs(it.score) * 100);
     return it.score >= 0 ? `−${p}%` : `+${p}%`;
   }
   function scoreSentence(d) {
-    if (d.band === 'not_comparable' || d.score == null) return 'Not comparable with the going rate';
+    if (d.band === 'not_comparable' || d.score == null) return t('sc_nc');
     const p = Math.round(Math.abs(d.score) * 100);
-    if (d.band === 'fair') return p === 0 ? 'At the going rate' : `Around the going rate (${d.score >= 0 ? p + '% under' : p + '% over'})`;
-    if (d.band === 'under') return `${p}% under the going rate${d.strong ? ' (well under)' : ''}`;
-    return `${p}% over the going rate${d.strong ? ' (well over)' : ''}`;
+    if (d.band === 'fair') return p === 0 ? t('sc_at') : t(d.score >= 0 ? 'sc_around_under' : 'sc_around_over', { p });
+    if (d.band === 'under') return t(d.strong ? 'sc_under_strong' : 'sc_under', { p });
+    return t(d.strong ? 'sc_over_strong' : 'sc_over', { p });
   }
-  const areaText = it => it.area ? `${int.format(it.area)} m²${it.property_type === 'land' ? ' plot' : ''}` : 'area unknown';
+  const areaText = it => it.area
+    ? t(it.property_type === 'land' ? 'area_plot' : 'area_m2', { n: int.format(it.area) })
+    : t('area_unknown');
 
   // ---------------------------------------------------------------- list
   function sorted(items) {
@@ -108,17 +146,17 @@
   function renderList() {
     const b = map.getBounds();
     const inView = state.items.filter(it => b.contains([it.lat, it.lon]));
-    $('#result-count').textContent = `${inView.length} ${inView.length === 1 ? 'listing' : 'listings'}`;
+    $('#result-count').textContent = plural('n_listings', inView.length);
     const list = $('#list');
     if (!inView.length) {
-      list.innerHTML = `<li class="empty">${state.items.length ? 'No listings in this part of the map. Zoom out or move the map.' : 'No listings match these filters.'}</li>`;
+      list.innerHTML = `<li class="empty">${state.items.length ? t('empty_view') : t('empty_filters')}</li>`;
       return;
     }
     list.innerHTML = sorted(inView).slice(0, 150).map(it => {
       const flag = it.flags[0];
       const high = it.risk_level === 'high';
       return `<li><button type="button" class="item" data-id="${esc(it.id)}" aria-current="${state.selected === it.id}">
-        <span class="pill ${it.band} ${it.strong ? 'strong' : ''}"><span class="sr">${esc(scoreSentence(it))}</span><span aria-hidden="true">${it.band === 'not_comparable' ? 'n/a' : esc(shortScore(it))}</span></span>
+        <span class="pill ${it.band} ${it.strong ? 'strong' : ''}"><span class="sr">${esc(scoreSentence(it))}</span><span aria-hidden="true">${it.band === 'not_comparable' ? t('na') : esc(shortScore(it))}</span></span>
         <span class="item-text"><span class="item-title">${esc(it.title)}</span>
           <span class="item-line"><span class="price">${eur.format(it.asking_price)}</span> · ${esc(areaText(it))} · ${esc(it.municipality)}</span>
           ${flag ? `<span class="item-line flagline ${high ? 'high' : ''}">${high ? '▲' : '●'} ${esc(flag)}${it.flags.length > 1 ? ` +${it.flags.length - 1}` : ''}</span>` : ''}
@@ -159,27 +197,27 @@
   function describe() {
     const f = new FormData(form), out = [];
     const types = f.getAll('type'), bands = f.getAll('band'), epc = f.getAll('epc');
-    const names = { house: 'Houses', apartment: 'Apartments', land: 'Building land', other: 'Other property' };
-    if (f.get('no_stacked')) out.push({ key: 'stacked', text: 'No neighbours above or below' });
-    if (types.length < 4) out.push({ key: 'type', text: types.length ? types.map(t => names[t]).join(', ') : 'No property type' });
+    const names = { house: t('t_houses'), apartment: t('t_apartments'), land: t('t_land'), other: t('t_other_long') };
+    if (f.get('no_stacked')) out.push({ key: 'stacked', text: t('no_stacked') });
+    if (types.length < 4) out.push({ key: 'type', text: types.length ? types.map(ty => names[ty]).join(', ') : t('ch_no_type') });
     if (epc.length < EPC_ALL.length) {
       const labels = epc.filter(e => /^A\+*$|^[B-G]$/.test(e));
-      const parts = [labels.length ? `EPC ${labels.join(', ')}` : ''];
-      if (epc.includes('none')) parts.push('no label');
-      if (epc.includes('land')) parts.push('land (no EPC needed)');
-      out.push({ key: 'epc', text: epc.length ? parts.filter(Boolean).join(' or ') : 'No EPC label selected' });
+      const parts = [labels.length ? t('ch_epc', { list: labels.join(', ') }) : ''];
+      if (epc.includes('none')) parts.push(t('ch_nolabel'));
+      if (epc.includes('land')) parts.push(t('ch_land'));
+      out.push({ key: 'epc', text: epc.length ? parts.filter(Boolean).join(t('ch_or')) : t('ch_no_epc') });
     }
     const minA = f.get('min_area'), maxA = f.get('max_area');
-    if (minA || maxA) out.push({ key: 'area', text: minA && maxA ? `${minA}–${maxA} m²` : minA ? `At least ${minA} m²` : `At most ${maxA} m²` });
+    if (minA || maxA) out.push({ key: 'area', text: minA && maxA ? t('ch_area_range', { a: minA, b: maxA }) : minA ? t('ch_area_min', { a: minA }) : t('ch_area_max', { b: maxA }) });
     const minP = f.get('min_price'), maxP = f.get('max_price');
-    if (minP || maxP) out.push({ key: 'price', text: minP && maxP ? `${eur.format(minP)}–${eur.format(maxP)}` : minP ? `From ${eur.format(minP)}` : `Up to ${eur.format(maxP)}` });
-    if (Number(f.get('min_discount')) > 0) out.push({ key: 'discount', text: `At least ${f.get('min_discount')}% under` });
-    if (f.get('max_risk')) out.push({ key: 'risk', text: f.get('max_risk') === 'low' ? 'Low risk only' : 'Low and medium risk' });
+    if (minP || maxP) out.push({ key: 'price', text: minP && maxP ? t('ch_price_range', { a: eur.format(minP), b: eur.format(maxP) }) : minP ? t('ch_price_min', { a: eur.format(minP) }) : t('ch_price_max', { b: eur.format(maxP) }) });
+    if (Number(f.get('min_discount')) > 0) out.push({ key: 'discount', text: t('ch_disc', { n: f.get('min_discount') }) });
+    if (f.get('max_risk')) out.push({ key: 'risk', text: f.get('max_risk') === 'low' ? t('ch_risk_low') : t('ch_risk_med') });
     const srcs = f.getAll('source'), srcTotal = form.querySelectorAll('input[name=source]').length;
     if (srcTotal && srcs.length < srcTotal) {
-      out.push({ key: 'source', text: srcs.length ? `Source: ${srcs.map(id => state.sources.get(id)?.short || id).join(', ')}` : 'No source selected' });
+      out.push({ key: 'source', text: srcs.length ? t('ch_source', { list: srcs.map(id => state.sources.get(id)?.short || id).join(', ') }) : t('ch_no_source') });
     }
-    if (bands.length < 4) out.push({ key: 'band', text: `Score: ${bands.map(b => ({ under: 'under', fair: 'fair', over: 'over', not_comparable: 'not comparable' }[b])).join(', ') || 'none'}` });
+    if (bands.length < 4) out.push({ key: 'band', text: t('ch_score', { list: bands.length ? bands.map(b => t(`sw_${b}`)).join(', ') : t('sw_none') }) });
     return out;
   }
 
@@ -201,20 +239,20 @@
     const chips = describe(), def = isDefault(), total = state.meta?.counts?.listings;
     const bar = $('#filterbar');
     bar.classList.toggle('off', !chips.length);
-    $('#fb-title').textContent = !chips.length ? 'No filters' : def ? 'Default filters on' : 'Filters on';
-    $('#fb-count').textContent = total ? `· showing ${count} of ${total} listings` : `· ${count} listings`;
+    $('#fb-title').textContent = !chips.length ? t('fb_none') : def ? t('fb_default') : t('fb_on');
+    $('#fb-count').textContent = total ? t('fb_showing', { n: count, total }) : plural('fb_count', count);
     $('#fb-chips').innerHTML = chips.map(c =>
-      `<li><button type="button" data-key="${c.key}" aria-label="Remove filter: ${esc(c.text)}">${esc(c.text)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('');
+      `<li><button type="button" data-key="${c.key}" aria-label="${esc(t('fb_remove', { x: c.text }))}">${esc(c.text)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('');
     $('#fb-all').hidden = !chips.length;
-    $('#fb-all').textContent = total ? `Show all ${total}` : 'Show all';
+    $('#fb-all').textContent = total ? t('fb_show_all_n', { n: total }) : t('show_all');
     const badge = $('#filter-count');
     badge.hidden = !chips.length; badge.textContent = chips.length;
     const live = $('#fb-live'), m = state.meta;
     if (m) {
       live.hidden = false;
       live.innerHTML = m.live_status === 'ok'
-        ? `<b>${m.counts.real} live public-sector sales</b>, collected ${new Date(m.real_refreshed).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}, refreshed daily.`
-        : '<b>Live government sales are being refreshed.</b> They return after the next daily collection.';
+        ? t('live_ok_html', { n: m.counts.real, when: dateTime(m.real_refreshed) })
+        : t('live_wait_html');
     }
   }
   $('#fb-chips').addEventListener('click', e => {
@@ -236,14 +274,15 @@
       const data = checked('epc').length ? await api(`/api/listings?${q}`) : { count: 0, items: [] };
       if (seq !== loadSeq) return;                     // a newer request won
       state.items = data.items;
-      $('#apply-count').textContent = `${data.count} ${data.count === 1 ? 'listing' : 'listings'}`;
+      state.count = data.count;
+      $('#apply-count').textContent = plural('n_listings', data.count);
       renderFilterBar(data.count);
       drawPins();
       renderList();
       if (sourcesDlg.open) renderSources();
       if (state.muni) renderMuniCount();
     } catch (err) {
-      $('#list').innerHTML = `<li class="empty">Could not load listings (${esc(err.message)}). Try again in a moment.</li>`;
+      $('#list').innerHTML = `<li class="empty">${t('load_err', { e: esc(err.message) })}</li>`;
     }
   }
   let filterTimer;
@@ -262,29 +301,30 @@
   function explainHtml(d) {
     const x = d.explanation;
     if (!x || !x.key) return '';
+    const ADJ = { size: 'adj_size', epc: 'adj_epc', age: 'adj_age', plot: 'adj_plot' };
     const adj = Object.entries(x.adjustments || {}).map(([k, v]) =>
-      `<tr><th>${esc({ size: 'Size', epc: 'EPC label', age: 'Building age', plot: 'Plot size' }[k] || k)}</th><td>${v >= 1 ? '+' : '−'}${Math.abs((v - 1) * 100).toFixed(1)}%</td></tr>`).join('');
+      `<tr><th>${esc(t(ADJ[k] || k))}</th><td>${v >= 1 ? '+' : '−'}${Math.abs((v - 1) * 100).toFixed(1)}%</td></tr>`).join('');
     const src = x.source === 'statbel'
-      ? `Statbel median for ${esc(KEY[x.key])} in ${esc(d.municipality)}`
-      : `Sample going rate for ${esc(KEY[x.key])}`;
+      ? t('ex_src_statbel', { k: esc(keyName(x.key)), m: esc(d.municipality) })
+      : t('ex_src_sample', { k: esc(keyName(x.key)) });
     const fallback = x.fallback === 'none' ? '' :
-      `<tr><th>Thin data</th><td>${Math.round(x.prior_weight * 100)}% from ${x.fallback === 'neighbours' ? 'nearby municipalities' : 'the province'}</td></tr>`;
-    return `<details class="section"><summary>How the going rate was calculated</summary>
+      `<tr><th>${t('ex_thin')}</th><td>${t('ex_thin_v', { p: Math.round(x.prior_weight * 100), where: t(x.fallback === 'neighbours' ? 'where_nb' : 'where_prov') })}</td></tr>`;
+    return `<details class="section"><summary>${t('ex_summary')}</summary>
       <table class="kv">
-        ${x.median_price ? `<tr><th>${src}, today</th><td>${eur.format(x.median_price)}</td></tr>
-          <tr><th>Typical size behind that median</th><td>${int.format(x.ref_area)} m²</td></tr>` :
+        ${x.median_price ? `<tr><th>${t('ex_today', { src })}</th><td>${eur.format(x.median_price)}</td></tr>
+          <tr><th>${t('ex_ref_area')}</th><td>${t('area_m2', { n: int.format(x.ref_area) })}</td></tr>` :
           `<tr><th>${src}</th><td>${eur.format(x.baseline_m2)}/m²</td></tr>`}
-        <tr><th>Sales used</th><td>${int.format(x.n_local)}${x.periods?.length ? ` (${esc(x.periods.join(', '))})` : ''}</td></tr>
+        <tr><th>${t('ex_sales')}</th><td>${int.format(x.n_local)}${x.periods?.length ? ` (${esc(x.periods.join(', '))})` : ''}</td></tr>
         ${fallback}
-        <tr><th>Price trend (province)</th><td>${x.quarterly_trend >= 0 ? '+' : '−'}${Math.abs(x.quarterly_trend * 100).toFixed(1)}% / quarter</td></tr>
-        <tr><th>Going rate per m²</th><td>${eur.format(x.baseline_m2)}</td></tr>
-        <tr><th>× ${int.format(x.area)} m² ${x.area_kind}</th><td></td></tr>
+        <tr><th>${t('ex_trend')}</th><td>${t('per_q', { v: `${x.quarterly_trend >= 0 ? '+' : '−'}${Math.abs(x.quarterly_trend * 100).toFixed(1)}%` })}</td></tr>
+        <tr><th>${t('ex_rate_m2')}</th><td>${eur.format(x.baseline_m2)}</td></tr>
+        <tr><th>× ${t('area_m2', { n: int.format(x.area) })} ${x.area_kind}</th><td></td></tr>
         ${adj}
-        <tr><th>Expected sale price</th><td>${eur.format(x.expected_sold)}</td></tr>
-        <tr><th>Asking prices run above sale prices</th><td>+${(x.ask_margin * 100).toFixed(0)}%</td></tr>
-        <tr class="total"><th>Going rate (asking scale)</th><td>${eur.format(d.expected_price)}</td></tr>
+        <tr><th>${t('ex_expected')}</th><td>${eur.format(x.expected_sold)}</td></tr>
+        <tr><th>${t('ex_margin')}</th><td>+${(x.ask_margin * 100).toFixed(0)}%</td></tr>
+        <tr class="total"><th>${t('ex_total')}</th><td>${eur.format(d.expected_price)}</td></tr>
       </table>
-      <p class="note">Statbel data up to ${esc(state.meta?.statbel_window_end || '')}. Size, EPC, age and plot effects are model assumptions, not fitted on local sales yet.</p>
+      <p class="note">${t('ex_note', { d: esc(state.meta?.statbel_window_end || '') })}</p>
     </details>`;
   }
 
@@ -293,65 +333,72 @@
     if (!c?.scenarios?.length) return '';
     const rows = c.scenarios.map(s => {
       if (!s.notary) return `<div><h4>${esc(s.label)}</h4><table class="kv">
-        <tr><th>Price${c.basis === 'expected' ? ' (going rate, not the minimum or starting bid)' : ''}</th><td>${eur.format(c.price)}</td></tr>
-        <tr><th>Duties, notary and sale costs (≈ ${Math.round(s.extra_pct * 100)}%)</th><td>${eur.format(s.total - c.price)}</td></tr>
-        <tr class="total"><th>Total</th><td>${eur.format(s.total)}</td></tr></table></div>`;
+        <tr><th>${c.basis === 'expected' ? t('c_price_expected') : t('c_price')}</th><td>${eur.format(c.price)}</td></tr>
+        <tr><th>${t('c_duties_notary', { p: Math.round(s.extra_pct * 100) })}</th><td>${eur.format(s.total - c.price)}</td></tr>
+        <tr class="total"><th>${t('c_total')}</th><td>${eur.format(s.total)}</td></tr></table></div>`;
       return `<div><h4>${esc(s.label)}</h4><table class="kv">
-        <tr><th>Price</th><td>${eur.format(c.price)}</td></tr>
-        <tr><th>Registration duty</th><td>${eur.format(s.duties)}</td></tr>
-        <tr><th>Notary (fee, admin, VAT, costs)</th><td>${eur.format(s.notary.total)}</td></tr>
-        <tr class="total"><th>Total (+${(s.extra_pct * 100).toFixed(1)}%)</th><td>${eur.format(s.total)}</td></tr></table></div>`;
+        <tr><th>${t('c_price')}</th><td>${eur.format(c.price)}</td></tr>
+        <tr><th>${t('c_duty')}</th><td>${eur.format(s.duties)}</td></tr>
+        <tr><th>${t('c_notary')}</th><td>${eur.format(s.notary.total)}</td></tr>
+        <tr class="total"><th>${t('c_total_pct', { p: (s.extra_pct * 100).toFixed(1) })}</th><td>${eur.format(s.total)}</td></tr></table></div>`;
     }).join('');
-    return `<section class="section"><h3>Total cost to buy</h3><div class="costs">${rows}</div><p class="note">${esc(c.note)}</p></section>`;
+    return `<section class="section"><h3>${t('costs_h')}</h3><div class="costs">${rows}</div><p class="note">${esc(c.note)}</p></section>`;
   }
 
   function contextHtml(d) {
     const rows = [];
-    rows.push(['Zoning', d.zoning_name ? `${esc(d.zoning_name)}<br><small>${esc(d.zoning_source || '')}</small>` : 'not checked']);
-    rows.push(['Flood map (VMM)', d.flood_zone ? `flood-prone: ${esc(d.flood_zone.replace('river', 'rivers').replace('rain', 'heavy rain'))}` : 'not in a flood-prone area']);
-    rows.push(['Flood scores (seller)', d.flood_p ? `P ${esc(d.flood_p)}${d.flood_g ? ` · G ${esc(d.flood_g)}` : ''}` : 'not given']);
-    if (d.property_type !== 'land') rows.push(['EPC label', d.epc ? esc(d.epc) : 'missing']);
-    if (d.build_year) rows.push(['Built', esc(d.build_year)]);
-    if (d.plot_area && d.property_type !== 'land') rows.push(['Plot', `${int.format(d.plot_area)} m²`]);
-    if (d.facades) rows.push(['Facades', d.facades >= 4 ? '4 (detached)' : esc(d.facades)]);
-    rows.push(['Sale', `${esc(SALE[d.sale_type])}${d.deadline ? `, ends ${fmtDate(d.deadline)}` : ''}`]);
-    return `<section class="section"><h3>Property and location</h3><table class="kv">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table></section>`;
+    rows.push([t('ctx_zoning'), d.zoning_name ? `${esc(d.zoning_name)}<br><small>${esc(d.zoning_source || '')}</small>` : t('not_checked')]);
+    const FZ = { river: 'fz_river', rain: 'fz_rain', sea: 'fz_sea' };
+    const zone = d.flood_zone ? esc(String(d.flood_zone).replace(/river|rain|sea/g, z => t(FZ[z]))) : '';
+    rows.push([t('ctx_flood'), d.flood_zone ? t('flood_prone', { z: zone }) : t('not_flood')]);
+    rows.push([t('ctx_flood_scores'), d.flood_p ? `P ${esc(d.flood_p)}${d.flood_g ? ` · G ${esc(d.flood_g)}` : ''}` : t('not_given')]);
+    if (d.property_type !== 'land') rows.push([t('ctx_epc'), d.epc ? esc(d.epc) : t('missing')]);
+    if (d.build_year) rows.push([t('ctx_built'), esc(d.build_year)]);
+    if (d.plot_area && d.property_type !== 'land') rows.push([t('ctx_plot'), t('area_m2', { n: int.format(d.plot_area) })]);
+    if (d.facades) rows.push([t('ctx_facades'), d.facades >= 4 ? t('facades_4') : esc(d.facades)]);
+    rows.push([t('ctx_sale'), `${esc(saleName(d.sale_type))}${d.deadline ? t('ends', { d: fmtDate(d.deadline) }) : ''}`]);
+    return `<section class="section"><h3>${t('ctx_h')}</h3><table class="kv">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table></section>`;
   }
 
   const highCount = d => d.flags.filter(f => f.level === 'high').length;
 
   function renderDetail(d) {
     const area = d.property_type === 'land' ? d.plot_area : d.living_area;
-    const conf = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' }[d.confidence];
+    const confKey = { high: 'conf_high', medium: 'conf_medium', low: 'conf_low' }[d.confidence];
+    const conf = confKey ? t(confKey) : '';
     const n = d.explanation?.n_local;
+    const areaLine = !area ? (d.plot_area ? t('area_plot', { n: int.format(d.plot_area) }) : t('area_unknown_cap'))
+      : d.property_type === 'land' ? t('area_plot', { n: int.format(area) })
+      : d.property_type === 'other' ? t('area_m2', { n: int.format(area) })
+      : t('area_living', { n: int.format(area) });
     body.innerHTML = `
-      <p class="d-kicker"><span class="tag open">Real listing</span> ${esc(d.kind_label || TYPE[d.property_type])} · ${esc(d.municipality)}, ${esc(d.province)}</p>
+      <p class="d-kicker"><span class="tag open">${t('real_listing')}</span> ${esc(d.kind_label || typeName(d.property_type))} · ${esc(d.municipality)}, ${esc(d.province)}</p>
       <h2 class="d-title" id="detail-title">${esc(d.title)}</h2>
-      ${isWeb(d.source_url) ? `<a class="goto" id="goto-listing" href="${esc(d.source_url)}" target="_blank" rel="noopener">View this listing on ${esc((d.source_name || 'the source').split(' (')[0])}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>` : ''}
-          ${(d.also_on || []).filter(o => isWeb(o.source_url)).map(o => `<a class="goto also" href="${esc(o.source_url)}" target="_blank" rel="noopener">Also listed on ${esc(String(o.source_name || 'another site').split(' (')[0])} ↗</a>`).join('')}
-      <p class="d-sub">${d.address ? `${esc(d.address)} · ` : ''}${area ? `${int.format(area)} m²${d.property_type === 'land' ? ' plot' : d.property_type === 'other' ? '' : ' living area'}` : d.plot_area ? `${int.format(d.plot_area)} m² plot` : 'Area unknown'} · ${esc(SALE[d.sale_type])}</p>
+      ${isWeb(d.source_url) ? `<a class="goto" id="goto-listing" href="${esc(d.source_url)}" target="_blank" rel="noopener">${t('view_on', { s: esc((d.source_name || t('the_source')).split(' (')[0]) })}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>` : ''}
+          ${(d.also_on || []).filter(o => isWeb(o.source_url)).map(o => `<a class="goto also" href="${esc(o.source_url)}" target="_blank" rel="noopener">${t('also_on', { s: esc(String(o.source_name || t('another_site')).split(' (')[0]) })}</a>`).join('')}
+      <p class="d-sub">${d.address ? `${esc(d.address)} · ` : ''}${areaLine} · ${esc(saleName(d.sale_type))}</p>
       <div class="scorecard ${d.band}">
         <div class="big">${esc(scoreSentence(d))}</div>
         ${d.comparable_reason ? `<p class="why">${esc(d.comparable_reason)}</p>` : ''}
         ${d.band === 'not_comparable' && d.price_kind === 'minimum_bid' && d.score != null
-          ? `<p class="why">The minimum bid is ${Math.round(Math.abs(d.score) * 100)}% ${d.score >= 0 ? 'below' : 'above'} the going rate.</p>` : ''}
-        ${d.band === 'under' && highCount(d) ? `<p class="why warn-line">▲ ${highCount(d)} high-risk ${highCount(d) === 1 ? 'flag' : 'flags'} below. Read ${highCount(d) === 1 ? 'it' : 'them'} before you treat this price as a deal.</p>` : ''}
+          ? `<p class="why">${t(d.score >= 0 ? 'mb_below' : 'mb_above', { p: Math.round(Math.abs(d.score) * 100) })}</p>` : ''}
+        ${d.band === 'under' && highCount(d) ? `<p class="why warn-line">${plural('warn_flags', highCount(d))}</p>` : ''}
         <dl class="figs">
-          <div><dt>${d.price_kind === 'minimum_bid' ? 'Minimum bid' : d.price_kind === 'regulated' ? 'Regulated price' : d.sale_type === 'auction' && d.band === 'not_comparable' ? 'Starting bid' : 'Asking price'}</dt><dd>${eur.format(d.asking_price)}</dd></div>
-          <div><dt>Going rate</dt><dd>${d.expected_price ? eur.format(d.expected_price) : '—'}</dd></div>
-          <div><dt>Price per m²</dt><dd>${area && d.property_type !== 'other' ? eur.format(d.asking_price / area) : '—'}</dd></div>
-          <div><dt>Going rate per m²</dt><dd>${d.expected_price && area ? eur.format(d.expected_price / area) : '—'}</dd></div>
+          <div><dt>${d.price_kind === 'minimum_bid' ? t('fig_minbid') : d.price_kind === 'regulated' ? t('fig_regulated') : d.sale_type === 'auction' && d.band === 'not_comparable' ? t('fig_starting') : t('fig_asking')}</dt><dd>${eur.format(d.asking_price)}</dd></div>
+          <div><dt>${t('fig_rate')}</dt><dd>${d.expected_price ? eur.format(d.expected_price) : '—'}</dd></div>
+          <div><dt>${t('fig_m2')}</dt><dd>${area && d.property_type !== 'other' ? eur.format(d.asking_price / area) : '—'}</dd></div>
+          <div><dt>${t('fig_rate_m2')}</dt><dd>${d.expected_price && area ? eur.format(d.expected_price / area) : '—'}</dd></div>
         </dl>
-        <div class="conf">${confBars(d.confidence)} ${conf}${n != null ? ` · ${int.format(n)} local sales` : ''}</div>
+        <div class="conf">${confBars(d.confidence)} ${conf}${n != null ? ` · ${plural('local_sales', n, { n: int.format(n) })}` : ''}</div>
       </div>
       <section class="section" aria-labelledby="flags-h">
-        <h3 id="flags-h">Risk flags (${d.flags.length})</h3>
-        <ul class="flags">${d.flags.map(f => `<li class="flag ${f.level}"><b><em>${esc(f.level)}</em>${esc(f.title)}</b><span>${esc(f.detail)}</span></li>`).join('')}</ul>
+        <h3 id="flags-h">${t('flags_h', { n: d.flags.length })}</h3>
+        <ul class="flags">${d.flags.map(f => `<li class="flag ${f.level}"><b><em>${esc(levelName(f.level))}</em>${esc(f.title)}</b><span>${esc(f.detail)}</span></li>`).join('')}</ul>
       </section>
       ${costsHtml(d)}
       ${contextHtml(d)}
       ${explainHtml(d)}
-      ${`<p class="src"><b>Source:</b> ${esc(d.source_name)}.${isWeb(d.source_url) ? ` <a href="${esc(d.source_url)}" target="_blank" rel="noopener">Open the listing there ↗</a>` : ''}<br>Collected ${d.fetched_at ? fmtDate(d.fetched_at) : ''}. Facts only; check every detail on the source page. Going rate from Statbel; zoning and flood from the Flemish maps where the seller did not state them.</p>`}`;
+      ${`<p class="src"><b>${t('src_label')}</b> ${esc(d.source_name)}.${isWeb(d.source_url) ? ` <a href="${esc(d.source_url)}" target="_blank" rel="noopener">${t('open_there')}</a>` : ''}<br>${t('collected', { d: d.fetched_at ? fmtDate(d.fetched_at) : '' })} ${t('facts_only')}</p>`}`;
   }
 
   async function select(id, fromList = false) {
@@ -359,7 +406,7 @@
     const prev = state.selected;
     state.selected = id;
     state.muni = null;
-    detail.setAttribute('aria-label', 'Listing details');
+    detail.setAttribute('aria-label', t('detail'));
     for (const pid of [prev, id]) {
       const it = state.items.find(x => x.id === pid);
       if (it) state.markers.get(pid)?.setIcon(pinIcon(it));
@@ -369,7 +416,7 @@
     detail.hidden = false;
     document.body.classList.add('detail-open');
     detail.classList.remove('full');
-    body.innerHTML = '<p class="note">Loading…</p>';
+    body.innerHTML = `<p class="note">${t('loading')}</p>`;
     if (history.replaceState) history.replaceState(null, '', `#${id}`);
     if (fromList && narrow()) closeSidebar();
     try {
@@ -380,7 +427,7 @@
       const ll = L.latLng(d.lat, d.lon);
       if (fromList || !map.getBounds().pad(-0.15).contains(ll)) focusOn(ll, fromList ? Math.max(map.getZoom(), 13) : map.getZoom());
     } catch (err) {
-      body.innerHTML = `<p class="note">Could not load this listing (${esc(err.message)}).</p>`;
+      body.innerHTML = `<p class="note">${t('detail_err', { e: esc(err.message) })}</p>`;
     }
   }
 
@@ -405,9 +452,10 @@
     if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
   }
   $('#detail-close').addEventListener('click', closeDetail);
+  function setGripLabel() { $('#detail-grip').setAttribute('aria-label', t(detail.classList.contains('full') ? 'shrink' : 'expand')); }
   $('#detail-grip').addEventListener('click', () => {
     detail.classList.toggle('full');
-    $('#detail-grip').setAttribute('aria-label', detail.classList.contains('full') ? 'Shrink details' : 'Expand details');
+    setGripLabel();
   });
   // Swipe the bottom sheet up/down on phones.
   let touchY = null;
@@ -466,9 +514,9 @@
     const breaks = RAMP.map((_, i) => q(i));
     const color = v => { let c = RAMP[0]; breaks.forEach((b, i) => { if (v >= b) c = RAMP[i]; }); return c; };
     $('#ramp').innerHTML = `<div class="bar" style="background:linear-gradient(90deg,${RAMP.join(',')})"></div>
-      <div class="ends"><span>${eur.format(vals[0])}</span><span>median house price</span><span>${eur.format(vals[vals.length - 1])}</span></div>`;
-    return L.geoJSON(geo, {
-      attribution: 'Prices: Statbel (CC BY 4.0) · Boundaries: Digitaal Vlaanderen',
+      <div class="ends"><span>${eur.format(vals[0])}</span><span>${t('ramp')}</span><span>${eur.format(vals[vals.length - 1])}</span></div>`;
+    const choro = L.geoJSON(geo, {
+      attribution: t('attr_choro'),
       style: f => {
         const m = byNis.get(f.properties.nis);
         return { color: '#5d6b80', weight: 0.6, fillOpacity: 0.55, fillColor: m?.house?.median ? color(m.house.median) : '#ddd' };
@@ -477,19 +525,21 @@
         const m = byNis.get(f.properties.nis);
         if (!m) return;
         const line = (k, label) => m[k]?.median ? `<br>${label}: ${eur.format(m[k].median)} <small>(${esc(m[k].confidence)})</small>` : '';
-        layer.bindTooltip(`<b>${esc(m.name)}</b>${line('house_23', 'Houses, 2–3 facades')}${line('house_4', 'Detached houses')}${line('apartment', 'Apartments')}<br><small>Click for all going rates</small>`,
+        layer.bindTooltip(`<b>${esc(m.name)}</b>${line('house_23', t('rk_house_23'))}${line('house_4', t('tip_h4'))}${line('apartment', t('rk_apartment'))}<br><small>${t('tip_click')}</small>`,
           { className: 'muni', sticky: true });
         layer.on('click', e => { L.DomEvent.stopPropagation(e); openMuni(m.nis); });
       },
     });
+    attrLayers.push([choro, 'attr_choro']);
+    return choro;
   }
 
   // ---------------------------------------------------------------- theme (dark by default)
   const themeBtn = $('#btn-theme');
-  function applyTheme(t) {
-    document.documentElement.dataset.theme = t;
-    themeBtn.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
-    document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#0e1115' : '#f6f5f1';
+  function applyTheme(mode) {
+    document.documentElement.dataset.theme = mode;
+    themeBtn.setAttribute('aria-label', mode === 'dark' ? t('theme_light') : t('theme_dark'));
+    document.querySelector('meta[name=theme-color]').content = mode === 'dark' ? '#0e1115' : '#f6f5f1';
   }
   applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
   themeBtn.addEventListener('click', () => {
@@ -497,6 +547,63 @@
     applyTheme(next);
     store.set('gr-theme', next);
   });
+
+  // ---------------------------------------------------------------- language switch
+  // index.html marks its static texts: data-i18n (text), data-i18n-html (trusted markup), data-i18n-attr ("attr:key,attr:key").
+  function applyStatic() {
+    document.documentElement.lang = lang;
+    document.title = t('page_title');
+    document.querySelector('meta[name=description]')?.setAttribute('content', t('page_desc'));
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+    document.querySelectorAll('[data-i18n-attr]').forEach(el => {
+      for (const pair of el.dataset.i18nAttr.split(',')) {
+        const [attr, key] = pair.split(':');
+        el.setAttribute(attr, t(key));
+      }
+    });
+    for (const b of document.querySelectorAll('#lang-switch button[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    $('#lang-select').value = lang;
+  }
+  function setLang(next) {
+    if (next === lang || !GRI.LANGS.includes(next)) return;
+    lang = next;
+    store.set('gr-lang', next);
+    setFormats();
+    applyStatic();
+    setGripLabel();
+    applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+    refreshAttributions();
+    renderFilterBar(state.count);
+    renderList();
+    if (state.meta) renderAbout(state.meta);
+    if (state.muni) renderMuniCount();
+    if (munisDlg.open) fillMuniSelect();
+    if (sourcesDlg.open) renderSources();
+    refreshLang(next);
+  }
+  // Texts the worker translates (flags, costs, reasons, meta) are fetched again in the new language.
+  async function refreshLang(now) {
+    try {
+      const m = await api('/api/meta');
+      if (lang === now) { state.meta = m; renderAbout(m); }
+    } catch { /* keep the texts on screen */ }
+    await load();
+    if (lang !== now) return;
+    if (state.selected) await refreshDetail(state.selected, now);
+    if (state.muni) openMuni(state.muni);
+  }
+  async function refreshDetail(id, now) {
+    const keep = body.scrollTop;
+    try {
+      const d = await api(`/api/listings/${encodeURIComponent(id)}`);
+      if (state.selected !== id || lang !== now) return;
+      renderDetail(d);
+      body.scrollTop = keep;
+    } catch { /* keep the texts on screen */ }
+  }
+  for (const b of document.querySelectorAll('#lang-switch button[data-lang]')) b.addEventListener('click', () => setLang(b.dataset.lang));
+  $('#lang-select').addEventListener('change', e => setLang(e.target.value));
 
   // ---------------------------------------------------------------- dialogs + notice
   const immo = $('#immoweb'), about = $('#about'), sourcesDlg = $('#sources'), munisDlg = $('#munis');
@@ -533,19 +640,19 @@
 
   function renderAbout(meta) {
     $('#about-sources').innerHTML = meta.sources.map(s =>
-      `<li><b>${esc(s.name)}</b><span class="tag ${s.access}">${s.access === 'open' ? 'used' : 'not used'}</span><small>${esc(s.terms)}</small></li>`).join('');
-    $('#about-coverage').textContent = `${meta.provinces.join(', ')}. West-Vlaanderen is not included yet.`;
+      `<li><b>${esc(s.name)}</b><span class="tag ${s.access}">${s.access === 'open' ? t('tag_used') : t('tag_not_used')}</span><small>${esc(s.terms)}</small></li>`).join('');
+    $('#about-coverage').textContent = t('coverage', { list: meta.provinces.join(', ') });
     const real = meta.counts?.real ?? 0;
     $('#about-etl').textContent = meta.real_refreshed
-      ? `Last collected ${new Date(meta.real_refreshed).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}: ${real} real listings in the covered provinces.`
+      ? t('about_etl', { when: dateTime(meta.real_refreshed), n: real })
       : '';
-    if (meta.real_refreshed) $('#foot-refreshed').textContent = `${real} real public-sector sales · updated ${new Date(meta.real_refreshed).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`;
-    $('#about-asof').textContent = `Going rates as of ${fmtDate(meta.as_of)}, from Statbel data up to ${meta.statbel_window_end}. Cost rules checked ${fmtDate(meta.method.costs.verified)}. Version ${meta.version}.`;
+    if (meta.real_refreshed) $('#foot-refreshed').textContent = t('foot_refreshed', { n: real, when: dateTime(meta.real_refreshed) });
+    $('#about-asof').textContent = t('about_asof', { d: fmtDate(meta.as_of), w: meta.statbel_window_end, c: fmtDate(meta.method.costs.verified), v: meta.version });
   }
 
   // ---------------------------------------------------------------- listing sources (data-driven)
   const shortName = name => String(name || '').split(' (')[0].split(' – ')[0].trim();
-  const when = d => new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+  const when = d => dateTime(d);
 
   // id -> {id, name, short, about, terms, kind, total}: open listing sources from /api/meta, then any
   // other source id found in the listings (a new collector shows up without a front-end change).
@@ -586,47 +693,47 @@
   }
 
   const countBy = items => items.reduce((m, it) => { for (const id of sourcesOf(it)) m.set(id, (m.get(id) || 0) + 1); return m; }, new Map());
-  const ETL_COLS = [['seen', 'Seen'], ['kept', 'Kept'], ['outside', 'Outside the area'], ['sold', 'Sold'],
-                    ['removed', 'Removed'], ['no_price', 'No price'], ['failed', 'Failed']];
+  const ETL_COLS = [['seen', 'etl_seen'], ['kept', 'etl_kept'], ['outside', 'etl_outside'], ['sold', 'etl_sold'],
+                    ['removed', 'etl_removed'], ['no_price', 'etl_no_price'], ['failed', 'etl_failed']];
 
   function renderSources() {
     const m = state.meta, shown = countBy(state.items);
     $('#src-refreshed').textContent = m?.real_refreshed
-      ? `Last collected ${when(m.real_refreshed)} · refreshed daily · ${int.format(m.counts?.real ?? state.all.length)} listings live.`
-      : 'The listings are being refreshed. They return after the next daily collection.';
+      ? t('src_refreshed', { when: when(m.real_refreshed), n: int.format(m.counts?.real ?? state.all.length) })
+      : t('src_wait');
     const rows = [...state.sources.values()];
     $('#src-list').innerHTML = rows.length ? rows.map(r => `<li data-source="${esc(r.id)}">
-        <div class="src-head"><b>${esc(r.name)}</b><span class="tag open">on the map</span></div>
+        <div class="src-head"><b>${esc(r.name)}</b><span class="tag open">${t('tag_on_map')}</span></div>
         ${r.about ? `<p>${esc(r.about)}</p>` : ''}${r.terms ? `<small>${esc(r.terms)}</small>` : ''}
         <dl class="src-figs">
-          <div><dt>Listings live</dt><dd class="src-total">${int.format(r.total)}</dd></div>
-          <div><dt>Shown with your filters</dt><dd class="src-shown">${int.format(shown.get(r.id) || 0)}</dd></div>
-          <div><dt>Last collected</dt><dd>${m?.real_refreshed ? esc(when(m.real_refreshed)) : '—'}</dd></div>
+          <div><dt>${t('sf_live')}</dt><dd class="src-total">${int.format(r.total)}</dd></div>
+          <div><dt>${t('sf_shown')}</dt><dd class="src-shown">${int.format(shown.get(r.id) || 0)}</dd></div>
+          <div><dt>${t('sf_last')}</dt><dd>${m?.real_refreshed ? esc(when(m.real_refreshed)) : '—'}</dd></div>
         </dl></li>`).join('')
-      : '<li class="empty">No listing sources in this data set.</li>';
+      : `<li class="empty">${t('src_none')}</li>`;
     const etl = m?.etl || [];
-    $('#src-etl').innerHTML = etl.length ? `<div class="table-scroll" tabindex="0" role="region" aria-label="Collection report per source">
-        <table class="etl"><thead><tr><th scope="col">Source</th>${ETL_COLS.map(([, t]) => `<th scope="col">${t}</th>`).join('')}</tr></thead>
+    $('#src-etl').innerHTML = etl.length ? `<div class="table-scroll" tabindex="0" role="region" aria-label="${esc(t('etl_region'))}">
+        <table class="etl"><thead><tr><th scope="col">${t('etl_source')}</th>${ETL_COLS.map(([, k]) => `<th scope="col">${t(k)}</th>`).join('')}</tr></thead>
         <tbody>${etl.map(r => `<tr><th scope="row">${esc(state.sources.get(r.source)?.short || shortName(r.source))}</th>${ETL_COLS.map(([k]) => `<td>${r[k] == null ? '—' : int.format(r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-        <p class="fine">Seen: pages checked. Kept: on the map. Outside the area: not in the covered provinces. Sold and Removed: no longer for sale, or the page is gone. No price: price on request. Failed: could not be read.</p>`
-      : '<p class="fine">No collection report in this data set.</p>';
+        <p class="fine">${t('etl_fine')}</p>`
+      : `<p class="fine">${t('etl_none')}</p>`;
     const blocked = (m?.sources || []).filter(s => s.access === 'blocked');
     $('#src-blocked').innerHTML = blocked.map(s =>
-      `<li><div class="src-head"><b>${esc(s.name)}</b><span class="tag blocked">not used</span></div><small>${esc(s.terms)}</small></li>`).join('')
-      || '<li class="empty">None.</li>';
+      `<li><div class="src-head"><b>${esc(s.name)}</b><span class="tag blocked">${t('tag_not_used')}</span></div><small>${esc(s.terms)}</small></li>`).join('')
+      || `<li class="empty">${t('none')}</li>`;
   }
 
   // ---------------------------------------------------------------- municipalities
-  const RATE_KEYS = [['house_23', 'Houses, 2–3 facades'], ['house_4', 'Detached houses (4 facades)'],
-                     ['house', 'All houses'], ['apartment', 'Apartments']];
+  const RATE_KEYS = [['house_23', 'rk_house_23'], ['house_4', 'rk_house_4'],
+                     ['house', 'rk_house'], ['apartment', 'rk_apartment']];
   const period = p => {
     const x = /^(\d{4})(Y|S(\d)|Q(\d))$/.exec(p || '');
     if (!x) return p;
-    return x[2] === 'Y' ? x[1] : x[3] ? `H${x[3]} ${x[1]}` : `Q${x[4]} ${x[1]}`;
+    return x[2] === 'Y' ? x[1] : x[3] ? t('period_h', { h: x[3], y: x[1] }) : t('period_q', { q: x[4], y: x[1] });
   };
   const pct = (v, d = 1) => `${v >= 0 ? '+' : '−'}${Math.abs(v * 100).toFixed(d)}%`;
   const muniHint = $('#muni-hint'), muniSel = $('#muni-select'), muniQ = $('#muni-q');
-  const norm = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
   function fillMuniSelect() {
     const q = norm(muniQ.value.trim());
@@ -634,13 +741,13 @@
     const keep = muniSel.value;
     muniSel.innerHTML = rows.map(m => `<option value="${esc(m.nis)}">${esc(m.name)} (${esc(m.province)})</option>`).join('');
     if (rows.some(m => m.nis === keep)) muniSel.value = keep; else if (rows.length) muniSel.selectedIndex = 0;
-    muniHint.textContent = `(${rows.length} of ${state.munis?.length || 0})`;
+    muniHint.textContent = t('muni_count', { n: rows.length, t: state.munis?.length || 0 });
     $('#muni-go').disabled = !rows.length;
   }
   async function prepareMunis() {
     if (state.munis) { fillMuniSelect(); return; }
-    muniHint.textContent = '(loading…)';
-    try { await getMunis(); fillMuniSelect(); } catch (err) { muniHint.textContent = `(could not load: ${err.message})`; }
+    muniHint.textContent = t('muni_loading');
+    try { await getMunis(); fillMuniSelect(); } catch (err) { muniHint.textContent = t('muni_load_err', { e: err.message }); }
   }
   muniQ.addEventListener('input', fillMuniSelect);
   muniQ.addEventListener('keydown', e => { if (e.key === 'ArrowDown' && muniSel.options.length) { e.preventDefault(); muniSel.focus(); } });
@@ -655,23 +762,24 @@
 
   function rateHtml(m, key, label) {
     const r = m[key];
-    if (!r || !r.median) return `<section class="rate none"><h3>${label}</h3><p class="note">Statbel publishes no median for this type in ${esc(m.name)}.</p></section>`;
-    const conf = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' }[r.confidence] || r.confidence;
+    if (!r || !r.median) return `<section class="rate none"><h3>${label}</h3><p class="note">${t('rate_none', { m: esc(m.name) })}</p></section>`;
+    const confKey = { high: 'conf_high', medium: 'conf_medium', low: 'conf_low' }[r.confidence];
+    const conf = confKey ? t(confKey) : r.confidence;
     const w = Math.round((r.prior_weight || 0) * 100);
-    const where = r.fallback === 'province' ? 'the province' : 'nearby municipalities';
+    const where = t(r.fallback === 'province' ? 'where_prov' : 'where_nb');
     const fb = r.fallback === 'none' || !r.fallback
-      ? `own sales data${(r.prior_weight || 0) > 0.05 ? ` (${w} % pooled with nearby data)` : ''}`
-      : !r.n ? `No local sales: estimate from ${where}`
-      : `thin local data, ${w} % from ${where}`;
+      ? ((r.prior_weight || 0) > 0.05 ? t('fb_pooled', { w }) : t('fb_own'))
+      : !r.n ? t('fb_nolocal', { where })
+      : t('fb_thin', { w, where });
     return `<section class="rate" data-key="${key}"><h3>${label}</h3>
       <dl class="figs">
-        <div><dt>Going rate (median)</dt><dd>${eur.format(r.median)}</dd></div>
-        <div><dt>Price per m²</dt><dd>${r.m2 ? eur.format(r.m2) : '—'}</dd></div>
-        <div><dt>Sales used</dt><dd>${int.format(r.n || 0)}</dd></div>
-        <div><dt>Price trend</dt><dd>${r.trend != null ? `${pct(r.trend)} / quarter` : '—'}</dd></div>
+        <div><dt>${t('rf_median')}</dt><dd>${eur.format(r.median)}</dd></div>
+        <div><dt>${t('fig_m2')}</dt><dd>${r.m2 ? eur.format(r.m2) : '—'}</dd></div>
+        <div><dt>${t('ex_sales')}</dt><dd>${int.format(r.n || 0)}</dd></div>
+        <div><dt>${t('rf_trend')}</dt><dd>${r.trend != null ? t('per_q', { v: pct(r.trend) }) : '—'}</dd></div>
       </dl>
       <div class="conf">${confBars(r.confidence)} ${esc(conf)} · ${esc(fb)}</div>
-      <p class="note">Periods used: ${esc((r.periods || []).map(period).join(', ') || '—')} · data up to ${esc(period(r.window_end || state.meta?.statbel_window_end || ''))}. The trend is the province's quarterly price trend.</p>
+      <p class="note">${t('rate_note', { p: esc((r.periods || []).map(period).join(', ') || '—'), w: esc(period(r.window_end || state.meta?.statbel_window_end || '')) })}</p>
     </section>`;
   }
 
@@ -680,9 +788,9 @@
     if (!m || !el) return;
     const here = state.items.filter(it => it.municipality === m.name).length;
     const all = state.all.filter(it => it.municipality === m.name).length;
-    el.textContent = !all ? 'No listings here right now.'
-      : here === all ? `${all} ${all === 1 ? 'listing' : 'listings'} here.`
-      : `${here} of ${all} ${all === 1 ? 'listing' : 'listings'} here match your filters.`;
+    el.textContent = !all ? t('mc_none')
+      : here === all ? plural('mc_all', all)
+      : plural('mc_some', all, { h: here });
   }
 
   async function openMuni(nis, { focus = false } = {}) {
@@ -694,28 +802,28 @@
     if (it) state.markers.get(prev)?.setIcon(pinIcon(it));
     document.querySelectorAll('.item[aria-current="true"]').forEach(li => li.setAttribute('aria-current', 'false'));
     detail.hidden = false;
-    detail.setAttribute('aria-label', 'Municipality going rates');
+    detail.setAttribute('aria-label', t('muni_detail'));
     document.body.classList.add('detail-open');
     detail.classList.remove('full');
     if (narrow()) closeSidebar();
     if (history.replaceState) history.replaceState(null, '', `#m-${nis}`);
-    body.innerHTML = '<p class="note">Loading…</p>';
+    body.innerHTML = `<p class="note">${t('loading')}</p>`;
     let m;
     try { m = (await getMunis()).find(x => x.nis === nis); } catch (err) {
-      body.innerHTML = `<p class="note">Could not load the going rates (${esc(err.message)}).</p>`;
+      body.innerHTML = `<p class="note">${t('muni_err', { e: esc(err.message) })}</p>`;
       return;
     }
     if (state.muni !== nis) return;
-    if (!m) { body.innerHTML = `<p class="note">No municipality with NIS code ${esc(nis)} in the covered provinces.</p>`; return; }
+    if (!m) { body.innerHTML = `<p class="note">${t('muni_nis_none', { n: esc(nis) })}</p>`; return; }
     body.innerHTML = `
-      <p class="d-kicker"><span class="tag stat">Statbel</span> Municipality · ${esc(m.province)}</p>
+      <p class="d-kicker"><span class="tag stat">Statbel</span> ${t('muni_kicker', { p: esc(m.province) })}</p>
       <h2 class="d-title" id="detail-title" tabindex="-1">${esc(m.name)}</h2>
-      <button type="button" class="goto" id="muni-zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Show listings here</button>
+      <button type="button" class="goto" id="muni-zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>${t('muni_zoom')}</button>
       <p class="d-sub" id="muni-count"></p>
-      <p class="note muni-lead">Going rates are Statbel medians of notarial sale prices, pooled over recent periods. They describe past sales here, not the value of one property.</p>
-      ${RATE_KEYS.map(([k, label]) => rateHtml(m, k, label)).join('')}
-      <section class="rate none" data-key="land"><h3>Building land</h3><p class="note">Statbel publishes no going rate for building land, so land listings are shown without one.</p></section>
-      <p class="src"><b>Source:</b> Statbel, sales of real estate from notarial deeds (CC BY 4.0), filtered and pooled. NIS ${esc(m.nis)}. Not investment advice.</p>`;
+      <p class="note muni-lead">${t('muni_lead')}</p>
+      ${RATE_KEYS.map(([k, label]) => rateHtml(m, k, t(label))).join('')}
+      <section class="rate none" data-key="land"><h3>${t('type_land')}</h3><p class="note">${t('land_none')}</p></section>
+      <p class="src">${t('muni_src_html', { nis: esc(m.nis) })}</p>`;
     body.scrollTop = 0;
     renderMuniCount();
     $('#muni-zoom').addEventListener('click', () => zoomToMuni(nis));
@@ -741,10 +849,10 @@
     state.muni = null;
     if (it) state.markers.get(prev)?.setIcon(pinIcon(it));
     detail.hidden = false;
-    detail.setAttribute('aria-label', 'Municipality going rates');
+    detail.setAttribute('aria-label', t('muni_detail'));
     document.body.classList.add('detail-open');
     detail.classList.remove('full');
-    body.innerHTML = '<p class="note" id="muni-invalid">Not a valid municipality code. Municipality links end in a 5-digit NIS code, like #m-24062.</p>';
+    body.innerHTML = `<p class="note" id="muni-invalid">${t('muni_invalid')}</p>`;
   }
 
   // #m-<nis> opens a municipality, any other id a listing (even when the filters hide its pin).
@@ -758,6 +866,8 @@
   }
 
   // ---------------------------------------------------------------- start
+  applyStatic();
+  setGripLabel();
   (async () => {
     try {
       state.meta = await api('/api/meta');

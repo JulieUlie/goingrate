@@ -244,7 +244,7 @@ test('Sources dialog lists each listing source with counts and the blocked sourc
 });
 
 test('Sources dialog shows the collection report per source', async ({ page }) => {
-  await page.route('**/api/meta', async route => {
+  await page.route('**/api/meta*', async route => {
     const res = await route.fetch();
     const meta = await res.json();
     meta.etl = [{ source: 'finimmoweb', seen: 40, kept: 12, outside: 20, sold: 5, removed: 1, no_price: 2, failed: 0 },
@@ -384,7 +384,7 @@ test('a regulated price is labelled and not scored as a deal', async ({ page }) 
 
 test('listing text from the data is escaped and only web links are rendered', async ({ page }) => {
   test.skip(!!process.env.BASE_URL, 'needs the local test fixture, not live data');
-  await page.route('**/api/listings/T02', async route => {
+  await page.route('**/api/listings/T02*', async route => {
     const res = await route.fetch();
     const d = await res.json();
     Object.assign(d, { source_url: 'javascript:alert(1)', build_year: '<img src=x id=xss1>', facades: '<img src=x id=xss2>',
@@ -400,7 +400,7 @@ test('listing text from the data is escaped and only web links are rendered', as
 });
 
 test('municipal and housing sources in meta get a filter chip', async ({ page }) => {
-  await page.route('**/api/meta', async route => {
+  await page.route('**/api/meta*', async route => {
     const res = await route.fetch();
     const meta = await res.json();
     meta.sources.push(
@@ -423,4 +423,48 @@ test('municipal and housing sources in meta get a filter chip', async ({ page })
   await expect(page.locator('#source-chips label:has(input[value=test-housing])')).toContainText('Woonmaatschappij Voorbeeld');
   await page.getByRole('button', { name: 'Sources', exact: true }).click();
   await expect(page.locator('#src-list li[data-source=test-municipal]')).toContainText('Municipal property sales');
+});
+
+// ---------------------------------------------------------------- languages (EN NL FR ES)
+const LANG_TEXT: Record<string, { fType: string; fbEdit: string; sortPrice: string }> = {
+  nl: { fType: 'Type woning', fbEdit: 'Filters aanpassen', sortPrice: 'Laagste prijs' },
+  fr: { fType: 'Type de bien', fbEdit: 'Modifier les filtres', sortPrice: 'Prix le plus bas' },
+  es: { fType: 'Tipo de inmueble', fbEdit: 'Editar filtros', sortPrice: 'Precio más bajo' },
+};
+
+test('switching language re-renders the texts and sets html lang', async ({ page }) => {
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('lang', 'en');
+  for (const code of ['nl', 'fr', 'es']) {
+    const want = LANG_TEXT[code];
+    const button = page.locator(`#lang-switch button[data-lang=${code}]`);
+    const apiLang = page.waitForRequest(r => r.url().includes('/api/') && r.url().includes(`lang=${code}`));
+    await button.click();
+    await apiLang;
+    await expect(html).toHaveAttribute('lang', code);
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#filters legend').first()).toHaveText(want.fType);
+    await expect(page.locator('#fb-edit')).toHaveText(want.fbEdit);
+    await expect(page.locator('#sort option[value=price]')).toHaveText(want.sortPrice);
+  }
+  await page.locator('#lang-switch button[data-lang=en]').click();
+  await expect(html).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#fb-edit')).toHaveText('Edit filters');
+  await expect(page.locator('#filters legend').first()).toHaveText('Property type');
+});
+
+test('the chosen language is kept after a reload', async ({ page }) => {
+  await page.locator('#lang-switch button[data-lang=fr]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(page.locator('#fb-edit')).toHaveText('Modifier les filtres');
+  await expect(page.locator('#lang-switch button[data-lang=fr]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('?lang=fr selects French', async ({ page }) => {
+  await page.goto('/map/?lang=fr');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(page.locator('#fb-edit')).toHaveText('Modifier les filtres');
+  await expect(page.locator('#lang-switch button[data-lang=fr]')).toHaveAttribute('aria-pressed', 'true');
 });

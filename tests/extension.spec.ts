@@ -1571,3 +1571,14 @@ test.describe('languages', () => {
     }
   });
 });
+
+// guide screenshots (synthetic pages only): written to site/img/guide/ when GUIDE_SHOTS=1
+test('guide screenshots', async ({ page, api, open }) => {
+  test.skip(!process.env.GUIDE_SHOTS, 'only when rendering the guide images');
+  const fs = await import('node:fs');
+  fs.mkdirSync(resolve(EXT, '..', 'site', 'img', 'guide'), { recursive: true });
+  await open(HOUSE_URL, listing());
+  await expect(big(page)).toHaveText('12% under the going rate');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.screenshot({ path: resolve(EXT, '..', 'site', 'img', 'guide', 'panel-en.png'), clip: { x: 760, y: 220, width: 520, height: 580 } });
+});

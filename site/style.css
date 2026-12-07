@@ -428,3 +428,13 @@ dialog code { font: 500 14px "IBM Plex Mono", monospace; background: var(--hover
 #no-stacked-hint { color: var(--ink-3); font-size: 14px; margin-top: -8px; }
 /* Light map: give "not comparable" pins a tinted fill and a dark dashed ring so they don't fade into the map. */
 :root[data-theme="light"] .pin.not_comparable i { background: #bae6fd; border-color: #075985; }
+
+/* ---------- language switch (map top bar): EN NL FR ES, 44px tap targets */
+.lang-switch { display: inline-flex; align-items: center; flex: none; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; }
+.lang-switch button { min-width: 36px; min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: var(--ink-2);
+  font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .02em; cursor: pointer; }
+.lang-switch button:hover { background: var(--hover); color: var(--ink); }
+.lang-switch button[aria-pressed="true"] { background: var(--accent); color: var(--solid-ink); }
+.lang-pick select { min-height: 44px; width: 50px; padding: 0 2px 0 6px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--field);
+  color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.lang-switch button:focus-visible, .lang-pick select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
