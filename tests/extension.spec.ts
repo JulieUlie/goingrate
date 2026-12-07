@@ -1573,7 +1573,7 @@ test.describe('languages', () => {
 });
 
 // guide screenshots (synthetic pages only): written to site/img/guide/ when GUIDE_SHOTS=1
-test('guide screenshots', async ({ page, api, open }) => {
+test('guide screenshots', async ({ context, page, api, open }) => {
   test.skip(!process.env.GUIDE_SHOTS, 'only when rendering the guide images');
   const fs = await import('node:fs');
   fs.mkdirSync(resolve(EXT, '..', 'site', 'img', 'guide'), { recursive: true });
@@ -1581,4 +1581,11 @@ test('guide screenshots', async ({ page, api, open }) => {
   await expect(big(page)).toHaveText('12% under the going rate');
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.screenshot({ path: resolve(EXT, '..', 'site', 'img', 'guide', 'panel-en.png'), clip: { x: 760, y: 220, width: 520, height: 580 } });
+  // Search results with badges (synthetic cards, mocked scores), for the guide.
+  const SEARCH = 'https://www.immoweb.be/en/search/house/for-sale?province=TEST&page=2';
+  await openSearch(context, page, [{ id: 91000021, price: '€ 300.000', area: '150' }],
+    SEARCH, 'body{background:#f6f5f1;margin:0} .card__description,.sr-only{display:none} article.card--result{background:#fff;border:1px solid #ddd;border-radius:10px;margin:0;padding:12px;width:520px;height:auto}');
+  await expect(page.locator('#result_91000021 .goingrate-badge button.b')).toHaveText(/12%/);
+  await page.setViewportSize({ width: 560, height: 220 });
+  await page.locator('#result_91000021').screenshot({ path: resolve(EXT, '..', 'site', 'img', 'guide', 'badges-en.png') });
 });
