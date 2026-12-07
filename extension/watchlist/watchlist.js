@@ -5,9 +5,14 @@
   'use strict';
   const W = globalThis.GoingRateWatchlist;
   const N = globalThis.GoingRateNet;
+  // The watchlist page follows the browser's UI language (nl, fr, es, else English).
+  const I = globalThis.GoingRateI18n;
+  const t = I.t;
+  I.applyDom(document);
+  document.title = t('wl.docTitle');
   const $ = id => document.getElementById(id);
-  const eur = new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-  const int = new Intl.NumberFormat('nl-BE', { maximumFractionDigits: 0 });
+  const eur = I.eurFormat();
+  const int = I.intFormat();
   const MAX_BATCH = 60;
   let entries = [];
 
@@ -23,15 +28,14 @@
     for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) e.append(c);
     return e;
   }
-  const date = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'; };
-  const pctText = p => Math.abs(p * 100).toFixed(1).replace(/\.0$/, '');
+  const date = iso => I.date(iso) || '—';
   function say(text) { const s = $('status'); s.textContent = ''; setTimeout(() => { s.textContent = text; }, 30); }
 
   function verdict(sc) {
-    if (!sc) return { text: 'No score saved', cls: 'not_comparable' };
-    if (sc.score == null || sc.band === 'not_comparable') return { text: 'Not comparable', cls: 'not_comparable' };
-    if (sc.band === 'fair') return { text: 'Around the going rate', cls: 'fair' };
-    return { text: `${Math.round(Math.abs(sc.score) * 100)}% ${sc.band === 'under' ? 'under' : 'over'} the going rate`, cls: sc.band };
+    if (!sc) return { text: t('wl.noScore'), cls: 'not_comparable' };
+    if (sc.score == null || sc.band === 'not_comparable') return { text: t('sentence.nc'), cls: 'not_comparable' };
+    if (sc.band === 'fair') return { text: t('sentence.fair'), cls: 'fair' };
+    return { text: t(sc.band === 'under' ? 'sentence.under' : 'sentence.over', { p: Math.round(Math.abs(sc.score) * 100) }), cls: sc.band };
   }
 
   const SORTS = {
@@ -47,33 +51,33 @@
 
   function item(e) {
     const area = e.property_type === 'land' ? e.plot_area : e.living_area;
-    const facts = [area ? `${int.format(area)} m²${e.property_type === 'land' ? ' plot' : ''}` : null,
-      e.epc ? `EPC ${e.epc}` : null, area && e.price ? `${eur.format(e.price / area)}/m²` : null].filter(Boolean).join(' · ');
+    const facts = [area ? t(e.property_type === 'land' ? 'wl.areaPlot' : 'wl.area', { area: int.format(area) }) : null,
+      e.epc ? t('wl.epc', { epc: e.epc }) : null, area && e.price ? `${eur.format(e.price / area)}/m²` : null].filter(Boolean).join(' · ');
     const ch = W.priceChange(e);
     const v = verdict(e.score);
-    const going = e.score && e.score.expected_price ? `Going rate ${eur.format(e.score.expected_price)}` : null;
-    const note = el('textarea', { 'aria-label': `Note for ${e.title}`, maxlength: String(W.MAX_NOTE), placeholder: 'Your note (viewing date, questions for the agent…)' });
+    const going = e.score && e.score.expected_price ? t('wl.going', { price: eur.format(e.score.expected_price) }) : null;
+    const note = el('textarea', { 'aria-label': t('wl.noteFor', { title: e.title }), maxlength: String(W.MAX_NOTE), placeholder: t('wl.notePh') });
     note.value = e.note || '';
-    note.addEventListener('change', () => W.setNote(e.id, note.value).then(() => say('Note saved')).catch(() => say('The note could not be saved')));
+    note.addEventListener('change', () => W.setNote(e.id, note.value).then(() => say(t('wl.noteSaved'))).catch(() => say(t('wl.noteFailed'))));
     const hist = e.history.length > 1 ? el('details', { class: 'history' },
-      el('summary', { text: `Price history (${e.history.length})` }),
-      el('ol', {}, e.history.map(p => el('li', { text: `${date(p.at)}: ${eur.format(p.price)}` })))) : null;
+      el('summary', { text: t('wl.history', { n: String(e.history.length) }) }),
+      el('ol', {}, e.history.map(p => el('li', { text: t('wl.histItem', { date: date(p.at), price: eur.format(p.price) }) })))) : null;
     return el('li', { class: 'item', 'data-id': e.id },
       el('div', {},
         el('h2', {}, el('a', { href: e.url, target: '_blank', rel: 'noopener noreferrer', text: e.title })),
         el('p', { class: 'facts', text: facts || '—' }),
         el('p', { class: 'facts' }, el('span', { class: `verdict ${v.cls}`, text: v.text }), going ? ` ${going}` : '',
-          e.gone ? el('span', { class: 'gone', text: ' · Marked as sold' }) : null)),
+          e.gone ? el('span', { class: 'gone', text: t('wl.sold') }) : null)),
       el('div', { class: 'prices' },
         el('div', { class: 'price', text: e.price ? eur.format(e.price) : '—' }),
-        ch ? el('div', { class: `change ${ch.diff < 0 ? 'down' : 'up'}`, text: `${ch.diff < 0 ? '−' : '+'}${eur.format(Math.abs(ch.diff))} (${ch.diff < 0 ? '−' : '+'}${pctText(ch.pct)}%)` }) : null,
-        el('div', { class: 'saved', text: `Saved ${date(e.saved_at)}${e.saved_price && ch ? ` at ${eur.format(e.saved_price)}` : ''}` }),
-        el('div', { class: 'saved', text: `Last seen ${date(e.seen_at)}` })),
+        ch ? el('div', { class: `change ${ch.diff < 0 ? 'down' : 'up'}`, text: `${ch.diff < 0 ? '−' : '+'}${eur.format(Math.abs(ch.diff))} (${ch.diff < 0 ? '−' : '+'}${I.pct(ch.pct)})` }) : null,
+        el('div', { class: 'saved', text: t('wl.saved', { date: date(e.saved_at) }) + (e.saved_price && ch ? t('wl.savedAt', { price: eur.format(e.saved_price) }) : '') }),
+        el('div', { class: 'saved', text: t('wl.seen', { date: date(e.seen_at) }) })),
       hist,
       el('div', { class: 'note' }, note),
       el('div', { class: 'actions' },
-        el('button', { type: 'button', text: 'Remove', 'aria-label': `Remove ${e.title} from watchlist`,
-          onclick: () => W.remove(e.id).then(() => say(`Removed ${e.title}`)) })));
+        el('button', { type: 'button', text: t('wl.remove'), 'aria-label': t('popup.removeLabel', { title: e.title }),
+          onclick: () => W.remove(e.id).then(() => say(t('wl.removed', { title: e.title }))) })));
   }
 
   function render() {
@@ -92,7 +96,7 @@
   function batch(items) {
     return new Promise(resolve => {
       try {
-        chrome.runtime.sendMessage({ type: 'goingrate:batch', items }, res => {
+        chrome.runtime.sendMessage({ type: 'goingrate:batch', items, lang: I.lang }, res => {
           if (chrome.runtime.lastError || !res) resolve({ networkError: true });
           else resolve(res);
         });
@@ -102,10 +106,10 @@
 
   async function refresh() {
     const todo = entries.filter(e => e.facts && e.facts.asking_price && e.facts.postcode);
-    if (!todo.length) { say('Nothing to refresh: no saved listing has enough facts.'); return; }
+    if (!todo.length) { say(t('wl.nothing')); return; }
     const btn = $('refresh');
     btn.disabled = true;
-    say('Refreshing going rates…');
+    say(t('wl.refreshing'));
     let ok = 0, failed = 0;
     for (let i = 0; i < todo.length; i += MAX_BATCH) {
       const group = todo.slice(i, i + MAX_BATCH);
@@ -123,7 +127,7 @@
     }
     btn.disabled = false;
     load(await W.list());
-    say(failed ? `Going rates refreshed for ${ok}; ${failed} could not be scored.` : `Going rates refreshed for ${ok} ${ok === 1 ? 'listing' : 'listings'}.`);
+    say(failed ? t('wl.refreshedPartial', { ok, failed }) : t('wl.refreshed', { n: ok }));
   }
 
   function exportCsv() {
@@ -134,14 +138,14 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    say(`Exported ${entries.length} ${entries.length === 1 ? 'listing' : 'listings'}.`);
+    say(t('wl.exported', { n: entries.length }));
   }
 
   async function clearAll() {
     if (!entries.length) return;
-    if (!confirm(`Remove all ${entries.length} listings from your watchlist? This cannot be undone.`)) return;
+    if (!confirm(t('wl.confirm', { n: String(entries.length) }))) return;
     await W.clear();
-    say('Watchlist cleared.');
+    say(t('wl.cleared'));
   }
 
   $('sort').addEventListener('change', render);

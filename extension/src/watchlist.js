@@ -11,7 +11,8 @@
   const MAX_ENTRIES = 200;
   const MAX_HISTORY = 24;
   const MAX_NOTE = 300;
-  const SITES = { immoweb: /^https:\/\/www\.immoweb\.be\//i, idealista: /^https:\/\/www\.idealista\.com\/inmueble\//i, fotocasa: /^https:\/\/www\.fotocasa\.es\/[a-z]{2}\/comprar\//i };
+  const SITES = { immoweb: /^https:\/\/www\.immoweb\.be\//i, idealista: /^https:\/\/www\.idealista\.com\/inmueble\//i, fotocasa: /^https:\/\/www\.fotocasa\.es\/[a-z]{2}\/comprar\//i,
+    zimmo: /^https:\/\/www\.zimmo\.be\/international\//i };
 
   function area() {
     try { return (root.chrome && chrome.storage && chrome.storage.local) || null; } catch { return null; }
@@ -21,6 +22,8 @@
   const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
   const pos = v => { const n = num(v); return n !== null && n > 0 ? n : null; };
   const BANDS = ['under', 'fair', 'over', 'not_comparable'];
+  // Type labels from i18n.js when it is loaded (not in the background worker).
+  const label = (key, fallback) => (root.GoingRateI18n ? root.GoingRateI18n.t(`type.${key}`) : fallback);
 
   // A listing URL without query string or hash, only for the sites the extension knows.
   function cleanUrl(href) {
@@ -59,7 +62,7 @@
       id,
       site: loc.site,
       url: loc.url,
-      title: str(e.title, 120) || 'Listing',
+      title: str(e.title, 120) || label('listing', 'Listing'),
       property_type: str(e.property_type, 20),
       postcode: str(e.postcode, 12),
       locality: str(e.locality, 80),
@@ -185,12 +188,14 @@
     });
   }
 
-  // A short title built from the facts only (never from the page's own free text).
+  // A short title built from the facts only (never from the page's own free text), in the language of
+  // the page where the listing was saved.
   const TYPE_LABEL = { house: 'House', apartment: 'Apartment', land: 'Building land', other: 'Property' };
   function titleFor(body) {
     const b = body || {};
     const where = [str(b.locality, 60), str(b.postcode, 12) ? `(${b.postcode})` : null].filter(Boolean).join(' ');
-    return [TYPE_LABEL[b.property_type] || 'Property', where].filter(Boolean).join(' · ');
+    const type = TYPE_LABEL[b.property_type] ? b.property_type : 'other';
+    return [label(type, TYPE_LABEL[type]), where].filter(Boolean).join(' · ');
   }
   const idFor = (site, listingId) => (listingId ? `${site}:${String(listingId).slice(0, 60)}` : null);
 

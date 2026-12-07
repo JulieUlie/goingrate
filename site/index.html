@@ -3,285 +3,160 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Going Rate · Flemish property deal map</title>
-<meta name="description" content="A map of property listings in Flanders, each compared with the going rate from Statbel sale prices, with the risks a low price can hide. Not investment advice.">
-<meta name="theme-color" content="#0e1115">
-<script>/* dark by default; a saved choice wins */try{var t=localStorage.getItem('gr-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
-<meta property="og:title" content="Going Rate · Flemish property deal map">
-<meta property="og:description" content="Asking price versus the going rate from Statbel sale prices, with every risk flag next to the score.">
-<meta property="og:image" content="https://goingrate.julietous.workers.dev/og-20261202.png">
+<title>Going Rate: the going rate next to the listing</title>
+<meta name="description" content="A free browser extension that shows the going rate, risk flags and the total cost to buy next to property listings on Immoweb, and the price per m² and a watchlist on Spanish listings. Not investment advice.">
+<meta property="og:title" content="Going Rate">
+<meta property="og:description" content="A free browser extension: the going rate, risk flags and total cost next to property listings. Not investment advice.">
+<meta property="og:type" content="website">
 <meta property="og:url" content="https://goingrate.julietous.workers.dev/">
+<meta property="og:image" content="https://goingrate.julietous.workers.dev/og-20261202.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://goingrate.julietous.workers.dev/og-20261202.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=20261130-7">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  // Old map links (/#<listing> or /#m-<nis>) now live on /map/.
+  (function () {
+    var h = location.hash.slice(1);
+    var own = ['install', 'listing', 'search', 'toolbar', 'watchlist', 'where', 'privacy', 'method', 'map', 'top'];
+    if (h && own.indexOf(h) < 0) location.replace('map/' + location.search + location.hash);
+    try { var t = localStorage.getItem('gr-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="guide.css?v=20261207-1">
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="./">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M9 19l5-5 4 4 6-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <span><b>Going Rate</b><small>Flanders · asking price vs. going rate</small></span>
+<a class="skip" href="#main" data-i18n="skip">Skip to the guide</a>
+<header class="top" id="top">
+  <a class="brand" href="./" aria-label="Going Rate">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f4fd1"/><path d="M8 20l6-6 4 4 7-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Going Rate</span>
   </a>
-  <nav class="top-actions">
-    <button class="btn ghost only-narrow" id="btn-filters" aria-controls="sidebar" aria-expanded="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="lbl">Filters</span><span class="count" id="filter-count" hidden></span>
-    </button>
-    <button class="btn ghost" id="btn-layers" aria-controls="layers" aria-expanded="false" aria-label="Map layers" title="Map layers">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg><span class="hide-md">Map layers</span>
-    </button>
-    <button class="btn ghost" id="btn-munis" aria-haspopup="dialog" aria-label="Municipalities" title="Going rate per municipality">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span class="hide-md">Municipalities</span>
-    </button>
-    <button class="btn ghost" id="btn-sources" aria-haspopup="dialog" aria-label="Sources" title="Where the listings come from">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span class="hide-md">Sources</span>
-    </button>
-    <button class="icon-btn theme-btn" id="btn-theme" type="button" aria-label="Switch to light mode" title="Light / dark mode">
-      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
-    </button>
-    <button class="btn ghost hide-xs" id="btn-immoweb" aria-haspopup="dialog" aria-label="Use on Immoweb" title="Use on Immoweb">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10l8-6 8 6v10h-5v-6H9v6z"/></svg><span class="hide-lg">Use on Immoweb</span>
-    </button>
-    <button class="btn ghost" id="btn-about" aria-haspopup="dialog" aria-label="About &amp; method" title="About &amp; method">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span class="hide-md">About &amp; method</span>
+  <nav class="tools" aria-label="Page settings">
+    <a class="maplink" href="map/" data-i18n="nav_map">Map of Flanders</a>
+    <div class="langs" role="group" aria-label="Language" data-i18n-aria="lang_label">
+      <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="nl" lang="nl" aria-pressed="false">NL</button>
+      <button type="button" data-lang="fr" lang="fr" aria-pressed="false">FR</button>
+      <button type="button" data-lang="es" lang="es" aria-pressed="false">ES</button>
+    </div>
+    <button type="button" class="theme" id="theme" aria-label="Switch to light mode" data-i18n-aria="theme_to_light">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
     </button>
   </nav>
 </header>
 
-<div class="notice" id="notice" role="note">
-  <p><b>Not investment advice.</b> Scores compare a price with a statistical estimate and can be wrong. The map shows real property sales by public bodies (government, cities, housing companies), loaded live. For Immoweb listings, use the <button type="button" class="linklike" data-open="immoweb">Going Rate extension</button>.</p>
-  <button class="icon-btn" id="notice-close" aria-label="Hide this notice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-</div>
-
-<main class="layout">
-  <aside class="sidebar" id="sidebar" aria-label="Filters and results">
-    <form class="filters" id="filters" autocomplete="off">
-      <div class="sidebar-head only-narrow">
-        <h2>Filters</h2>
-        <button type="button" class="icon-btn" id="filters-close" aria-label="Close filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      </div>
-      <fieldset class="chips">
-        <legend>Property type</legend>
-        <label><input type="checkbox" name="type" value="house" checked><span>Houses</span></label>
-        <label><input type="checkbox" name="type" value="apartment" checked><span>Apartments</span></label>
-        <label><input type="checkbox" name="type" value="land"><span>Building land</span></label>
-        <label><input type="checkbox" name="type" value="other"><span>Other</span></label>
-      </fieldset>
-      <label class="check">
-        <input type="checkbox" name="no_stacked" value="1" checked>
-        <span>No neighbours above or below</span>
-      </label>
-      <small class="hint" id="no-stacked-hint">Hides apartments: almost every apartment shares a floor or ceiling with another home, and listings rarely say which floor.</small>
-      <div class="pair">
-        <label>Min price (€)<input type="number" name="min_price" inputmode="numeric" min="0" step="10000" placeholder="0"></label>
-        <label>Max price (€)<input type="number" name="max_price" inputmode="numeric" min="0" step="10000" placeholder="any"></label>
-      </div>
-      <div class="pair">
-        <label>Min area (m²)<input type="number" name="min_area" inputmode="numeric" min="0" step="5" value="55" placeholder="0"></label>
-        <label>Max area (m²)<input type="number" name="max_area" inputmode="numeric" min="0" step="10" placeholder="any"></label>
-      </div>
-      <label class="range">
-        <span>At least <output id="disc-out">0</output>% under the going rate</span>
-        <input type="range" name="min_discount" min="0" max="40" step="1" value="0" aria-describedby="disc-hint">
-        <small id="disc-hint">0 shows every listing, including fair and overpriced ones.</small>
-      </label>
-      <label>Risk level
-        <select name="max_risk">
-          <option value="">Any risk</option>
-          <option value="medium">Low and medium only</option>
-          <option value="low">Low only</option>
-        </select>
-      </label>
-      <fieldset class="chips epc">
-        <legend>EPC label</legend>
-        <label><input type="checkbox" name="epc" value="A++" checked><span>A++</span></label>
-        <label><input type="checkbox" name="epc" value="A+" checked><span>A+</span></label>
-        <label><input type="checkbox" name="epc" value="A" checked><span>A</span></label>
-        <label><input type="checkbox" name="epc" value="B" checked><span>B</span></label>
-        <label><input type="checkbox" name="epc" value="C"><span>C</span></label>
-        <label><input type="checkbox" name="epc" value="D"><span>D</span></label>
-        <label><input type="checkbox" name="epc" value="E"><span>E</span></label>
-        <label><input type="checkbox" name="epc" value="F"><span>F</span></label>
-        <label><input type="checkbox" name="epc" value="G"><span>G</span></label>
-        <label><input type="checkbox" name="epc" value="none" checked><span>No label</span></label>
-        <label><input type="checkbox" name="epc" value="land" checked><span>Land (no EPC needed)</span></label>
-        <small class="hint">E, F and G must be renovated to D within 6 years of buying.</small>
-      </fieldset>
-      <fieldset class="chips bands">
-        <legend>Score</legend>
-        <label><input type="checkbox" name="band" value="under" checked><span><i class="dot under"></i>Under</span></label>
-        <label><input type="checkbox" name="band" value="fair" checked><span><i class="dot fair"></i>Fair</span></label>
-        <label><input type="checkbox" name="band" value="over" checked><span><i class="dot over"></i>Over</span></label>
-        <label><input type="checkbox" name="band" value="not_comparable" checked><span><i class="dot nc"></i>Not comparable</span></label>
-      </fieldset>
-      <fieldset class="chips sources-f" id="source-chips" hidden>
-        <legend>Source</legend>
-        <small class="hint"><button type="button" class="linklike" data-open="sources">Where the listings come from</button></small>
-      </fieldset>
-      <div class="filter-foot">
-        <button type="reset" class="btn ghost small">Default filters</button>
-        <button type="button" class="btn ghost small" id="filters-clear">Show all</button>
-        <button type="button" class="btn solid small only-narrow" id="filters-apply">Show <span id="apply-count">results</span></button>
-      </div>
-    </form>
-    <section class="results" aria-labelledby="results-title">
-      <div class="results-head">
-        <h2 id="results-title"><span id="result-count">…</span> in view</h2>
-        <select id="sort" aria-label="Sort results">
-          <option value="score">Most under the going rate</option>
-          <option value="price">Lowest price</option>
-          <option value="risk">Lowest risk</option>
-        </select>
-        <button type="button" class="btn ghost small only-narrow" id="list-close">Map</button>
-      </div>
-      <ol class="list" id="list" aria-live="polite"></ol>
-    </section>
-  </aside>
-
-  <section class="map-wrap" aria-label="Map">
-    <div id="map" role="application" aria-label="Map of listings"></div>
-    <div class="filterbar" id="filterbar" role="status" aria-live="polite">
-      <p class="fb-head"><b id="fb-title">Default filters on</b> <span id="fb-count"></span></p>
-      <p class="fb-live" id="fb-live" hidden></p>
-      <ul class="fb-chips" id="fb-chips" aria-label="Active filters"></ul>
-      <div class="fb-actions">
-        <button type="button" class="btn small ghost" id="fb-edit">Edit filters</button>
-        <button type="button" class="btn small solid" id="fb-all">Show all</button>
-      </div>
+<main id="main">
+  <section class="hero">
+    <p class="kicker" data-i18n="kicker">Browser extension · free</p>
+    <h1 data-i18n="h1">See the going rate while you browse property listings</h1>
+    <p class="lead" data-i18n="lead">On Immoweb, Going Rate shows next to every Flemish listing what similar homes nearby actually sold for, the risks a low price can hide and the total cost to buy. On Spanish listings it shows the price per m² and lets you follow prices on a watchlist.</p>
+    <div class="cta">
+      <a class="btn" id="download" href="downloads/going-rate-immoweb.zip" download>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span data-i18n="download">Download the extension</span>
+      </a>
+      <p class="cta-note"><span data-i18n="download_note">Chrome, Edge or Brave · a .zip of about 60 kB</span> · <a href="#install" data-i18n="how_install">How to install</a></p>
     </div>
-    <div class="legend" id="legend" aria-label="Legend">
-      <span><span class="pin under strong" aria-hidden="true"><i></i></span>Well under</span>
-      <span><span class="pin under" aria-hidden="true"><i></i></span>Under</span>
-      <span><span class="pin fair" aria-hidden="true"><i></i></span>Fair</span>
-      <span><span class="pin over" aria-hidden="true"><i></i></span>Over</span>
-      <span><span class="pin not_comparable" aria-hidden="true"><i></i></span>Not comparable</span>
-      <span><span class="pin fair risk" aria-hidden="true"><i></i></span>High risk (ring)</span>
-    </div>
-    <div class="layers" id="layers" hidden>
-      <h2>Map layers</h2>
-      <label><input type="checkbox" data-layer="choropleth"> Going rate per municipality <small>Statbel, houses</small></label>
-      <div class="ramp" id="ramp" hidden></div>
-      <label><input type="checkbox" data-layer="flood"> Flood-prone areas <small>VMM</small></label>
-      <label><input type="checkbox" data-layer="zoning"> Zoning plans <small>Departement Omgeving</small></label>
-      <label><input type="checkbox" data-layer="parcels"> Cadastral parcels <small>zoom in · Digitaal Vlaanderen</small></label>
-      <p class="fine">Zoning and flood maps are informative, not legally binding.</p>
-    </div>
-    <button class="btn solid list-toggle only-xs" id="btn-list" aria-controls="sidebar">List</button>
+    <p class="disclaimer" data-i18n-html="disclaimer"><b>Not investment advice.</b> The going rate is a statistical estimate from past sales, not a valuation.</p>
   </section>
 
-  <aside class="detail" id="detail" aria-label="Listing details" hidden>
-    <div class="detail-bar">
-      <button class="grip only-xs" id="detail-grip" aria-label="Expand details"></button>
-      <button class="icon-btn" id="detail-close" aria-label="Close details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <section id="install" aria-labelledby="h-install">
+    <h2 id="h-install"><span class="n">1</span><span data-i18n="h_install">Install in four steps</span></h2>
+    <ol class="steps">
+      <li data-i18n-html="step1"><b>Download</b> the zip above and unzip it into a folder you keep. The browser loads the extension from there.</li>
+      <li data-i18n-html="step2">Open <code>chrome://extensions</code> (in Edge: <code>edge://extensions</code>) and switch on <b>Developer mode</b>.</li>
+      <li data-i18n-html="step3">Click <b>Load unpacked</b> and choose the unzipped folder, the one that contains <code>manifest.json</code>.</li>
+      <li data-i18n-html="step4">Pin Going Rate to the toolbar: click the puzzle-piece icon, then the pin next to Going Rate.</li>
+    </ol>
+    <p class="note" data-i18n-html="update_note"><b>Updating:</b> download the new zip, unzip it over the old folder and click <b>Reload</b> on the extensions page. <b>Removing:</b> click <b>Remove</b> there.</p>
+  </section>
+
+  <section id="listing" aria-labelledby="h-listing">
+    <h2 id="h-listing"><span class="n">2</span><span data-i18n="h_listing">Open a listing</span></h2>
+    <p data-i18n="listing_intro">Open a house, flat or plot for sale on Immoweb. After a moment a panel appears in the bottom-right corner with:</p>
+    <ul class="ticks">
+      <li data-i18n-html="listing_1"><b>The verdict:</b> for example “12% under the going rate”, “Around the going rate”, “8% over” or “Not comparable” with the reason.</li>
+      <li data-i18n-html="listing_2"><b>Asking price and going rate</b>, in total and per m², with how confident the estimate is and how many local sales it rests on.</li>
+      <li data-i18n-html="listing_3"><b>Risk flags</b>, most serious first: zoning, flood maps, the EPC renovation obligation, auctions and deadlines.</li>
+      <li data-i18n-html="listing_4"><b>The total cost to buy:</b> registration duty and notary costs on top of the price.</li>
+    </ul>
+    <p class="note" data-i18n="listing_note">The arrow button (or Escape) folds the panel into a small score chip. It follows your light or dark mode.</p>
+  </section>
+
+  <section id="search" aria-labelledby="h-search">
+    <h2 id="h-search"><span class="n">3</span><span data-i18n="h_search">Scan search results</span></h2>
+    <p data-i18n="search_intro">On Immoweb's search results each card gets a small badge next to its price, scored as you scroll:</p>
+    <ul class="badges">
+      <li><span class="badge under" data-i18n="b_under">−12% under</span><span data-i18n="b_under_t">asking price below the going rate</span></li>
+      <li><span class="badge fair" data-i18n="b_fair">≈ fair</span><span data-i18n="b_fair_t">around the going rate</span></li>
+      <li><span class="badge over" data-i18n="b_over">+8% over</span><span data-i18n="b_over_t">above the going rate</span></li>
+      <li><span class="badge nc" data-i18n="b_nc">not comparable</span><span data-i18n="b_nc_t">for example an auction's starting bid</span></li>
+      <li><span class="badge none" data-i18n="b_none">no score</span><span data-i18n="b_none_t">price on request, a new-build project or outside the covered area</span></li>
+    </ul>
+    <p data-i18n="search_more">Click a badge for the going rate, the two most important risk flags and a link to that municipality on the map. A search card shows fewer facts than a listing, so a badge is a quick indication: open the listing for the full panel.</p>
+  </section>
+
+  <section id="toolbar" aria-labelledby="h-toolbar">
+    <h2 id="h-toolbar"><span class="n">4</span><span data-i18n="h_toolbar">The toolbar button</span></h2>
+    <p data-i18n="toolbar_intro">Click the Going Rate icon in the toolbar for two switches that apply at once, without reloading the page:</p>
+    <ul class="ticks">
+      <li data-i18n-html="toolbar_1"><b>Going Rate on Immoweb:</b> the panel and the badges, everywhere.</li>
+      <li data-i18n-html="toolbar_2"><b>Badges on search results:</b> only the search badges.</li>
+    </ul>
+    <p data-i18n="toolbar_more">It also tells you whether Going Rate is active on the page you have open, and shows your watchlist.</p>
+  </section>
+
+  <section id="watchlist" aria-labelledby="h-watchlist">
+    <h2 id="h-watchlist"><span class="n">5</span><span data-i18n="h_watchlist">Keep a watchlist</span></h2>
+    <p data-i18n-html="watchlist_1">Click the <b>☆</b> in the panel or in a badge's details to keep a listing on your watchlist. Each time you open it again, Going Rate notes whether the price went up or down. Open the full watchlist from the toolbar button to add notes, remove listings or export them as a CSV file.</p>
+    <p class="note" data-i18n="watchlist_2">Your watchlist stays in this browser. It is never sent anywhere.</p>
+  </section>
+
+  <section id="where" aria-labelledby="h-where">
+    <h2 id="h-where" data-i18n="h_where">Where it works</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col" data-i18n="th_site">Website</th><th scope="col" data-i18n="th_area">Area</th><th scope="col" data-i18n="th_get">What you get</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Immoweb</th><td data-i18n="where_immoweb_area">Antwerpen, Limburg, Oost-Vlaanderen, Vlaams-Brabant</td><td data-i18n="where_full">Going rate, risk flags, total cost, search badges, watchlist</td></tr>
+          <tr><th scope="row">Idealista</th><td data-i18n="where_spain">Spain</td><td data-i18n="where_m2">Price per m², watchlist</td></tr>
+          <tr><th scope="row">Fotocasa</th><td data-i18n="where_spain">Spain</td><td data-i18n="where_m2">Price per m², watchlist</td></tr>
+          <tr><th scope="row">Zimmo International</th><td data-i18n="where_zimmo_area">Spanish listings</td><td data-i18n="where_m2">Price per m², watchlist</td></tr>
+        </tbody>
+      </table>
     </div>
-    <div class="detail-body" id="detail-body"></div>
-  </aside>
+    <p class="note" data-i18n="where_note">West-Vlaanderen is not covered. There is no official Spanish price per m² that Going Rate can load live yet, so Spanish listings are not compared with a going rate.</p>
+  </section>
+
+  <section id="privacy" aria-labelledby="h-privacy">
+    <h2 id="h-privacy" data-i18n="h_privacy">What it reads and sends</h2>
+    <ul class="ticks">
+      <li data-i18n="privacy_1">It only reads the page you opened yourself. It never opens, crawls or prefetches other pages and never copies listings.</li>
+      <li data-i18n="privacy_2">For a score it sends only the facts needed: type, asking price, place, areas, building year, EPC label, sale type and flood scores. No photos, description, seller details, listing number or anything about you.</li>
+      <li data-i18n="privacy_3">On Spanish websites nothing is sent at all: the price per m² is worked out in your browser.</li>
+      <li data-i18n="privacy_4">It saves only its two switches and your watchlist, in your own browser.</li>
+    </ul>
+  </section>
+
+  <section id="method" aria-labelledby="h-method">
+    <h2 id="h-method" data-i18n="h_method">How the going rate is worked out</h2>
+    <p data-i18n="method_1">The starting point is Statbel's median sale prices per municipality, from notarial deeds. Going Rate rolls them forward with the price trend and adjusts for living area, EPC label, building age and plot size, then corrects for the usual gap between asking and selling prices. Where a municipality has few sales, it leans on nearby municipalities or the province, and says so.</p>
+  </section>
+
+  <section id="map" class="mapcard" aria-labelledby="h-map">
+    <h2 id="h-map" data-i18n="h_map">Also: the map of public sales</h2>
+    <p data-i18n="map_1">Property sold by the federal and Flemish government, cities and housing bodies in Flanders, refreshed every morning and scored the same way.</p>
+    <a class="btn ghost" href="map/" id="maplink2" data-i18n="map_btn">Open the map</a>
+  </section>
 </main>
 
-<footer class="foot hide-xs">
-  <span>Not investment advice · <span id="foot-refreshed">Real public-sector sales</span></span>
-  <span id="foot-sources">Prices: Statbel (CC BY 4.0) · Maps: Digitaal Vlaanderen, Departement Omgeving, VMM · © OpenStreetMap</span>
+<footer class="foot">
+  <p data-i18n-html="foot_1"><b>Not investment advice.</b> Check every detail with the seller, a notary or a surveyor before you make an offer.</p>
+  <p data-i18n="foot_2">Data: Statbel (CC BY 4.0), Digitaal Vlaanderen, Vlaamse Milieumaatschappij.</p>
 </footer>
-
-<dialog id="immoweb" aria-labelledby="immoweb-title">
-  <div class="about-inner">
-    <button class="icon-btn about-close" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <h2 id="immoweb-title">Going Rate on Immoweb</h2>
-    <p class="lead">Browse Immoweb as usual. On every listing you open, a Going Rate panel shows the going rate, how far the price is above or below it, the risk flags and the total cost to buy. It also shows a small badge on the search results you scroll past.</p>
-    <h3 id="ext-where">Where it works</h3>
-    <ul class="ext-list">
-      <li><b>Immoweb listing pages</b> (immoweb.be, in Dutch <code>/nl/zoekertje/…</code>, French <code>/fr/annonce/…</code> or English <code>/en/classified/…</code>): the Going Rate panel.</li>
-      <li><b>Immoweb search results</b> (<code>/nl/zoeken</code>, <code>/fr/recherche</code>, <code>/en/search</code>): a badge on each result.</li>
-      <li>Only houses, apartments and plots for sale in <b>Antwerpen, Limburg, Oost-Vlaanderen and Vlaams-Brabant</b> get a score. Other places show “Not covered here”.</li>
-      <li><b>Idealista and Fotocasa listing pages in Spain</b> (idealista.com <code>/inmueble/…</code>, fotocasa.es <code>/comprar/…</code>): the price per m² and the watchlist star. There is no official Spanish going rate that can be loaded live yet, so these listings are not compared. Other websites are not supported (yet).</li>
-    </ul>
-    <h3 id="ext-can">What you can do with it</h3>
-    <ul class="ext-list">
-      <li><b>See the going rate</b> on a listing: how far the asking price is above or below it, with confidence, risk flags and the total cost to buy.</li>
-      <li><b>Scan search results</b>: green, grey or red badges (under, fair, over). Click one for the details.</li>
-      <li><b>Keep a watchlist</b>: click the ☆ in the panel or in a badge’s details. When you open a saved listing again, it records the new price and shows the change since you saved it.</li>
-      <li><b>Manage the watchlist</b> from the toolbar button, or on the full watchlist page: sort it (for example by biggest price drop), add your own notes, refresh the going rates, export to CSV (Excel) or clear it.</li>
-      <li><b>Switch it off and on</b>: the toolbar button has switches for the panel and for the search badges.</li>
-    </ul>
-    <p><a class="goto" id="ext-download" href="downloads/going-rate-immoweb.zip" download>Download the extension (Chrome, Edge, Brave)</a></p>
-    <h3>Install in one minute</h3>
-    <ol class="steps">
-      <li>Unzip the download to a folder you keep.</li>
-      <li>Open <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>) and switch on <b>Developer mode</b>.</li>
-      <li>Click <b>Load unpacked</b> and choose the unzipped folder.</li>
-      <li>Open any house, apartment or plot for sale on Immoweb in Antwerpen, Limburg, Oost-Vlaanderen or Vlaams-Brabant.</li>
-    </ol>
-    <h3>What it sends, and what it does not</h3>
-    <p>The extension runs only in your own browser, on the Immoweb page you opened yourself. From that one page it sends Going Rate only the facts it needs for the score: property type, asking price, postcode, municipality, street and house number, living and plot area, number of facades, building year, EPC label, sale type, map position and the P and G flood scores. Going Rate uses the address only to look up the municipality with the Digitaal Vlaanderen geolocation service, and stores nothing. Your watchlist stays only in your own browser and is never sent anywhere. It never copies, stores or publishes Immoweb listings, never opens other pages, and sends no link, photos, descriptions or contact details.</p>
-    <p class="fine">Not investment advice. Going rates come from Statbel's notarial sale prices.</p>
-  </div>
-</dialog>
-
-<dialog id="about" aria-labelledby="about-title">
-  <div class="about-inner">
-    <button class="icon-btn about-close" id="about-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <h2 id="about-title">About Going Rate</h2>
-    <p class="lead">A map of property listings in Flanders where every listing shows how its price compares with the going rate: what similar homes recently sold for nearby. It is a listings-and-data tool. It does not tell you what to buy.</p>
-    <div class="warn"><b>Not investment, legal or tax advice.</b> A score is a statistical estimate and can be wrong. The map shows real property sales by the federal and Flemish government, loaded live from their public websites; their prices are minimum bids. Always visit, read the sale conditions and ask a notary.</div>
-    <h3>How the score works</h3>
-    <ol class="steps">
-      <li><b>Baseline.</b> Statbel's median sale price from notarial deeds, per municipality and type (houses with 2–3 facades, detached houses, apartments). We pool the most recent quarters, half years or year with a published median.</li>
-      <li><b>Trend.</b> The province's quarterly price trend rolls that median forward to today.</li>
-      <li><b>Expected price.</b> The median is scaled to the listing's living area, then adjusted for size, EPC label, building age and plot size with a simple log-linear model.</li>
-      <li><b>Asking vs. sold.</b> Asking prices sit a few percent above final sale prices, so the going rate is raised by that margin before comparing.</li>
-      <li><b>Score</b> = (going rate − asking price) ÷ going rate. Within ±8 % is fair; that band widens to ±14 % where data is thin.</li>
-      <li><b>Thin data.</b> Few local sales? The estimate leans on nearby municipalities or the province, and the confidence label says so.</li>
-    </ol>
-    <p>A low price is never shown without its risk flags: zoning, flood maps, EPC and the renovation obligation, auctions and deadlines, ownership limits and scam patterns. Some prices are not comparable at all, such as an auction's starting bid, bare ownership or farmland.</p>
-    <h3>Where the listings come from</h3>
-    <p>Real estate portals (Immoweb, Zimmo, Immovlan) and the notaries' platforms (Biddit, immo.notaris.be) do not allow their listings to be reused, so Going Rate does not collect them. To see the going rate on Immoweb itself, use the <button type="button" class="linklike" data-open="immoweb">Going Rate extension</button>. The real listings come from public bodies that sell property on their own public websites: the federal and Flemish government (<b>Finimmoweb</b>, <b>Vastgoedtransacties</b>, <b>Regie der Gebouwen</b>), the cities of Antwerp and Ghent (<b>AG Vespa</b>, <b>sogent</b>) and housing bodies (<b>IGEAN</b>, <b>Woonhaven Antwerpen</b>). Only facts are kept (price, type, area, EPC, flood scores, zoning, deadline), and every listing links back to its page there. Social and affordable-housing sales are shown but not compared with market prices.</p>
-    <p id="about-etl" class="fine"></p>
-    <h3>Coverage</h3>
-    <p id="about-coverage">Antwerpen, Limburg, Oost-Vlaanderen and Vlaams-Brabant. West-Vlaanderen is not included yet.</p>
-    <h3>Sources and licences</h3>
-    <ul class="sources" id="about-sources"></ul>
-    <p class="fine" id="about-asof"></p>
-  </div>
-</dialog>
-
-<dialog id="sources" aria-labelledby="sources-title">
-  <div class="about-inner">
-    <button class="icon-btn about-close" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <h2 id="sources-title">Sources</h2>
-    <p class="lead">Where the listings on the map come from. Going Rate collects them daily from public sites that allow reuse, keeps only the facts and links every listing back to its page there.</p>
-    <p class="fine" id="src-refreshed"></p>
-    <h3>Listing sources on the map</h3>
-    <ul class="src-list" id="src-list"></ul>
-    <h3>Last collection report</h3>
-    <div id="src-etl"></div>
-    <h3>Not on the map, and why</h3>
-    <p>These sites do not allow their listings to be collected or reused, so Going Rate leaves them out. For Immoweb you can still see the going rate with the <button type="button" class="linklike" data-open="immoweb">Going Rate extension</button>.</p>
-    <ul class="src-list blocked" id="src-blocked"></ul>
-    <p class="fine">Not investment advice. Going rates come from Statbel's notarial sale prices (CC BY 4.0). All data sources and licences are listed under <button type="button" class="linklike" data-open="about">About &amp; method</button>.</p>
-  </div>
-</dialog>
-
-<dialog id="munis" aria-labelledby="munis-title">
-  <div class="about-inner">
-    <button class="icon-btn about-close" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <h2 id="munis-title">Municipalities</h2>
-    <p class="lead">Pick a municipality to see what homes there sold for according to Statbel, per property type, with the number of sales and how sure the figure is.</p>
-    <form class="muni-pick" id="muni-pick" autocomplete="off">
-      <label for="muni-q">Search by name or province</label>
-      <input type="search" id="muni-q" placeholder="e.g. Leuven" aria-describedby="muni-hint">
-      <label for="muni-select">Municipality <small id="muni-hint"></small></label>
-      <select id="muni-select" size="8"></select>
-      <button type="submit" class="btn solid" id="muni-go">Show going rates</button>
-    </form>
-    <p class="fine">Not investment advice. Statbel medians from notarial deeds; they describe past sales, not the value of one property. You can also switch on the "Going rate per municipality" map layer and click a municipality.</p>
-  </div>
-</dialog>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="app.js?v=20261130-7"></script>
+<script src="guide.js?v=20261207-1"></script>
 </body>
 </html>

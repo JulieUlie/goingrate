@@ -8,8 +8,10 @@
   if (globalThis.__goingRateSearchLoaded) return;
   globalThis.__goingRateSearchLoaded = true;
 
-  const BATCH_API = 'https://goingrate.julietous.workers.dev/api/score/batch';
-  const SITE = 'https://goingrate.julietous.workers.dev/';
+  const I = globalThis.GoingRateI18n;
+  const t = I.t;
+  // API texts (flags, reasons, errors) come back in the page's language.
+  const BATCH_API = `https://goingrate.julietous.workers.dev/api/score/batch?lang=${I.lang}`;
   const MAX_BATCH = 60;
   const DEBOUNCE_MS = 150;       // gathers the cards that scroll into view together into one request
   const SCAN_MS = 250;
@@ -22,7 +24,7 @@
   const CARD_SEL = 'article.card--result';
   const HOST_CLASS = 'goingrate-badge';
   const LEVEL_ORDER = { high: 0, medium: 1, low: 2, info: 3 };
-  const eur = new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const eur = I.eurFormat();
 
   // Memory only, this page. The listing number (cardId) never leaves the page: requests carry a counter key.
   const answers = new Map();     // cardId -> {body, data}: final answers (scores, not covered, 4xx item errors)
@@ -110,28 +112,16 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     return el;
   }
 
-  const NO_SCORE = {
-    price_on_request: 'Price on request: nothing to compare.',
-    project: 'New-build project: open one unit to score it.',
-    life_annuity: 'Life annuity sale: no market price.',
-    sold: 'Marked as sold.',
-    no_postcode: 'No postcode on this card.',
-    not_for_sale: 'Not for sale.',
-    unreadable: 'Going Rate could not read this card.',
-    not_covered: 'Outside the covered provinces (Antwerpen, Limburg, Oost-Vlaanderen, Vlaams-Brabant).',
-    error: 'Going Rate cannot score this result.',
-  };
-  const FAILED = {
-    unreachable: 'Going Rate could not be reached.',
-    busy: 'Going Rate is busy right now.',
-    server: 'Going Rate had a problem.',
-  };
+  // Short texts for the badge details, in the page's language.
+  const NO_SCORE = Object.fromEntries(['price_on_request', 'project', 'life_annuity', 'sold', 'no_postcode', 'not_for_sale',
+    'unreadable', 'not_covered', 'error'].map(k => [k, t(`noScore.${k}`)]));
+  const FAILED = Object.fromEntries(['unreachable', 'busy', 'server'].map(k => [k, t(`failed.${k}`)]));
 
   // ------------------------------------------------------------ screen reader announcements
   function announce(text) {
     if (!active) return;   // badges switched off: no live region, nothing to announce
     if (!live || !live.isConnected) {
-      live = h('span', { id: 'goingrate-live' });
+      live = h('span', { id: 'goingrate-live', lang: I.lang });
       const root = live.attachShadow({ mode: 'open' });
       root.append(h('style', { text: LIVE_CSS }), h('p', { role: 'status', 'aria-live': 'polite' }));
       (document.body || document.documentElement).append(live);
@@ -142,27 +132,27 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
 
   // ------------------------------------------------------------ badge
   // Badge text, class and spoken label for an API answer.
+  const NONE = { text: t('badge.none'), cls: 'none', say: t('say.none') };
   function verdict(d) {
-    if (!d || d.error) return { text: 'no score', cls: 'none', say: 'no score' };
-    if (d.covered === false) return { text: 'no score', cls: 'none', say: 'no score, outside the covered area' };
-    const pct = typeof d.score === 'number' ? Math.round(Math.abs(d.score) * 100) : null;
-    if (d.band === 'under' && pct !== null) return { text: `−${pct}% under`, cls: 'under', say: `${pct}% under the going rate` };
-    if (d.band === 'over' && pct !== null) return { text: `+${pct}% over`, cls: 'over', say: `${pct}% over the going rate` };
-    if (d.band === 'fair') return { text: '≈ fair', cls: 'fair', say: 'around the going rate' };
-    return { text: 'not comparable', cls: 'nc', say: 'not comparable' };
+    if (!d || d.error) return NONE;
+    if (d.covered === false) return { text: t('badge.none'), cls: 'none', say: t('say.notCovered') };
+    const p = typeof d.score === 'number' ? Math.round(Math.abs(d.score) * 100) : null;
+    if (d.band === 'under' && p !== null) return { text: t('badge.under', { p }), cls: 'under', say: t('sentence.under', { p }) };
+    if (d.band === 'over' && p !== null) return { text: t('badge.over', { p }), cls: 'over', say: t('sentence.over', { p }) };
+    if (d.band === 'fair') return { text: t('badge.fair'), cls: 'fair', say: t('say.fair') };
+    return { text: t('badge.nc'), cls: 'nc', say: t('say.nc') };
   }
 
-  const howLink = () => h('a', { href: SITE, target: '_blank', rel: 'noopener noreferrer', text: 'How this is calculated' });
-  const legend = () => h('p', { class: 'legend', 'aria-label': 'Colours: green under, grey fair, red over, cyan dashed not comparable' },
-    [['under', 'under'], ['fair', 'fair'], ['over', 'over'], ['nc', 'not comparable']]
-      .map(([c, t]) => h('span', { 'aria-hidden': 'true' }, h('i', { class: c }), t)));
+  const howLink = () => h('a', { href: I.guideUrl(), target: '_blank', rel: 'noopener noreferrer', text: t('foot.how') });
+  const legend = () => h('p', { class: 'legend', 'aria-label': t('legend.label') },
+    ['under', 'fair', 'over', 'nc'].map(c => h('span', { 'aria-hidden': 'true' }, h('i', { class: c }), t(`legend.${c}`))));
 
   function popContent(d, body, reasonKey) {
     const nodes = [h('h3', { text: 'Going Rate' })];
     const links = [];
     if (reasonKey || !d || d.error || d.covered === false) {
       const why = reasonKey ? NO_SCORE[reasonKey] : d && d.covered === false ? (d.reason || NO_SCORE.not_covered)
-        : (d && typeof d.error === 'string' ? `Going Rate cannot score this result: ${d.error}` : NO_SCORE.error);
+        : (d && typeof d.error === 'string' ? t('pop.cannotDetail', { detail: d.error }) : NO_SCORE.error);
       nodes.push(h('p', { text: why }));
     } else {
       const v = verdict(d);
@@ -170,10 +160,11 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
       const m2 = n => (n && area ? `${eur.format(n / area)}/m²` : '—');
       nodes.push(h('p', { class: 'verdict', text: v.say.charAt(0).toUpperCase() + v.say.slice(1) + (d.comparable_reason ? `: ${d.comparable_reason}` : '') }));
       nodes.push(h('table', {},
-        h('tr', {}, h('th', { text: 'Going rate' }), h('td', { text: d.expected_price ? eur.format(d.expected_price) : '—' })),
-        h('tr', {}, h('th', { text: 'Asking / m²' }), h('td', { text: m2(body.asking_price) })),
-        h('tr', {}, h('th', { text: 'Going rate / m²' }), h('td', { text: m2(d.expected_price) }))));
-      const conf = typeof d.confidence === 'string' && d.confidence ? `${d.confidence.charAt(0).toUpperCase()}${d.confidence.slice(1)} confidence` : 'Confidence unknown';
+        h('tr', {}, h('th', { text: t('tbl.going') }), h('td', { text: d.expected_price ? eur.format(d.expected_price) : '—' })),
+        h('tr', {}, h('th', { text: t('pop.asking') }), h('td', { text: m2(body.asking_price) })),
+        h('tr', {}, h('th', { text: t('pop.goingM2') }), h('td', { text: m2(d.expected_price) }))));
+      const conf = ['high', 'medium', 'low'].includes(d.confidence) ? t(`conf.${d.confidence}`)
+        : typeof d.confidence === 'string' && d.confidence ? `${d.confidence.charAt(0).toUpperCase()}${d.confidence.slice(1)} confidence` : t('conf.unknown');
       const m = d.municipality || {};
       nodes.push(h('p', { class: 'conf', text: conf + (m.name ? ` · ${m.name}` : '') }));
       const flags = (Array.isArray(d.flags) ? d.flags.filter(f => f && typeof f === 'object') : [])
@@ -181,7 +172,7 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
       if (flags.length) nodes.push(h('ul', { class: 'flags' }, flags.map(f => h('li', { text: f.title || '' }))));
       nodes.push(legend());
       if (typeof m.nis === 'string' && /^\d{5}$/.test(m.nis) && m.name) {
-        links.push(h('a', { class: 'muni', href: `${SITE}#m-${m.nis}`, target: '_blank', rel: 'noopener noreferrer', text: `Going rate in ${m.name}` }));
+        links.push(h('a', { class: 'muni', href: I.mapUrl(`#m-${m.nis}`), target: '_blank', rel: 'noopener noreferrer', text: t('pop.goingIn', { name: m.name }) }));
       }
     }
     links.push(howLink());
@@ -198,13 +189,12 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     const nodes = [];
     const ch = W.priceChange(e);
     if (ch) {
-      const pct = Math.abs(ch.pct * 100).toFixed(1).replace(/\.0$/, '');
-      nodes.push(h('p', { class: 'wnote' }, `Saved at ${eur.format(ch.from)}, now `,
-        h('span', { class: ch.diff < 0 ? 'down' : 'up', text: `${ch.diff < 0 ? '−' : '+'}${pct}%` })));
+      nodes.push(h('p', { class: 'wnote' }, t('pop.savedAt', { price: eur.format(ch.from) }),
+        h('span', { class: ch.diff < 0 ? 'down' : 'up', text: `${ch.diff < 0 ? '−' : '+'}${I.pct(ch.pct)}` })));
     }
     nodes.push(h('button', {
       type: 'button', class: 'watch', 'aria-pressed': String(!!e),
-      text: e ? '★ On watchlist (remove)' : '☆ Add to watchlist',
+      text: e ? t('pop.onWatch') : t('pop.addWatch'),
       onclick: () => toggleWatch(badge, !e),
     }));
     return nodes;
@@ -215,14 +205,14 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     try {
       if (add) {
         const res = await W.add(W.entryFrom({ id: badge.wid, url: badge.url, title: W.titleFor(last.body), body: last.body, data: last.d }));
-        announce(res && res.full ? `Your watchlist is full (${W.MAX_ENTRIES} listings). Remove one first.` : 'Added to your watchlist');
+        announce(res && res.full ? t('watch.full', { max: W.MAX_ENTRIES }) : t('watch.added'));
       } else {
         await W.remove(badge.wid);
-        announce('Removed from your watchlist');
+        announce(t('watch.removed'));
       }
       watched = new Map((await W.list()).map(e => [e.id, e]));
     } catch {
-      announce('The watchlist could not be saved. Try again.');
+      announce(t('watch.failed'));
     }
     refreshWatchMarks();
     const btn = badge.pop.querySelector('button.watch');
@@ -274,10 +264,10 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     const host = document.createElement('span');
     host.className = HOST_CLASS;
     const root = host.attachShadow({ mode: 'open' });
-    const wrap = h('span', { class: 'wait' });
+    const wrap = h('span', { class: 'wait', lang: I.lang });
     const popId = `gr-pop-${++keySeq}`;
     const btn = h('button', { class: 'b', type: 'button', 'aria-expanded': 'false', 'aria-controls': popId });
-    const pop = h('div', { class: 'pop', id: popId, role: 'group', 'aria-label': 'Going Rate details', hidden: true });
+    const pop = h('div', { class: 'pop', id: popId, role: 'group', 'aria-label': t('pop.details'), hidden: true });
     wrap.append(btn, pop);
     root.append(h('style', { text: CSS }), wrap);
     const loc = W && url ? W.cleanUrl(url) : null;
@@ -308,30 +298,30 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
       wrap.className = 'wait';
       btn.textContent = '…';
       btn.setAttribute('aria-busy', 'true');
-      btn.setAttribute('aria-label', 'Going Rate: checking the going rate. Show details');
-      pop.replaceChildren(h('h3', { text: 'Going Rate' }), h('p', { text: 'Checking the going rate…' }), h('p', { class: 'links' }, howLink()));
+      btn.setAttribute('aria-label', t('aria.checking'));
+      pop.replaceChildren(h('h3', { text: 'Going Rate' }), h('p', { text: t('state.checking') }), h('p', { class: 'links' }, howLink()));
     };
     badge.set = (d, body, reasonKey) => {
       badge.state = 'done';
       badge.last = { d, body, reasonKey };
-      const v = reasonKey ? { text: 'no score', cls: 'none', say: 'no score' } : verdict(d);
+      const v = reasonKey ? NONE : verdict(d);
       wrap.className = v.cls;
       btn.textContent = v.text;
       btn.removeAttribute('aria-busy');
-      btn.setAttribute('aria-label', `Going Rate: ${v.say}. Show details`);
+      btn.setAttribute('aria-label', t('aria.verdict', { say: v.say }));
       pop.replaceChildren(...popContent(d, body, reasonKey), ...watchNodes(badge));
       btn.classList.toggle('w', !!(badge.wid && watched.has(badge.wid)));
-      if (badge.wid && watched.has(badge.wid)) btn.setAttribute('aria-label', `Going Rate: ${v.say}, on your watchlist. Show details`);
+      if (badge.wid && watched.has(badge.wid)) btn.setAttribute('aria-label', t('aria.verdictSaved', { say: v.say }));
     };
     badge.redraw = () => { if (badge.last) badge.set(badge.last.d, badge.last.body, badge.last.reasonKey); };
     badge.fail = why => {
       badge.state = 'err';
       wrap.className = 'err';
-      btn.textContent = 'retry';
+      btn.textContent = t('badge.retry');
       btn.removeAttribute('aria-busy');
-      btn.setAttribute('aria-label', 'Going Rate: could not get a score. Show details');
-      pop.replaceChildren(h('h3', { text: 'Going Rate' }), h('p', { text: `${FAILED[why] || FAILED.server} Your page is fine; only the score is missing.` }),
-        h('button', { type: 'button', class: 'retry', text: 'Retry', onclick: () => retryFailed(badge) }),
+      btn.setAttribute('aria-label', t('aria.failed'));
+      pop.replaceChildren(h('h3', { text: 'Going Rate' }), h('p', { text: `${FAILED[why] || FAILED.server} ${t('failed.tail')}` }),
+        h('button', { type: 'button', class: 'retry', text: t('btn.retry'), onclick: () => retryFailed(badge) }),
         h('p', { class: 'links' }, howLink()));
     };
 
@@ -398,7 +388,7 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     if (!rt || !rt.id || typeof rt.sendMessage !== 'function') return directBatch(items);
     return new Promise(resolve => {
       try {
-        rt.sendMessage({ type: 'goingrate:batch', items }, res => {
+        rt.sendMessage({ type: 'goingrate:batch', items, lang: I.lang }, res => {
           // The worker may already have sent the request: report a network error (withRetry retries once)
           // instead of sending it again directly.
           if (rt.lastError || !res) resolve({ networkError: true });
@@ -421,7 +411,7 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     const group = [...queue].map(([id, body]) => ({ id, body, key: `k${++keySeq}` }));
     queue.clear();
     for (const g of group) requested.add(g.id);
-    announce(`Going Rate: checking ${group.length} ${group.length === 1 ? 'result' : 'results'}…`);
+    announce(t('live.checking', { n: group.length }));
     for (let i = 0; i < group.length; i += MAX_BATCH) sendBatch(group.slice(i, i + MAX_BATCH));
   }
 
@@ -446,7 +436,7 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
       for (const g of group) fail(g, why);
     } else if (res.status >= 400 || !res.data || !Array.isArray(res.data.results)) {
       // The request itself was refused (4xx): retrying would get the same answer.
-      const detail = res.data && typeof res.data.detail === 'string' ? res.data.detail : `answer ${res.status || 'missing'}`;
+      const detail = res.data && typeof res.data.detail === 'string' ? res.data.detail : t('err.answer', { status: res.status || t('err.missing') });
       for (const g of group) settle(g, { error: detail });
     } else {
       const byKey = new Map();
@@ -454,12 +444,10 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
       for (const g of group) {
         const r = byKey.get(g.key);
         if (r && r.error && typeof r.status === 'number' && r.status >= 500) fail(g, 'server');
-        else { settle(g, r || { error: 'no answer' }); scored++; }
+        else { settle(g, r || { error: t('err.noAnswer') }); scored++; }
       }
     }
-    announce(missing
-      ? `Going Rate: ${scored} scored, ${missing} could not be scored. Open a badge to retry.`
-      : `Going Rate: ${scored} ${scored === 1 ? 'result' : 'results'} scored`);
+    announce(missing ? t('live.partial', { scored, missing }) : t('live.scored', { n: scored }));
   }
 
   // The user's Retry: asks again for every result that failed (never automatic beyond the one retry).

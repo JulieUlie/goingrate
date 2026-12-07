@@ -453,7 +453,7 @@
     state.munis = rows.slice().sort((a, b) => a.name.localeCompare(b.name, 'nl'));
     return state.munis;
   }).catch(err => { munisP = null; throw err; }));
-  const getGeo = () => (geoP ||= fetch('data/municipalities.geojson').then(r => {
+  const getGeo = () => (geoP ||= fetch('/data/municipalities.geojson').then(r => {
     if (!r.ok) throw new Error(`boundaries: ${r.status}`);
     return r.json();
   }).catch(err => { geoP = null; throw err; }));

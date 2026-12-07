@@ -1,4 +1,5 @@
-// Going Rate on Spanish portals (Idealista /inmueble/<id>/ and Fotocasa /comprar/.../<id>/d), content script. Reads only the
+// Going Rate on Spanish listings (Idealista /inmueble/<id>/, Fotocasa /comprar/.../<id>/d and Zimmo International
+// /international/<lang>/<for-sale>/<type>/<spain>/<town>/ZBI-<code>), content script. Reads only the
 // listing page the user opened, from its visible text: price, built area, type and place. There is no
 // official going rate for Spain that can be loaded live yet, so the panel shows the price per m² and
 // the watchlist star; nothing is sent to any server.
@@ -10,13 +11,39 @@
   const P = globalThis.GoingRatePanel;
   const S = globalThis.GoingRateSettings;
   const W = globalThis.GoingRateWatchlist;
+  const t = globalThis.GoingRateI18n.t;
   const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
 
   const IDEALISTA = /^https:\/\/www\.idealista\.com\/inmueble\/(\d{4,12})\/?/i;
   const FOTOCASA = /^https:\/\/www\.fotocasa\.es\/[a-z]{2}\/comprar\/[^/?#]+\/[^/?#]+\/[^/?#]+\/(\d{5,12})\/d\b/i;
+  // Zimmo International: only Spanish listings (Spanje / Espagne / Spain), in Dutch, French or English.
+  const ZIMMO = /^https:\/\/www\.zimmo\.be\/international\/(?:nl|fr|en)\/(?:te-koop|a-vendre|for-sale)\/([a-z-]+)\/(?:spanje|espagne|spain)\/[^/?#]+\/(ZBI-[A-Z0-9]{3,12})\/?(?:[?#]|$)/i;
   function listingId(href) {
+    const z = ZIMMO.exec(href || '');
+    if (z) return z[2].toUpperCase();
     const m = IDEALISTA.exec(href || '') || FOTOCASA.exec(href || '');
     return m ? m[1] : null;
+  }
+
+  // Zimmo International: the "main features" list of label/value pairs, in the page's language.
+  const ZIMMO_TYPE = { huis: 'house', maison: 'house', house: 'house', villa: 'house', appartement: 'apartment', apartment: 'apartment',
+    grond: 'land', terrain: 'land', land: 'land', bouwgrond: 'land' };
+  function zimmo(doc, id, href) {
+    const title = text(doc.querySelector('h1'));
+    const pairs = [...doc.querySelectorAll('.main-features .feature-label')]
+      .map(l => [text(l).toLowerCase(), text(l.nextElementSibling)]);
+    if (!title || !pairs.length) return { status: 'unreadable', id };
+    const get = re => (pairs.find(([k]) => re.test(k)) || [])[1] || '';
+    const priceText = get(/^(prijs|prix|price)$/);
+    const asking = /€/.test(priceText) ? amount(priceText) : null;
+    if (!asking || asking < 1000) return { status: 'price_on_request', id };
+    const living = amount(get(/^(woonopp|bewoonbare opp|surface habitable|superficie habitable|living area|habitable)/));
+    const plot = amount(get(/^(grondopp|superficie du terrain|surface du terrain|plot|land area)/));
+    const slug = (ZIMMO.exec(href) || [])[1] || '';
+    const type = ZIMMO_TYPE[slug.toLowerCase()] || ZIMMO_TYPE[get(/^type$/).toLowerCase()] || 'other';
+    const place = text(doc.querySelector('.section-features > :first-child')).replace(/(Zimmo code|Code Zimmo).*$/i, '').trim();
+    return { status: 'ok', id, body: { property_type: type, asking_price: asking, locality: place.slice(0, 80) || null,
+      living_area: type === 'land' ? null : living, plot_area: plot } };
   }
 
   // Fotocasa: classes are generated, so read by meaning: the labelled price region, the h1, the first
@@ -54,12 +81,14 @@
     if (/^(terreno|solar|parcela)\b/.test(t)) return 'land';
     return 'other';
   }
-  const amount = s => { const m = (s || '').match(/\d{1,3}(?:\.\d{3})+|\d+/); return m ? Number(m[0].replace(/\./g, '')) : null; };
+  // "147.000 €", "€ 454.000" or "454 000 €" (French, with a normal, no-break or thin space).
+  const amount = s => { const m = (s || '').match(/\d{1,3}(?:[.\s\u00a0\u202f]\d{3})+|\d+/); return m ? Number(m[0].replace(/[.\s\u00a0\u202f]/g, '')) : null; };
 
   // -> {status:'ok', id, body} | {status:'price_on_request'|'unreadable'|'not_for_sale', id}
   function extract(doc, href) {
     const id = listingId(href);
     if (!id) return { status: 'not_listing' };
+    if (ZIMMO.test(href)) return zimmo(doc, id, href);
     if (FOTOCASA.test(href)) return fotocasa(doc, id);
     const title = text(doc.querySelector('.main-info__title-main') || doc.querySelector('h1'));
     if (!title) return { status: 'unreadable', id };
@@ -105,13 +134,13 @@
     try {
       if (add) {
         const res = await W.add(W.entryFrom({ id: c.wid, url: c.url, title: W.titleFor(c.ex.body), body: c.ex.body, data: null }));
-        panel && panel.watchMessage(res && res.full ? `Your watchlist is full (${W.MAX_ENTRIES} listings). Remove one first.` : 'Added to your watchlist');
+        panel && panel.watchMessage(res && res.full ? t('watch.full', { max: W.MAX_ENTRIES }) : t('watch.added'));
       } else {
         await W.remove(c.wid);
-        panel && panel.watchMessage('Removed from your watchlist');
+        panel && panel.watchMessage(t('watch.removed'));
       }
     } catch {
-      panel && panel.watchMessage('The watchlist could not be saved. Try again.');
+      panel && panel.watchMessage(t('watch.failed'));
     } finally {
       busy = false;
       refreshWatch();
@@ -127,8 +156,8 @@
     const loc = W && W.cleanUrl(lastHref);
     current = loc ? { wid: W.idFor(loc.site, ex.id), url: loc.url, ex, observed: false } : null;
     if (ex.status === 'ok') panel.basic(ex.body, {
-      title: 'No going rate for Spain yet',
-      text: 'There is no official Spanish price per m² that Going Rate can load live, so this listing is not compared. You can still keep it on your watchlist to follow its price.',
+      title: t('spain.title'),
+      text: t('spain.text'),
     });
     else panel.message(ex.status);
     refreshWatch();

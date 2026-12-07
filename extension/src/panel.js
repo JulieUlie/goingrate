@@ -3,22 +3,16 @@
 (function (root) {
   'use strict';
 
-  const SITE = 'https://goingrate.julietous.workers.dev/';
-  const eur = new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-  const int = new Intl.NumberFormat('nl-BE', { maximumFractionDigits: 0 });
+  const I = root.GoingRateI18n;
+  const t = I.t;
+  const eur = I.eurFormat();
+  const int = I.intFormat();
   const LEVEL_ORDER = { high: 0, medium: 1, low: 2, info: 3 };
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
-  // Fixed texts for the states that have no score.
-  const MESSAGES = {
-    price_on_request: ['No asking price', 'This listing shows its price on request, so there is nothing to compare.'],
-    project: ['New-build project', 'This page groups several units. Open one unit to score it.'],
-    sold: ['Marked as sold', 'Sold listings are not scored.'],
-    life_annuity: ['Life annuity sale', 'A life annuity price (lijfrente / viager) is not a sale price, so it is not scored.'],
-    no_postcode: ['No postcode on this page', 'The going rate is local, and this listing shows no postcode.'],
-    unreadable: ['Listing details not found', 'Going Rate could not read this listing. Try again or reload the page.'],
-    stale: ['Reload to score this listing', 'The listing changed without a page reload. Reload to score the one you see.'],
-  };
+  // Fixed texts for the states that have no score: [title, text] in the page's language.
+  const KINDS = ['price_on_request', 'project', 'sold', 'life_annuity', 'no_postcode', 'unreadable', 'stale'];
+  const MESSAGES = Object.fromEntries(KINDS.map(k => [k, [t(`msg.${k}.title`), t(`msg.${k}.text`)]]));
 
   function h(tag, attrs, ...children) {
     const el = document.createElement(tag);
@@ -55,14 +49,14 @@
 
   // Same wording as the Going Rate site.
   function scoreSentence(d) {
-    if (d.band === 'not_comparable' || d.score == null) return 'Not comparable';
+    if (d.band === 'not_comparable' || d.score == null) return t('sentence.nc');
     const p = Math.round(Math.abs(d.score) * 100);
-    if (d.band === 'fair') return p === 0 ? 'At the going rate' : 'Around the going rate';
-    if (d.band === 'under') return `${p}% under the going rate`;
-    return `${p}% over the going rate`;
+    if (d.band === 'fair') return p === 0 ? t('sentence.at') : t('sentence.fair');
+    if (d.band === 'under') return t('sentence.under', { p });
+    return t('sentence.over', { p });
   }
   function shortScore(d) {
-    if (d.band === 'not_comparable' || d.score == null) return 'n/a';
+    if (d.band === 'not_comparable' || d.score == null) return t('short.na');
     if (d.band === 'fair') return '≈';
     const p = Math.round(Math.abs(d.score) * 100);
     return d.score >= 0 ? `−${p}%` : `+${p}%`;
@@ -85,7 +79,7 @@
     watchBtn.addEventListener('click', () => { if (handlers.onWatch) handlers.onWatch(watchBtn.getAttribute('aria-pressed') !== 'true'); });
     const status = h('p', { class: 'sr', role: 'status', 'aria-live': 'polite' });
     const body = h('div', { class: 'body', id: 'gr-body' });
-    const box = h('section', { class: 'gr', 'aria-labelledby': 'gr-title' },
+    const box = h('section', { class: 'gr', 'aria-labelledby': 'gr-title', lang: I.lang },
       h('div', { class: 'card' },
         h('div', { class: 'head' }, logo(), h('h2', { class: 'title', id: 'gr-title', text: 'Going Rate' }), chip, watchBtn, toggle),
         body),
@@ -97,8 +91,8 @@
       collapsed = v;
       box.classList.toggle('collapsed', v);
       toggle.setAttribute('aria-expanded', String(!v));
-      toggle.setAttribute('aria-label', v ? 'Show Going Rate details' : 'Hide Going Rate details');
-      toggle.title = v ? 'Show details' : 'Hide details';
+      toggle.setAttribute('aria-label', v ? t('panel.show') : t('panel.hide'));
+      toggle.title = v ? t('panel.showTitle') : t('panel.hideTitle');
     }
     setCollapsed(collapsed);
     toggle.addEventListener('click', () => setCollapsed(!collapsed));
@@ -114,8 +108,8 @@
     }
     function footer() {
       return h('p', { class: 'foot' },
-        h('a', { href: SITE, target: '_blank', rel: 'noopener noreferrer', text: 'How this is calculated' }),
-        h('span', { text: 'Not investment advice' }));
+        h('a', { href: I.guideUrl(), target: '_blank', rel: 'noopener noreferrer', text: t('foot.how') }),
+        h('span', { text: t('foot.advice') }));
     }
     function show(...nodes) { body.replaceChildren(watchInfo, ...nodes.filter(n => n != null), footer()); body.scrollTop = 0; }
 
@@ -125,21 +119,19 @@
       watchBtn.hidden = !st.available;
       watchBtn.disabled = !!st.busy;
       watchBtn.setAttribute('aria-pressed', String(!!st.saved));
-      const label = st.saved ? 'On your watchlist. Remove from watchlist' : 'Add to watchlist';
+      const label = st.saved ? t('watch.removeLabel') : t('watch.add');
       watchBtn.setAttribute('aria-label', label);
-      watchBtn.title = st.saved ? 'On your watchlist (click to remove)' : 'Add to watchlist';
+      watchBtn.title = st.saved ? t('watch.removeTitle') : t('watch.add');
       const e = st.saved ? st.entry : null;
       if (!e) { watchInfo.hidden = true; watchInfo.replaceChildren(); return; }
-      const saved = e.saved_at ? new Date(e.saved_at) : null;
-      const when = saved && !isNaN(saved) ? saved.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
-      const kids = [h('b', { text: 'On your watchlist' })];
-      if (when) kids.push(` since ${when}`);
-      if (e.saved_price) kids.push(` at ${eur.format(e.saved_price)}`);
+      const when = I.date(e.saved_at);
+      const kids = [h('b', { text: t('watch.on') })];
+      if (when) kids.push(t('watch.since', { date: when }));
+      if (e.saved_price) kids.push(t('watch.at', { price: eur.format(e.saved_price) }));
       kids.push('.');
       const ch = st.change;
       if (ch) {
-        const pct = Math.abs(ch.pct * 100).toFixed(1).replace(/\.0$/, '');
-        kids.push(' Now ', h('span', { class: ch.diff < 0 ? 'down' : 'up', text: `${eur.format(ch.to)} (${ch.diff < 0 ? '−' : '+'}${pct}%)` }), '.');
+        kids.push(t('watch.now'), h('span', { class: ch.diff < 0 ? 'down' : 'up', text: `${eur.format(ch.to)} (${ch.diff < 0 ? '−' : '+'}${I.pct(ch.pct)})` }), '.');
       }
       watchInfo.replaceChildren(...kids);
       watchInfo.hidden = false;
@@ -149,38 +141,38 @@
     function loading() {
       box.setAttribute('aria-busy', 'true');
       setChip('…');
-      show(h('p', { class: 'msg' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), 'Checking the going rate…'));
-      announce('Going Rate: checking the going rate');
+      show(h('p', { class: 'msg' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), t('state.checking')));
+      announce(t('say.checking'));
     }
 
     function message(kind, extra) {
       box.removeAttribute('aria-busy');
       const [title, text] = MESSAGES[kind] || ['Going Rate', ''];
       const nodes = [h('p', { class: 'msg-title', text: title }), h('p', { class: 'msg', text })];
-      if (kind === 'stale') nodes.push(h('button', { type: 'button', class: 'retry', onclick: () => handlers.onReload && handlers.onReload(), text: 'Reload page' }));
-      if (kind === 'unreadable') nodes.push(h('button', { type: 'button', class: 'retry', onclick: () => handlers.onRetry && handlers.onRetry(), text: 'Try again' }));
-      setChip('n/a');
+      if (kind === 'stale') nodes.push(h('button', { type: 'button', class: 'retry', onclick: () => handlers.onReload && handlers.onReload(), text: t('btn.reload') }));
+      if (kind === 'unreadable') nodes.push(h('button', { type: 'button', class: 'retry', onclick: () => handlers.onRetry && handlers.onRetry(), text: t('btn.tryAgain') }));
+      setChip(t('short.na'));
       show(...nodes, extra || null);
-      announce(`Going Rate: ${title}`);
+      announce(t('announce', { text: title }));
     }
 
     function notCovered(reason) {
       box.removeAttribute('aria-busy');
-      setChip('n/a');
-      show(h('p', { class: 'msg-title', text: 'Not covered here' }),
-        h('p', { class: 'msg', text: reason || 'Going Rate does not cover this area.' }));
-      announce('Going Rate: not covered here');
+      setChip(t('short.na'));
+      show(h('p', { class: 'msg-title', text: t('notCovered.title') }),
+        h('p', { class: 'msg', text: reason || t('notCovered.text') }));
+      announce(t('notCovered.say'));
     }
 
     // canRetry: false for answers that would not change on a retry (4xx), so no button is offered.
     function error(text, canRetry) {
       box.removeAttribute('aria-busy');
       setChip('!');
-      show(h('p', { class: 'msg-title', text: 'Could not get a score' }),
+      show(h('p', { class: 'msg-title', text: t('error.title') }),
         h('p', { class: 'msg', text }),
         canRetry === false ? null
-          : h('button', { type: 'button', class: 'retry', onclick: () => handlers.onRetry && handlers.onRetry(), text: 'Try again' }));
-      announce('Going Rate: could not get a score');
+          : h('button', { type: 'button', class: 'retry', onclick: () => handlers.onRetry && handlers.onRetry(), text: t('btn.tryAgain') }));
+      announce(t('error.say'));
     }
 
     function result(d, ex) {
@@ -201,31 +193,31 @@
         h('p', { class: `big ${band}`, text: sentence }),
         d.comparable_reason ? h('p', { class: 'why', text: d.comparable_reason }) : null,
         band === 'fair' && d.score != null && Math.round(Math.abs(d.score) * 100) > 0
-          ? h('p', { class: 'why', text: `${Math.round(Math.abs(d.score) * 100)}% ${d.score >= 0 ? 'under' : 'over'}, within the normal range.` }) : null,
+          ? h('p', { class: 'why', text: t(d.score >= 0 ? 'fair.under' : 'fair.over', { p: Math.round(Math.abs(d.score) * 100) }) }) : null,
         h('table', {},
-          h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, h('span', { class: 'sr', text: 'Figure' })),
-            h('th', { scope: 'col', text: 'Price' }), h('th', { scope: 'col', text: area ? (type === 'land' ? 'Per m² plot' : 'Per m²') : '' }))),
+          h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, h('span', { class: 'sr', text: t('tbl.figure') })),
+            h('th', { scope: 'col', text: t('tbl.price') }), h('th', { scope: 'col', text: area ? (type === 'land' ? t('tbl.perM2Plot') : t('tbl.perM2')) : '' }))),
           h('tbody', {},
-            h('tr', {}, h('th', { scope: 'row', text: startingBid ? 'Starting bid' : 'Asking price' }),
+            h('tr', {}, h('th', { scope: 'row', text: startingBid ? t('tbl.startingBid') : t('tbl.asking') }),
               h('td', { text: asking ? eur.format(asking) : '—' }), h('td', { text: perM2(asking) })),
-            h('tr', {}, h('th', { scope: 'row', text: 'Going rate' }),
+            h('tr', {}, h('th', { scope: 'row', text: t('tbl.going') }),
               h('td', { text: d.expected_price ? eur.format(d.expected_price) : '—' }), h('td', { text: perM2(d.expected_price) })))),
         confidenceLine(d));
 
       const notes = [];
-      if (info.startingPrice) notes.push('Immoweb marks this as a starting price (“from”), so the final price may be higher.');
-      if (info.subjectToVat) notes.push('The price is subject to VAT (new build): purchase costs differ from the estimate below.');
+      if (info.startingPrice) notes.push(t('note.startingPrice'));
+      if (info.subjectToVat) notes.push(t('note.vat'));
 
       setChip(shortScore(d), band);
       show(scoreBox, ...notes.map(n => h('p', { class: 'note', text: n })), flagsSection(d.flags), costsSection(d.costs));
-      announce(`Going Rate: ${sentence}`);
+      announce(t('announce', { text: sentence }));
     }
 
     function confidenceLine(d) {
       const on = { high: 3, medium: 2, low: 1 }[d.confidence] || 0;
-      const conf = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' }[d.confidence];
+      const conf = on ? t(`conf.${d.confidence}`) : undefined;
       const n = d.explanation && d.explanation.n_local;
-      const parts = [conf, n != null ? `${int.format(n)} local sales` : null, d.municipality && d.municipality.name].filter(Boolean);
+      const parts = [conf, n != null ? t('conf.sales', { n: int.format(n) }) : null, d.municipality && d.municipality.name].filter(Boolean);
       if (!parts.length) return null;
       return h('p', { class: 'conf' },
         on ? h('span', { class: 'bars', 'aria-hidden': 'true' }, [1, 2, 3].map(i => h('b', { class: i <= on ? 'on' : '' }))) : null,
@@ -236,23 +228,27 @@
       const list = Array.isArray(flags) ? flags.filter(f => f && typeof f === 'object') : [];
       list.sort((a, b) => (LEVEL_ORDER[a.level] ?? 9) - (LEVEL_ORDER[b.level] ?? 9));
       return h('section', { 'aria-labelledby': 'gr-flags' },
-        h('h3', { id: 'gr-flags', text: `Risk flags (${list.length})` }),
+        h('h3', { id: 'gr-flags', text: t('flags.title', { n: list.length }) }),
         list.length
           ? h('ul', { class: 'flags' }, list.map(f => h('li', { class: `flag ${f.level || 'low'}` },
-            h('b', {}, h('em', { text: f.level || 'note' }), f.title || ''),
+            h('b', {}, h('em', { text: levelText(f.level) }), f.title || ''),
             f.detail ? h('span', { text: f.detail }) : null)))
-          : h('p', { class: 'none', text: 'No risk flags found.' }));
+          : h('p', { class: 'none', text: t('flags.none') }));
+    }
+    function levelText(level) {
+      if (!level) return t('level.note');
+      return ['high', 'medium', 'low', 'info'].includes(level) ? t(`level.${level}`) : level;
     }
 
     function costsSection(c) {
       if (!c || !Array.isArray(c.scenarios) || !c.scenarios.length) return null;
       const rows = c.scenarios.slice(0, 2).map(s => h('tr', { class: 'cost-total' },
-        h('th', { scope: 'row', text: s.label || s.key || 'Scenario' }),
-        h('td', { text: `${typeof s.total === 'number' && Number.isFinite(s.total) ? eur.format(s.total) : '—'}${typeof s.extra_pct === 'number' ? ` (+${(s.extra_pct * 100).toFixed(1)}%)` : ''}` })));
+        h('th', { scope: 'row', text: s.label || s.key || t('costs.scenario') }),
+        h('td', { text: `${typeof s.total === 'number' && Number.isFinite(s.total) ? eur.format(s.total) : '—'}${typeof s.extra_pct === 'number' ? ` (+${I.pct(s.extra_pct, true)})` : ''}` })));
       return h('section', { 'aria-labelledby': 'gr-costs' },
-        h('h3', { id: 'gr-costs', text: 'Total cost to buy' }),
+        h('h3', { id: 'gr-costs', text: t('costs.title') }),
         h('table', {}, h('tbody', {}, rows)),
-        c.basis === 'expected' ? h('p', { class: 'note', text: 'Based on the going rate, not on the starting bid.' }) : null,
+        c.basis === 'expected' ? h('p', { class: 'note', text: t('costs.basisExpected') }) : null,
         c.note ? h('p', { class: 'note', text: c.note }) : null);
     }
 
@@ -260,14 +256,14 @@
     function basic(b, note) {
       box.removeAttribute('aria-busy');
       const area = b.property_type === 'land' ? b.plot_area : b.living_area;
-      setChip(area ? `${eur.format(b.asking_price / area)}/m²` : 'n/a');
+      setChip(area ? `${eur.format(b.asking_price / area)}/m²` : t('short.na'));
       show(h('table', {}, h('tbody', {},
-          h('tr', {}, h('th', { scope: 'row', text: 'Asking price' }), h('td', { text: eur.format(b.asking_price) })),
-          h('tr', {}, h('th', { scope: 'row', text: b.property_type === 'land' ? 'Per m² plot' : 'Per m²' }), h('td', { text: area ? `${eur.format(b.asking_price / area)}/m²` : '—' })),
-          area ? h('tr', {}, h('th', { scope: 'row', text: 'Area' }), h('td', { text: `${int.format(area)} m²` })) : null)),
+          h('tr', {}, h('th', { scope: 'row', text: t('tbl.asking') }), h('td', { text: eur.format(b.asking_price) })),
+          h('tr', {}, h('th', { scope: 'row', text: b.property_type === 'land' ? t('tbl.perM2Plot') : t('tbl.perM2') }), h('td', { text: area ? `${eur.format(b.asking_price / area)}/m²` : '—' })),
+          area ? h('tr', {}, h('th', { scope: 'row', text: t('tbl.area') }), h('td', { text: `${int.format(area)} m²` })) : null)),
         note ? h('p', { class: 'msg-title', text: note.title }) : null,
         note ? h('p', { class: 'msg', text: note.text }) : null);
-      announce(`Going Rate: ${area ? eur.format(b.asking_price / area) + ' per square metre' : 'asking price shown'}`);
+      announce(area ? t('basic.say', { price: eur.format(b.asking_price / area) }) : t('basic.sayNoArea'));
     }
 
     function destroy() { host.remove(); }

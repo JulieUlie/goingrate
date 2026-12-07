@@ -9,6 +9,10 @@ import { dirname, resolve } from 'node:path';
 const EXT = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'extension');
 const API = 'https://goingrate.julietous.workers.dev/api/score';
 const BATCH = 'https://goingrate.julietous.workers.dev/api/score/batch';
+// Requests carry ?lang=<page language>; routes match the path whatever the query.
+const isApi = (u: URL) => u.origin + u.pathname === API;
+const isBatch = (u: URL) => u.origin + u.pathname === BATCH;
+const SITE = 'https://goingrate.julietous.workers.dev/';
 const ALLOWED = ['property_type', 'asking_price', 'postcode', 'locality', 'street', 'number', 'living_area', 'plot_area',
   'facades', 'build_year', 'epc', 'sale_type', 'price_kind', 'lat', 'lon', 'flood_p', 'flood_g'];
 
@@ -92,11 +96,12 @@ function scored(over: Obj = {}): Obj {
 
 // ------------------------------------------------------------------ fixtures: real extension, routed network
 type ApiHandler = (route: Route, body: Obj) => Promise<void> | void;
+type Call = { body: Obj; headers: Record<string, string>; lang: string | null };
 type Fixtures = {
   context: BrowserContext;
   page: Page;
-  api: { calls: { body: Obj; headers: Record<string, string> }[]; handle: (fn: ApiHandler) => void };
-  batch: { calls: { body: Obj; headers: Record<string, string> }[]; handle: (fn: ApiHandler) => void };
+  api: { calls: Call[]; handle: (fn: ApiHandler) => void };
+  batch: { calls: Call[]; handle: (fn: ApiHandler) => void };
   others: string[];
   open: (url: string, classified: Obj) => Promise<void>;
 };
@@ -120,7 +125,7 @@ const test = base.extend<Fixtures>({
     // Everything except the mocked API is blocked and recorded, unless a test page route (added later,
     // so it wins) serves it. The browser's own favicon probe is blocked but not counted.
     // The extension's own pages (the toolbar popup) are not network requests and stay untouched.
-    await context.route(url => url.protocol !== 'chrome-extension:' && url.href !== API && url.href !== BATCH, route => {
+    await context.route(url => url.protocol !== 'chrome-extension:' && !isApi(url) && !isBatch(url), route => {
       const u = route.request().url();
       if (!u.endsWith('/favicon.ico')) others.push(u);
       return route.abort();
@@ -128,25 +133,25 @@ const test = base.extend<Fixtures>({
     await use(others);
   },
   api: async ({ context }, use) => {
-    const calls: { body: Obj; headers: Record<string, string> }[] = [];
+    const calls: Call[] = [];
     let handler: ApiHandler = route => json(route, 200, scored());
-    await context.route(API, async route => {
+    await context.route(isApi, async route => {
       const req: Request = route.request();
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' } });
       const body = req.postDataJSON();
-      calls.push({ body, headers: await req.allHeaders() });
+      calls.push({ body, headers: await req.allHeaders(), lang: new URL(req.url()).searchParams.get('lang') });
       await handler(route, body);
     });
     await use({ calls, handle: fn => { handler = fn; } });
   },
   batch: async ({ context }, use) => {
-    const calls: { body: Obj; headers: Record<string, string> }[] = [];
+    const calls: Call[] = [];
     let handler: ApiHandler = (route, body) => json(route, 200, { results: body.items.map((it: Obj) => ({ key: it.key, ...scored() })) });
-    await context.route(BATCH, async route => {
+    await context.route(isBatch, async route => {
       const req: Request = route.request();
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' } });
       const body = req.postDataJSON();
-      calls.push({ body, headers: await req.allHeaders() });
+      calls.push({ body, headers: await req.allHeaders(), lang: new URL(req.url()).searchParams.get('lang') });
       await handler(route, body);
     });
     await use({ calls, handle: fn => { handler = fn; } });
@@ -341,8 +346,8 @@ test('mapping: FR building land, public sale becomes auction, postcode from the 
     transaction: { certificates: { epcScore: null }, sale: { price: 120000, publicSale: { date: '2026-12-01' } } },
     price: { mainValue: 120000 },
   }));
-  await expect(big(page)).toHaveText('Not comparable');
-  await expect(panel(page).locator('.score tbody tr').first()).toContainText('Starting bid');
+  await expect(big(page)).toHaveText('Non comparable');               // a /fr/ page: French panel
+  await expect(panel(page).locator('.score tbody tr').first()).toContainText('Mise à prix');
   const body = api.calls[0].body;
   expect(body.property_type).toBe('land');
   expect(body.sale_type).toBe('auction');
@@ -534,9 +539,9 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.5.0');
+  expect(manifest.version).toBe('1.6.0');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
-  for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*')).toBe(true);
+  for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.zimmo.be/international/*')).toBe(true);
   expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
     'https://www.immoweb.be/en/search*']);
 });
@@ -544,7 +549,7 @@ test('the manifest asks for the minimum', async () => {
 // ------------------------------------------------------------------ search result pages (badges)
 // A SYNTHETIC results page: invented cards shaped like a result list (article card, title link to a
 // listing URL, price with a screen-reader amount, rooms/area line, "postcode locality" line, EPC image).
-const SEARCH_URL = 'https://www.immoweb.be/nl/zoeken/huis/te-koop?provincie=TEST&page=1';
+const SEARCH_URL = 'https://www.immoweb.be/en/search/house/for-sale?province=TEST&page=1';
 type Card = { id: number; slug?: string; price?: string; area?: string; pc?: string; place?: string; epc?: string; flag?: string };
 function cardHtml(c: Card): string {
   const slug = c.slug ?? 'huis';
@@ -592,7 +597,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.5\.0$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.6\.0$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
@@ -725,7 +730,7 @@ test.describe('search results', () => {
     // A re-rendered copy of an already scored card and a URL change ask nothing new.
     await page.evaluate(html => document.querySelector('#list')!.insertAdjacentHTML('beforeend', html),
       cardHtml({ id: 91000031, price: '€ 300.000' }).replace('result_91000031', 'result_copy'));
-    await page.evaluate(() => history.pushState({}, '', location.pathname + '?provincie=TEST&page=1&sort=new'));
+    await page.evaluate(() => history.pushState({}, '', location.pathname + '?province=TEST&page=1&sort=new'));
     await expect(page.locator('#result_copy .goingrate-badge button.b')).toHaveText('−12% under');
     await page.waitForTimeout(1500);
     expect(batch.calls).toHaveLength(2);
@@ -743,7 +748,8 @@ test.describe('search results', () => {
 
   test('privacy: batch items carry only allow-listed facts and a page-local key', async ({ page, context, batch, others }) => {
     await openSearch(context, page, [{ id: 91000041, price: '€ 300.000', epc: 'B' }], 'https://www.immoweb.be/fr/recherche/maison/a-vendre?page=1');
-    await expect(badge(page, 91000041)).toHaveText('−12% under');
+    await expect(badge(page, 91000041)).toHaveText(/^−12\s%\ssous$/);   // a /fr/ page: French badge
+    expect(batch.calls[0].lang).toBe('fr');
     const { body, headers } = batch.calls[0];
     expect(Object.keys(body)).toEqual(['items']);
     const item = body.items[0];
@@ -782,7 +788,7 @@ test.describe('1.2 refinements', () => {
     await expect(pop.locator('#status')).toHaveText('Open an Immoweb listing or search page');   // its own tab is active
     expect(await popupStatusForImmowebTab(pop)).toBe('listing');
     await expect(pop.locator('#status')).toHaveText('Active on this Immoweb page');
-    await expect(pop.getByRole('link', { name: 'Going Rate map' })).toHaveAttribute('href', 'https://goingrate.julietous.workers.dev/');
+    await expect(pop.getByRole('link', { name: 'Going Rate map' })).toHaveAttribute('href', 'https://goingrate.julietous.workers.dev/map/');
     await expect(pop.getByRole('link', { name: 'How this is calculated' })).toHaveAttribute('href', 'https://goingrate.julietous.workers.dev/');
     await expect(pop.locator('body')).toContainText('Not investment advice');
 
@@ -881,7 +887,7 @@ test.describe('1.2 refinements', () => {
     let release!: () => void;
     const gate = new Promise<void>(r => { release = r; });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await context.route(BATCH, async route => {
+    await context.route(isBatch, async route => {
       await gate;
       const body = route.request().postDataJSON();
       await json(route, 200, { results: body.items.map(batchAnswer) });
@@ -952,7 +958,7 @@ test.describe('1.2 refinements', () => {
     await expect(p.locator('.legend')).toHaveText(/under\s*fair\s*over\s*not comparable/);
     await expect(p.locator('.legend')).toHaveAttribute('aria-label', 'Colours: green under, grey fair, red over, cyan dashed not comparable');
     const muni = p.getByRole('link', { name: 'Going rate in Testdorp' });
-    await expect(muni).toHaveAttribute('href', 'https://goingrate.julietous.workers.dev/#m-99999');
+    await expect(muni).toHaveAttribute('href', 'https://goingrate.julietous.workers.dev/map/#m-99999');
     await expect(muni).toHaveAttribute('rel', /noreferrer/);
     await muni.focus();
     await page.keyboard.press('Escape');
@@ -979,7 +985,7 @@ test.describe('1.2 refinements', () => {
   test('badges do not move the price or resize the card', async ({ page, context }) => {
     let release!: () => void;
     const gate = new Promise<void>(r => { release = r; });
-    await context.route(BATCH, async route => {
+    await context.route(isBatch, async route => {
       await gate;
       const body = route.request().postDataJSON();
       await json(route, 200, { results: body.items.map(batchAnswer) });
@@ -1062,7 +1068,7 @@ test.describe('1.2 refinements', () => {
 
 // ------------------------------------------------------------------ 1.3: watchlist (chrome.storage.local only)
 test.describe('watchlist', () => {
-  const star = (page: Page) => panel(page).getByRole('button', { name: /watchlist/i });
+  const star = (page: Page) => panel(page).getByRole('button', { name: /watchlist|seguimiento|suivi|volglijst/i });
   const info = (page: Page) => panel(page).locator('.watchinfo');
   async function extId(context: BrowserContext) {
     let [sw] = context.serviceWorkers();
@@ -1132,7 +1138,7 @@ test.describe('watchlist', () => {
 
   test('no star for a listing without price, but a saved one can be removed and is marked sold', async ({ context, page, open, api }) => {
     await open(APT_URL, listing({ id: 90000002, price: { hidePrice: true, mainValue: null }, transaction: { sale: { price: null } } }));
-    await expect(panel(page).locator('.msg-title')).toHaveText('No asking price');
+    await expect(panel(page).locator('.msg-title')).toHaveText('Geen vraagprijs');   // a /nl/ page
     await expect(star(page)).toBeHidden();
 
     await seed(context, [entry()]);
@@ -1213,6 +1219,7 @@ test.describe('watchlist', () => {
     await p.getByRole('button', { name: 'Refresh going rates' }).click();
     await expect(p.locator('#status')).toHaveText('Going rates refreshed for 2 listings.');
     expect(batch.calls).toHaveLength(1);
+    expect(batch.calls[0].lang).toBe('en');
     expect(batch.calls[0].body.items).toHaveLength(2);
     for (const it of batch.calls[0].body.items) expect(Object.keys(it).every(k => k === 'key' || ALLOWED.includes(k))).toBe(true);
     await expect(p.locator('.verdict').first()).toHaveText('Around the going rate');
@@ -1251,14 +1258,18 @@ test.describe('idealista spain', () => {
 <body><main><h1 class="main-info__title"><span class="main-info__title-main">${title}</span><span class="main-info__title-minor">Pueblo Ficticio, Jaén</span></h1>
 <div class="info-data"><span class="info-data-price"><span class="txt-bold">${price}</span></span></div>
 <div class="info-features"><span>${area}</span><span>1 hab.</span></div><p class="comment">SECRET-ES-DESCRIPTION</p></main></body></html>`;
-  const star = (page: Page) => panel(page).getByRole('button', { name: /watchlist/i });
+  const star = (page: Page) => panel(page).getByRole('button', { name: /watchlist|seguimiento|suivi|volglijst/i });
 
   test('shows price per m², explains there is no going rate, asks no API', async ({ context, page, api, batch, others }) => {
     await context.route(URL_ES + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: esHtml() }));
     await page.goto(URL_ES);
-    await expect(panel(page).locator('.chip')).toHaveText(/2\.492\/m²/);
-    await expect(panel(page)).toContainText('No going rate for Spain yet');
+    await expect(panel(page).locator('.chip')).toHaveText(/2492\s€\/m²/);
+    await expect(panel(page)).toContainText('Aún no hay precio de mercado para España');
     await expect(panel(page)).toContainText('147.000');
+    await expect(panel(page).locator('.gr')).toHaveAttribute('lang', 'es');
+    await expect(panel(page).locator('tbody th').first()).toHaveText('Precio de venta');
+    await expect(star(page)).toHaveAccessibleName('Añadir a la lista de seguimiento');
+    await expect(panel(page).getByRole('link', { name: 'Cómo se calcula' })).toHaveAttribute('href', `${SITE}?lang=es`);
     expect(api.calls).toHaveLength(0);
     expect(batch.calls).toHaveLength(0);
     expect(others).toEqual([]);
@@ -1273,11 +1284,12 @@ test.describe('idealista spain', () => {
     const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
     const list = async () => sw.evaluate(async () => ((await (globalThis as any).chrome.storage.local.get('watchlist')).watchlist) || []);
     const e = (await list())[0];
-    expect(e).toMatchObject({ id: 'idealista:90000009', site: 'idealista', url: URL_ES, title: 'Apartment · Calle Inventada, Pueblo Ficticio, Jaén', price: 147000, living_area: 59 });
+    expect(e).toMatchObject({ id: 'idealista:90000009', site: 'idealista', url: URL_ES, title: 'Piso · Calle Inventada, Pueblo Ficticio, Jaén', price: 147000, living_area: 59 });
     expect(JSON.stringify(e)).not.toContain('SECRET');
     html = esHtml('139.000 €');
     await page.reload();
-    await expect(panel(page).locator('.watchinfo .down')).toHaveText(/139\.000 \(−5\.4%\)/);
+    await expect(panel(page).locator('.watchinfo .down')).toHaveText(/139\.000\s€ \(−5,4%\)/);
+    await expect(panel(page).locator('.watchinfo')).toContainText('En tu lista de seguimiento');
   });
 
   test('rental listings get no panel', async ({ context, page }) => {
@@ -1339,25 +1351,223 @@ test.describe('fotocasa spain', () => {
 <body><main><h1 class="text-x font-bold">Casa o chalet en venta en Calle Inventada, Centro</h1>
 <section aria-label="Precio del inmueble"><span>${price}</span></section>
 <ul><li><span>3 habs.</span></li><li><span>152 m²</span></li><li><span>122 m² terreno</span></li></ul><p>SECRET-FC-DESCRIPTION</p></main></body></html>`;
-  const star = (page: Page) => panel(page).getByRole('button', { name: /watchlist/i });
+  const star = (page: Page) => panel(page).getByRole('button', { name: /watchlist|seguimiento|suivi|volglijst/i });
 
   test('price per m² from the labelled price and the area, watchlist with breadcrumb town, no API', async ({ context, page, api, others }) => {
     let html = fcHtml();
     await context.route(URL_FC + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }));
     await page.goto(URL_FC + '?from=list');
-    await expect(panel(page).locator('.chip')).toHaveText(/362\/m²/);
-    await expect(panel(page)).toContainText('No going rate for Spain yet');
+    await expect(panel(page).locator('.chip')).toHaveText(/362\s€\/m²/);
+    await expect(panel(page)).toContainText('Aún no hay precio de mercado para España');
     await star(page).click();
     await expect(star(page)).toHaveAttribute('aria-pressed', 'true');
     const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
     const list = async () => sw.evaluate(async () => ((await (globalThis as any).chrome.storage.local.get('watchlist')).watchlist) || []);
     const e = (await list())[0];
-    expect(e).toMatchObject({ id: 'fotocasa:190000009', site: 'fotocasa', url: URL_FC, title: 'House · Calle Inventada, Centro, Pueblo Ficticio', price: 55000, living_area: 152 });
+    expect(e).toMatchObject({ id: 'fotocasa:190000009', site: 'fotocasa', url: URL_FC, title: 'Casa · Calle Inventada, Centro, Pueblo Ficticio', price: 55000, living_area: 152 });
     expect(JSON.stringify(e)).not.toContain('SECRET');
     html = fcHtml('49.500 €');
     await page.reload();
-    await expect(panel(page).locator('.watchinfo .down')).toHaveText(/49\.500 \(−10%\)/);
+    await expect(panel(page).locator('.watchinfo .down')).toHaveText(/49\.500\s€ \(−10%\)/);
     expect(api.calls).toHaveLength(0);
     expect(others).toEqual([]);
+  });
+});
+
+test.describe('zimmo international spain', () => {
+  const URL_ZI = 'https://www.zimmo.be/international/fr/a-vendre/maison/espagne/pueblo-ficticio/ZBI-TEST1';
+  const ziHtml = (price = '€ 120.000') => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Synthetic</title></head>
+<body><h1 class="pand-title">Maison à vendre à Pueblo Ficticio, Espagne pour ${price}<span>(Code Zimmo: ZBI-TEST1)</span></h1>
+<div class="section-features"><p>04999 Pueblo Ficticio Code Zimmo: ZBI-TEST1</p>
+<ul class="main-features"><li><strong class="feature-label">Prix</strong><span class="feature-value">${price}</span></li>
+<li><strong class="feature-label">Type</strong><span class="feature-value">Maison</span></li>
+<li><strong class="feature-label">Surface habitable</strong><span class="feature-value">100 m²</span></li>
+<li><strong class="feature-label">Superficie du terrain</strong><span class="feature-value">400 m²</span></li></ul></div>
+<p>SECRET-ZI-DESCRIPTION</p></body></html>`;
+  const star = (page: Page) => panel(page).getByRole('button', { name: /watchlist|seguimiento|suivi|volglijst/i });
+
+  test('Spanish listing: price per m² from the feature list, watchlist, no API', async ({ context, page, api, others }) => {
+    let html = ziHtml();
+    await context.route(URL_ZI + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }));
+    await page.goto(URL_ZI);
+    await expect(panel(page).locator('.chip')).toHaveText(/1\s200\s€\/m²/);   // a /fr/ page: French panel
+    await expect(panel(page)).toContainText('Pas encore de prix du marché pour l’Espagne');
+    await star(page).click();
+    await expect(star(page)).toHaveAttribute('aria-pressed', 'true');
+    const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+    const e = (await sw.evaluate(async () => ((await (globalThis as any).chrome.storage.local.get('watchlist')).watchlist) || []))[0];
+    expect(e).toMatchObject({ id: 'zimmo:ZBI-TEST1', site: 'zimmo', url: URL_ZI, price: 120000, living_area: 100 });
+    expect(JSON.stringify(e)).not.toContain('SECRET');
+    html = ziHtml('108 000 €');
+    await page.reload();
+    await expect(panel(page).locator('.watchinfo .down')).toHaveText(/108\s000\s€ \(−10\s%\)/);
+    expect(api.calls).toHaveLength(0);
+    expect(others).toEqual([]);
+  });
+
+  test('listings outside Spain get no panel', async ({ context, page }) => {
+    const URL_FR = 'https://www.zimmo.be/international/fr/a-vendre/maison/france/nice/ZBI-TEST2';
+    await context.route(URL_FR + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: ziHtml().replace(/Espagne/g, 'France') }));
+    await page.goto(URL_FR);
+    await page.waitForTimeout(800);
+    await expect(panel(page)).toHaveCount(0);
+  });
+});
+
+// ------------------------------------------------------------------ 1.6: languages (page language for content, UI language for the popup)
+test.describe('languages', () => {
+  const FR_HOUSE = 'https://www.immoweb.be/fr/annonce/maison/a-vendre/exempleville/3999/90000011';
+  const NL_SEARCH = 'https://www.immoweb.be/nl/zoeken/huis/te-koop?provincie=TEST&page=1';
+
+  test('i18n: every language has every key with the same placeholders; language from the page URL', async () => {
+    const { readFileSync } = await import('node:fs');
+    const vm = await import('node:vm');
+    const sandbox: Obj = {};
+    vm.runInNewContext(readFileSync(resolve(EXT, 'src', 'i18n.js'), 'utf8'), { globalThis: sandbox, URL, Intl });
+    const I = sandbox.GoingRateI18n;
+    expect(I.lang).toBe('en');                                     // no page: English
+    const keys = Object.keys(I.DICT.en).sort();
+    const vars = (s: string) => (s.match(/\{\w+\}/g) || []).sort().join(',');
+    for (const l of ['nl', 'fr', 'es']) {
+      expect(Object.keys(I.DICT[l]).sort()).toEqual(keys);
+      for (const k of keys) expect(vars(I.DICT[l][k]), `${l} ${k}`).toBe(vars(I.DICT.en[k]));
+    }
+    expect(I.langFromUrl('https://www.immoweb.be/nl/zoeken/huis/te-koop')).toBe('nl');
+    expect(I.langFromUrl('https://www.immoweb.be/fr/annonce/maison/a-vendre/x/1000/1')).toBe('fr');
+    expect(I.langFromUrl('https://www.immoweb.be/en/classified/house/for-sale/x/1000/1')).toBe('en');
+    expect(I.langFromUrl('https://www.idealista.com/inmueble/123456/')).toBe('es');
+    expect(I.langFromUrl('https://www.fotocasa.es/ca/comprar/vivienda/x/y/123456/d')).toBe('es');
+    expect(I.langFromUrl('https://www.zimmo.be/international/nl/te-koop/huis/spanje/x/ZBI-1')).toBe('nl');
+    expect(I.langFromUrl('https://www.zimmo.be/international/en/for-sale/house/spain/x/ZBI-1')).toBe('en');
+    expect(I.langFromUrl('https://example.test/fr/')).toBeNull();
+    expect(I.guideUrl('en')).toBe(SITE);
+    expect(I.guideUrl('nl')).toBe(`${SITE}?lang=nl`);
+    expect(I.mapUrl('#m-11002')).toBe(`${SITE}map/#m-11002`);
+    expect(I.t('sentence.under', { p: 12 }, 'xx')).toBe('12% under the going rate');   // unknown code: English
+  });
+
+  test('a French listing shows a French panel and asks the API with lang=fr', async ({ page, api, open }) => {
+    await open(FR_HOUSE, listing({ id: 90000011, flags: { isAnInteractiveSale: false } }));
+    const p = panel(page);
+    await expect(big(page)).toHaveText(/^12\s%\ssous le prix du marché$/);
+    await expect(p.locator('.chip')).toHaveText('−12%');
+    await expect(p.locator('.gr')).toHaveAttribute('lang', 'fr');
+    const rows = p.locator('.score tbody tr');
+    await expect(rows.nth(0)).toContainText('Prix demandé');
+    await expect(rows.nth(0)).toContainText(/300\s000\s€/);
+    await expect(rows.nth(0)).toContainText(/2\s000\s€\/m²/);
+    await expect(rows.nth(1)).toContainText('Prix du marché');
+    await expect(p.locator('.conf')).toHaveText('Fiabilité moyenne · 84 ventes locales · Testdorp');
+    await expect(p.getByRole('heading', { name: 'Signaux de risque (4)' })).toBeVisible();
+    await expect(p.locator('.flag em').first()).toHaveText('élevé');
+    await expect(p.getByRole('heading', { name: 'Coût total d’achat' })).toBeVisible();
+    await expect(p.locator('.cost-total').nth(0)).toContainText(/\(\+3,0\s%\)/);
+    await expect(p.locator('.cost-total').nth(0)).toContainText('Only home, reduced rate');   // API text, passed through as is
+    await expect(p.getByRole('link', { name: 'Comment c’est calculé' })).toHaveAttribute('href', `${SITE}?lang=fr`);
+    await expect(p.getByRole('button', { name: 'Masquer les détails de Going Rate' })).toBeVisible();
+    await expect(p.getByRole('button', { name: 'Ajouter à la liste de suivi' })).toBeVisible();
+    await expect(p.getByRole('status')).toHaveText(/Going Rate\s:\s12\s%\ssous le prix du marché/);
+    expect(api.calls).toHaveLength(1);
+    expect(api.calls[0].lang).toBe('fr');
+    // The language is not stored anywhere: storage holds what it held before.
+    await p.getByRole('button', { name: 'Ajouter à la liste de suivi' }).click();
+    await expect(p.locator('.watchinfo')).toContainText('Dans votre liste de suivi depuis le');
+  });
+
+  test('French error texts; English listings keep English and ask with lang=en', async ({ page, api, open }) => {
+    api.handle(route => json(route, 400, { detail: 'Problème inventé' }));
+    await open(FR_HOUSE, listing({ id: 90000011 }));
+    await expect(panel(page).locator('.msg-title')).toHaveText('Impossible d’obtenir un score');
+    await expect(panel(page)).toContainText('Going Rate ne peut pas évaluer cette annonce\u00a0: Problème inventé');
+    expect(api.calls[0].lang).toBe('fr');
+    api.handle(route => json(route, 200, scored()));
+    await open(HOUSE_URL, listing());
+    await expect(big(page)).toHaveText('12% under the going rate');
+    await expect(panel(page).getByRole('link', { name: 'How this is calculated' })).toHaveAttribute('href', SITE);
+    expect(api.calls[1].lang).toBe('en');
+  });
+
+  test('a Dutch search page shows Dutch badges and details, asks with lang=nl, and the badges do not move the price', async ({ page, context, batch }) => {
+    batch.handle((route, body) => json(route, 200, { results: body.items.map(batchAnswer) }));
+    await openSearch(context, page, [
+      { id: 93000001, price: '€ 300.000' }, { id: 93000002, price: '€ 291.000' }, { id: 93000003, price: '€ 400.000' },
+      { id: 93000004, price: '€ 500.000' }, { id: 93000005, price: '€ 610.000' }, { id: 93000006, price: 'Prijs op aanvraag' },
+    ], NL_SEARCH);
+    await expect(badge(page, 93000001)).toHaveText('−12% onder');
+    await expect(badge(page, 93000002)).toHaveText('≈ marktprijs');
+    await expect(badge(page, 93000003)).toHaveText('+8% boven');
+    await expect(badge(page, 93000004)).toHaveText('niet vergelijkbaar');
+    await expect(badge(page, 93000005)).toHaveText('geen score');
+    await expect(badge(page, 93000006)).toHaveText('geen score');
+    await expect(badge(page, 93000001)).toHaveAttribute('aria-label', 'Going Rate: 12% onder de marktprijs. Details tonen');
+    await expect(live(page)).toHaveText('Going Rate: 5 resultaten gescoord');
+    expect(batch.calls).toHaveLength(1);
+    expect(batch.calls[0].lang).toBe('nl');
+
+    await badge(page, 93000001).click();
+    const p = pop(page, 93000001);
+    await expect(p.locator('.verdict')).toHaveText('12% onder de marktprijs');
+    await expect(p.locator('tr').nth(0)).toContainText('Marktprijs');
+    await expect(p.locator('.conf')).toHaveText('Gemiddelde betrouwbaarheid · Testdorp');
+    await expect(p.locator('.legend')).toHaveText(/onder\s*marktprijs\s*boven\s*niet vergelijkbaar/);
+    await expect(p.getByRole('link', { name: 'Marktprijs in Testdorp' })).toHaveAttribute('href', `${SITE}map/#m-99999`);
+    await expect(p.getByRole('link', { name: 'Zo wordt dit berekend' })).toHaveAttribute('href', `${SITE}?lang=nl`);
+    await expect(p.getByRole('button', { name: '☆ Toevoegen aan volglijst' })).toBeVisible();
+    await badge(page, 93000006).click();
+    await expect(pop(page, 93000006)).toContainText('Prijs op aanvraag: niets te vergelijken.');
+    await page.keyboard.press('Escape');
+
+    // Longer Dutch words: the badge still sits inside the price line without moving it or the card.
+    const geo = () => page.evaluate(() => {
+      const c = document.querySelector('#result_93000004')!;
+      const pr = c.querySelector('.card--result__price span')!.getBoundingClientRect();
+      const n = document.querySelector('#result_93000005')!.getBoundingClientRect();
+      return { px: pr.x, py: pr.y, cardH: c.getBoundingClientRect().height, nextY: n.y };
+    });
+    const withBadges = await geo();
+    await page.evaluate(() => document.querySelectorAll('.goingrate-badge').forEach(h => (h as HTMLElement).style.setProperty('display', 'none', 'important')));
+    expect(await geo()).toEqual(withBadges);
+    await page.evaluate(() => document.querySelectorAll('.goingrate-badge').forEach(h => (h as HTMLElement).style.removeProperty('display')));
+    for (const id of [93000001, 93000002, 93000003, 93000004, 93000005]) {
+      expect(await lowContrast(page.locator(`#result_${id} .goingrate-badge`), 'button.b')).toEqual([]);
+    }
+  });
+
+  test('a Dutch listing shows a Dutch panel', async ({ page, api, open }) => {
+    await open(APT_URL, listing({ id: 90000002 }));
+    await expect(big(page)).toHaveText('12% onder de marktprijs');
+    await expect(panel(page).locator('.score tbody tr').nth(0)).toContainText('Vraagprijs');
+    await expect(panel(page).getByRole('heading', { name: 'Totale aankoopkost' })).toBeVisible();
+    await expect(panel(page)).toContainText('Geen beleggingsadvies');
+    expect(api.calls[0].lang).toBe('nl');
+  });
+
+  test('popup and watchlist page follow the browser UI language', async ({}, testInfo) => {
+    const context = await chromium.launchPersistentContext(testInfo.outputPath('profile-fr'), {
+      channel: 'chromium', headless: true, locale: 'fr-BE',
+      args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--lang=fr'],
+    });
+    try {
+      await context.route(url => url.protocol !== 'chrome-extension:', route => route.abort());
+      let [sw] = context.serviceWorkers();
+      if (!sw) sw = await context.waitForEvent('serviceworker');
+      const id = new URL(sw.url()).host;
+      const p = await context.newPage();
+      await p.goto(`chrome-extension://${id}/popup/popup.html`);
+      expect(await p.evaluate(() => (globalThis as any).chrome.i18n.getUILanguage())).toMatch(/^fr/);
+      await expect(p.locator('html')).toHaveAttribute('lang', 'fr');
+      await expect(p.locator('#status')).toHaveText('Ouvrez une annonce ou une recherche Immoweb');
+      await expect(p.getByRole('switch', { name: /Going Rate sur Immoweb/ })).toBeChecked();
+      await expect(p.getByRole('link', { name: 'Carte Going Rate' })).toHaveAttribute('href', `${SITE}map/`);
+      await expect(p.getByRole('link', { name: 'Comment c’est calculé' })).toHaveAttribute('href', `${SITE}?lang=fr`);
+      await expect(p.locator('#wl-empty')).toContainText('Cliquez sur ☆');
+      await p.goto(`chrome-extension://${id}/watchlist/watchlist.html`);
+      await expect(p).toHaveTitle('Liste de suivi Going Rate');
+      await expect(p.getByRole('button', { name: 'Actualiser les prix du marché' })).toBeVisible();
+      await expect(p.locator('#empty')).toContainText('Votre liste de suivi est vide.');
+      await expect(p.getByRole('link', { name: 'Comment le prix du marché est calculé' })).toHaveAttribute('href', `${SITE}?lang=fr`);
+    } finally {
+      await context.close();
+    }
   });
 });

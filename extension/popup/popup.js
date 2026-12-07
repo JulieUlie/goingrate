@@ -4,6 +4,10 @@
 (function () {
   'use strict';
   const S = globalThis.GoingRateSettings;
+  // The popup follows the browser's UI language (nl, fr, es, else English).
+  const I = globalThis.GoingRateI18n;
+  const t = I.t;
+  I.applyDom(document);
   const $ = id => document.getElementById(id);
   const swEnabled = $('sw-enabled'), swBadges = $('sw-badges'), status = $('status');
   let settings = Object.assign({}, S.DEFAULTS);
@@ -17,10 +21,10 @@
     swBadges.disabled = !settings.enabled;
     swBadges.closest('.row').classList.toggle('off', !settings.enabled);
     let text;
-    if (!settings.enabled) text = 'Switched off: no panel or badges on Immoweb';
-    else if (page === 'search' && !settings.badges) text = 'Active on this Immoweb page (badges off)';
-    else if (page) text = 'Active on this Immoweb page';
-    else text = 'Open an Immoweb listing or search page';
+    if (!settings.enabled) text = t('popup.status.off');
+    else if (page === 'search' && !settings.badges) text = t('popup.status.badgesOff');
+    else if (page) text = t('popup.status.active');
+    else text = t('popup.status.idle');
     status.textContent = text;
     status.classList.toggle('on', !!(settings.enabled && page && (page === 'listing' || settings.badges)));
   }
@@ -59,15 +63,15 @@
 
   // ---------------------------------------------------------------- watchlist (latest 5)
   const W = globalThis.GoingRateWatchlist;
-  const eur = new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const eur = I.eurFormat();
   const PREVIEW = 5;
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   function verdict(sc) {
     if (!sc || sc.score == null || sc.band === 'not_comparable') return null;
     const p = Math.round(Math.abs(sc.score) * 100);
-    if (sc.band === 'fair') return 'around the going rate';
-    return `${p}% ${sc.band === 'under' ? 'under' : 'over'} the going rate`;
+    if (sc.band === 'fair') return t('say.fair');
+    return t(sc.band === 'under' ? 'sentence.under' : 'sentence.over', { p });
   }
 
   function renderWatchlist(list) {
@@ -85,23 +89,22 @@
       if (e.price) sub.append(eur.format(e.price));
       const ch = W.priceChange(e);
       if (ch) {
-        const pct = Math.abs(ch.pct * 100).toFixed(1).replace(/\.0$/, '');
-        sub.append(' ', el('span', ch.diff < 0 ? 'down' : 'up', `${ch.diff < 0 ? '−' : '+'}${pct}%`));
+        sub.append(' ', el('span', ch.diff < 0 ? 'down' : 'up', `${ch.diff < 0 ? '−' : '+'}${I.pct(ch.pct)}`));
       }
       const v = verdict(e.score);
       if (v) sub.append(` · ${v}`);
-      if (e.gone) sub.append(' ', el('span', 'gone', '· marked sold'));
+      if (e.gone) sub.append(' ', el('span', 'gone', t('popup.markedSold')));
       txt.append(a, sub);
       const rm = el('button', null, '×');
       rm.type = 'button';
-      rm.title = 'Remove from watchlist';
-      rm.setAttribute('aria-label', `Remove ${e.title} from watchlist`);
+      rm.title = t('popup.removeTitle');
+      rm.setAttribute('aria-label', t('popup.removeLabel', { title: e.title }));
       rm.addEventListener('click', () => { W.remove(e.id).then(() => W.list()).then(renderWatchlist); });
       li.append(txt, rm);
       ul.append(li);
     }
-    if (list.length > PREVIEW) $('wl-open').textContent = `Open full watchlist (${list.length - PREVIEW} more)`;
-    else $('wl-open').textContent = 'Open full watchlist';
+    if (list.length > PREVIEW) $('wl-open').textContent = t('popup.wlOpenMore', { n: String(list.length - PREVIEW) });
+    else $('wl-open').textContent = t('popup.wlOpen');
   }
   if (W) { W.list().then(renderWatchlist); W.onChange(renderWatchlist); }
 

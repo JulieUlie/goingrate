@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 // Runs as "tablet" (820 px) and "phone" (Pixel 7): filters live in a drawer or sheet.
 test.beforeEach(async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/map/');
   await expect(page.locator('#fb-count')).toContainText('showing');
 });
 
@@ -92,7 +92,7 @@ test('Sources dialog fits the screen', async ({ page }) => {
 });
 
 test('municipality panel from a deep link, then "Show listings here"', async ({ page, isMobile }) => {
-  await page.goto('/#m-44021');
+  await page.goto('/map/#m-44021');
   const panel = page.getByRole('complementary', { name: 'Municipality going rates' });
   await expect(panel.locator('.d-title')).toHaveText('Gent');
   await expect(panel).toBeInViewport();

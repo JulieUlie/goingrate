@@ -15,6 +15,10 @@
   const N = globalThis.GoingRateNet;
   const S = globalThis.GoingRateSettings;
   const W = globalThis.GoingRateWatchlist;
+  const I = globalThis.GoingRateI18n;
+  const t = I.t;
+  // API texts (flags, cost scenarios, reasons, errors) come back in the page's language.
+  const SCORE_URL = `${API}?lang=${I.lang}`;
 
   const cache = new Map();      // listing id -> API answer; memory only, this tab, this page load
   let panel = null;
@@ -63,13 +67,13 @@
     try {
       if (add) {
         const res = await W.add(W.entryFrom({ id: c.id, url: c.url, title: W.titleFor(c.ex.body), body: c.ex.body, data: cache.get(c.ex.listingId) || null }));
-        if (panel) panel.watchMessage(res && res.full ? `Your watchlist is full (${W.MAX_ENTRIES} listings). Remove one first.` : 'Added to your watchlist');
+        if (panel) panel.watchMessage(res && res.full ? t('watch.full', { max: W.MAX_ENTRIES }) : t('watch.added'));
       } else {
         await W.remove(c.id);
-        if (panel) panel.watchMessage('Removed from your watchlist');
+        if (panel) panel.watchMessage(t('watch.removed'));
       }
     } catch {
-      if (panel) panel.watchMessage('The watchlist could not be saved. Try again.');
+      if (panel) panel.watchMessage(t('watch.failed'));
     } finally {
       watchBusy = false;
       refreshWatch(false);
@@ -87,7 +91,7 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     try {
-      const res = await fetch(API, {
+      const res = await fetch(SCORE_URL, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(X.toRequest(body)),
@@ -112,7 +116,7 @@
     if (!rt || !rt.id || typeof rt.sendMessage !== 'function') return directFetch(body);
     return new Promise(resolve => {
       try {
-        rt.sendMessage({ type: 'goingrate:score', body: X.toRequest(body) }, res => {
+        rt.sendMessage({ type: 'goingrate:score', body: X.toRequest(body), lang: I.lang }, res => {
           // The worker may already have sent the request: report a network error (withRetry retries once)
           // instead of sending it again directly.
           if (rt.lastError || !res) resolve({ networkError: true });
@@ -150,16 +154,16 @@
     if (my !== runId || !enabled || !panel) return;   // moved on, or switched off meanwhile
 
     if (res.networkError) {
-      p.error('Going Rate could not be reached. Check your connection and try again.', true);
+      p.error(t('err.unreachable'), true);
     } else if (res.status === 429) {
-      p.error('Going Rate is busy right now. Try again in a minute.', true);
+      p.error(t('err.busy'), true);
     } else if (res.status >= 500) {
       const detail = res.data && typeof res.data.detail === 'string' ? res.data.detail : null;
-      p.error(detail ? `Going Rate had a problem: ${detail}` : `Going Rate had a problem (${res.status}).`, true);
+      p.error(detail ? t('err.serverDetail', { detail }) : t('err.server', { status: res.status }), true);
     } else if (res.status >= 400 || !res.data || typeof res.data !== 'object') {
       // A 4xx means this listing cannot be scored as it is: trying again would give the same answer.
       const detail = res.data && typeof res.data.detail === 'string' ? res.data.detail : null;
-      p.error(detail ? `Going Rate cannot score this listing: ${detail}` : `Going Rate cannot score this listing (${res.status || 'no answer'}).`, false);
+      p.error(detail ? t('err.cannotDetail', { detail }) : t('err.cannot', { status: res.status || t('err.noAnswer') }), false);
     } else {
       cache.set(ex.listingId, res.data);
       render(p, res.data, ex);

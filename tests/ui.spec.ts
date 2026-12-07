@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/map/');
   await expect(page.locator('#fb-count')).toContainText('showing');
 });
 
@@ -45,7 +45,7 @@ test('real listings link to their government source', async ({ page, request }) 
   const { items } = await (await request.get('/api/listings')).json();
   const gov = items.find((i: any) => i.source_name && /Finimmoweb|Vastgoedtransacties/.test(i.source_name));
   expect(gov).toBeTruthy();
-  await page.goto(`/#${gov.id}`);
+  await page.goto(`/map/#${gov.id}`);
   const detail = page.locator('#detail');
   await expect(detail.locator('.d-kicker')).toContainText('Real listing');
   const link = detail.getByRole('link', { name: /Open the listing there/ });
@@ -99,7 +99,7 @@ test('filters update the map and the list', async ({ page }) => {
 test('deep link opens the listing', async ({ page }) => {
   await showAll(page);
   const id = await page.locator('.item').first().getAttribute('data-id');
-  await page.goto(`/#${id}`);
+  await page.goto(`/map/#${id}`);
   await expect(page.locator('#detail')).toBeVisible();
   await expect(page.locator(`.item[data-id="${id}"]`)).toHaveAttribute('aria-current', 'true');
 });
@@ -131,7 +131,7 @@ test('Immoweb dialog offers the extension download and explains what it sends', 
   await page.getByRole('button', { name: /Use on Immoweb/ }).click();
   const dlg = page.getByRole('dialog', { name: 'Going Rate on Immoweb' });
   await expect(dlg).toBeVisible();
-  await expect(dlg.getByRole('link', { name: /Download the extension/ })).toHaveAttribute('href', 'downloads/going-rate-immoweb.zip');
+  await expect(dlg.getByRole('link', { name: /Download the extension/ })).toHaveAttribute('href', '../downloads/going-rate-immoweb.zip');
   await expect(dlg).toContainText('never copies, stores or publishes Immoweb listings');
 });
 
@@ -177,7 +177,7 @@ test('no serious accessibility violations in light mode', async ({ page }) => {
 
 test('a deep link opens a listing even when the default filters hide it', async ({ page, request }) => {
   const { items } = await (await request.get('/api/listings', { params: { epc: 'E,F' } })).json();
-  await page.goto(`/#${items[0].id}`);
+  await page.goto(`/map/#${items[0].id}`);
   await expect(page.locator('#detail .d-title')).toHaveText(items[0].title);
 });
 
@@ -296,7 +296,7 @@ test('municipality panel opens from the searchable select', async ({ page }) => 
 
 test('a #m-<nis> deep link opens the municipality and "Show listings here" only zooms', async ({ page, request }) => {
   const m = await (await request.get('/api/municipalities/11002')).json();
-  await page.goto('/#m-11002');
+  await page.goto('/map/#m-11002');
   const panel = page.getByRole('complementary', { name: 'Municipality going rates' });
   await expect(panel.locator('.d-title')).toHaveText(m.name);
   await expect(panel.locator('.rate[data-key=apartment]')).toContainText(new Intl.NumberFormat('nl-BE', { maximumFractionDigits: 0 }).format(m.apartment.n));
@@ -333,7 +333,7 @@ test('a municipality without local sales says the estimate comes from the provin
   const prov = keys.find(k => m[k]?.fallback === 'province' && !m[k].n)!;
   const own = keys.find(k => m[k]?.fallback === 'none' && m[k].prior_weight > 0.05)!;
   expect(prov && own).toBeTruthy();
-  await page.goto('/#m-73109');
+  await page.goto('/map/#m-73109');
   const panel = page.getByRole('complementary', { name: 'Municipality going rates' });
   await expect(panel.locator('.d-title')).toHaveText(m.name);
   await expect(panel.locator(`.rate[data-key=${prov}] .conf`)).toContainText('No local sales: estimate from the province');
@@ -345,9 +345,9 @@ test('a municipality without local sales says the estimate comes from the provin
 test('a #m- link without a 5-digit code says so and loads no listing', async ({ page }) => {
   const asked: string[] = [];
   page.on('request', r => { if (r.url().includes('/api/listings/')) asked.push(r.url()); });
-  await page.goto('/#m-abc');
+  await page.goto('/map/#m-abc');
   await expect(page.locator('#detail')).toContainText('Not a valid municipality code');
-  await page.goto('/#m-123456');
+  await page.goto('/map/#m-123456');
   await expect(page.locator('#detail')).toContainText('Not a valid municipality code');
   expect(asked).toEqual([]);
 });
@@ -368,14 +368,14 @@ test('a merged listing counts for both sources and links to both', async ({ page
   // Unchecking Vastgoedtransacties keeps the twin: it is also on Finimmoweb.
   await page.locator('#source-chips label:has(input[value=vastgoedtransacties])').click();
   await expect(page.locator('#map .pin')).toHaveCount(items.filter((i: any) => i.source !== 'vastgoedtransacties' || i.also_on_sources.length).length);
-  await page.goto('/#VT-tweeling');
+  await page.goto('/map/#VT-tweeling');
   await expect(page.locator('#detail .d-title')).toHaveText('Woning op twee sites (voorbeeld)');
   await expect(page.locator('#detail a.goto.also')).toHaveText(/Also listed on Finimmoweb/);
 });
 
 test('a regulated price is labelled and not scored as a deal', async ({ page }) => {
   test.skip(!!process.env.BASE_URL, 'needs the local test fixture, not live data');
-  await page.goto('/#T11');
+  await page.goto('/map/#T11');
   const panel = page.locator('#detail');
   await expect(panel.locator('.d-title')).toHaveText('Test listing 11');
   await expect(panel.locator('.figs')).toContainText('Regulated price');
@@ -391,7 +391,7 @@ test('listing text from the data is escaped and only web links are rendered', as
       also_on: [{ source_name: 'Elsewhere', source_url: 'data:text/html,hi' }] });
     await route.fulfill({ response: res, json: d });
   });
-  await page.goto('/#T02');
+  await page.goto('/map/#T02');
   await expect(page.locator('#detail .d-title')).toHaveText('Test listing 2');
   await expect(page.locator('#detail')).toContainText('<img src=x id=xss1>');
   await expect(page.locator('#xss1, #xss2')).toHaveCount(0);

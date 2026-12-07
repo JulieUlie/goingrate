@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 const out = resolve(process.argv[2] || 'site/og.png');
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
-await page.goto(process.argv[3] || 'https://goingrate.julietous.workers.dev/', { waitUntil: 'networkidle' });
+await page.goto(process.argv[3] || 'https://goingrate.julietous.workers.dev/map/', { waitUntil: 'networkidle' });
 await page.evaluate(() => document.fonts.ready);
 await page.click('#fb-all');                       // banner shows every listing
 await page.waitForTimeout(600);

@@ -9,18 +9,22 @@ const TIMEOUT_MS = 15000;
 
 const BATCH_API = API + '/batch';
 const MAX_BATCH = 60;
+// The API translates the texts it writes (flags, cost scenarios, reasons, errors): ?lang= with the
+// language of the page (or of the watchlist page). Only these four codes; anything else is English.
+const LANGS = ['en', 'nl', 'fr', 'es'];
+const langOf = v => (LANGS.includes(v) ? v : 'en');
 
 // Search result pages: up to 60 cards per request, each item only allow-listed facts plus the
 // page-local opaque key (a counter, not the listing number).
-async function scoreBatch(items) {
+async function scoreBatch(items, lang) {
   if (!Array.isArray(items)) return { status: 400, data: null };
   const clean = items.slice(0, MAX_BATCH).map(it => Object.assign(
     { key: String((it && it.key) || '').slice(0, 40) }, self.GoingRateExtract.toRequest(it || {})));
-  return post(BATCH_API, { items: clean });
+  return post(`${BATCH_API}?lang=${langOf(lang)}`, { items: clean });
 }
 
-async function score(body) {
-  return post(API, self.GoingRateExtract.toRequest(body || {}));   // allow-list again, here too
+async function score(body, lang) {
+  return post(`${API}?lang=${langOf(lang)}`, self.GoingRateExtract.toRequest(body || {}));   // allow-list again, here too
 }
 
 async function post(url, payload) {
@@ -51,6 +55,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // Immoweb pages, or the extension's own watchlist page ("Refresh going rates", batch only).
   const ownPage = sender.url && sender.url.startsWith(chrome.runtime.getURL('watchlist/')) && msg.type === 'goingrate:batch';
   if (!ownPage && (!sender.url || !/^https:\/\/www\.immoweb\.be\//.test(sender.url))) return false;
-  (msg.type === 'goingrate:batch' ? scoreBatch(msg.items) : score(msg.body)).then(sendResponse);
+  (msg.type === 'goingrate:batch' ? scoreBatch(msg.items, msg.lang) : score(msg.body, msg.lang)).then(sendResponse);
   return true;   // answer asynchronously
 });
