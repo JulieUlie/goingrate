@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; position: relative; color: #e8eaed; font-family: "IBM Plex Sans", sans-serif;
+    background: #0b0e13 url(map-bg.png) center / cover; }
+  .shade { position: absolute; inset: 0; display: none; background: linear-gradient(90deg, rgba(11,14,19,.55), rgba(11,14,19,0) 45%); }
+  .panel { position: absolute; left: 40px; top: 40px; width: 508px; background: #161a20; border: 1px solid #3b434e; border-radius: 18px; padding: 28px 30px; box-shadow: 0 20px 50px rgba(0,0,0,.55); }
+  .brand { display: flex; align-items: center; gap: 12px; font: 600 40px "IBM Plex Sans"; }
+  .brand b { width: 46px; height: 46px; border-radius: 12px; background: #1f4fd1; display: grid; place-items: center; }
+  .sub { margin-top: 12px; font: 500 15px "IBM Plex Mono"; color: #8e96a2; letter-spacing: .04em; text-transform: uppercase; }
+  .sep { height: 1px; background: #303843; margin: 18px 0; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; font-size: 20px; color: #b6bcc6; margin-top: 8px; }
+  .row b { font: 600 24px "IBM Plex Mono"; color: #e8eaed; }
+  .verdict { margin-top: 16px; display: inline-flex; align-items: center; gap: 10px; border: 1px solid #1f8a4c; background: rgba(31,138,76,.18); border-radius: 99px; padding: 8px 16px; font: 600 18px "IBM Plex Mono"; color: #6dff9a; }
+  .flags { margin-top: 16px; font: 500 16px "IBM Plex Mono"; color: #ffba3d; }
+  .cost { margin-top: 10px; font-size: 18px; color: #b6bcc6; }
+  .tag { position: absolute; left: 40px; bottom: 36px; font: 500 17px "IBM Plex Mono"; color: #e8eaed; background: rgba(11,14,19,.8); border: 1px solid #3b434e; border-radius: 8px; padding: 8px 14px; }
+  .tag span { color: #ffba3d; }
+  .foot { position: absolute; right: 40px; bottom: 40px; font: 500 16px "IBM Plex Mono"; color: #e8eaed; background: rgba(11,14,19,.8); border-radius: 8px; padding: 8px 14px; }
+</style></head>
+<body>
+  <div class="shade"></div>
+  <div class="panel">
+    <div class="brand"><b><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></b>Going Rate</div>
+    <div class="sub">Listing vs going rate · example</div>
+    <div class="sep"></div>
+    <div class="row"><span>Minimum bid</span><b>€ 185 000</b></div>
+    <div class="row"><span>Going rate (Statbel)</span><b>€ 212 000</b></div>
+    <div class="row"><span>Bid below going rate</span><b>−13 %</b></div>
+    <div class="verdict">● under the going rate</div>
+    <div class="sep"></div>
+    <div class="flags">▲ EPC renovation duty · flood zone check</div>
+    <div class="cost">Total cost to buy: registration duty + notary fees</div>
+  </div>
+  <div class="tag">Pins: <span>live</span> public-sector sales · Statbel going rate</div>
+  <div class="foot">goingrate.julietous.workers.dev</div>
+</body></html>
