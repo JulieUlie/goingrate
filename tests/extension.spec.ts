@@ -551,7 +551,7 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.7.0');
+  expect(manifest.version).toBe('1.7.1');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
   for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || m === 'https://www.zimmo.be/international/*')).toBe(true);
   expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
@@ -609,7 +609,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.7\.0$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.7\.1$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
@@ -1367,8 +1367,10 @@ test.describe('idealista spain', () => {
     const Sp = sb.GoingRateSpain;
     expect(['Penthouse for sale in X', 'Wohnung zu verkaufen in X', 'Appartement à vendre à X', 'Villa in vendita in X',
       'Grundstück zu verkaufen in X', 'Plot for sale in Calle de la Casa', 'Ático en venta en Calle Mayor', 'Moradia à venda em X',
-      'Flat / apartment for sale in Calle Villa', 'Dúplex en venta en Calle Inventada', 'Casa o chalet en venta en Calle Inventada', 'Garaje en venta en X']
-      .map(t => Sp.typeOf(t))).toEqual(['apartment', 'apartment', 'apartment', 'house', 'land', 'land', 'apartment', 'house', 'apartment', 'apartment', 'house', 'other']);
+      'Flat / apartment for sale in Calle Villa', 'Dúplex en venta en Calle Inventada', 'Casa o chalet en venta en Calle Inventada', 'Garaje en venta en X',
+      'Houses for sale in La Malagueta - Monte Sancha', 'Flats for sale in X', 'Duplexes for sale in X']   // Fotocasa /en/ titles are plural
+      .map(t => Sp.typeOf(t))).toEqual(['apartment', 'apartment', 'apartment', 'house', 'land', 'land', 'apartment', 'house', 'apartment', 'apartment', 'house', 'other',
+        'house', 'apartment', 'apartment']);
     expect(['Castilla y León', 'León', 'La Palma, Canarias', 'Palma de Mallorca', 'Costa Brava', 'Comunitat Valenciana',
       'Valencia', 'Bilbao, Bizkaia', 'Pueblo Ficticio', 'Napoleonstraat', '/es/comprar/vivienda/malaga-capital/x/1/d']
       .map(s => Sp.regionOf([s]))).toEqual(['CL', 'CL', 'CN', 'IB', 'CT', 'VC', 'VC', 'PV', null, null, 'AN']);

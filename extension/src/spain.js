@@ -81,7 +81,7 @@
   // sale in ...", "Appartement à vendre à ...", "Wohnung zu verkaufen in ...". Only the words before the
   // "for sale" phrase count, so a street name cannot change the type. \b does not work next to accented
   // letters, so words are matched between start/space/punctuation.
-  const W_ = (words) => new RegExp(`(?:^|[\\s/,(·-])(?:${words})(?=$|[\\s/,)·.-])`, 'i');
+  const W_ = (words) => new RegExp(`(?:^|[\\s/,(·-])(?:${words})(?:e?s)?(?=$|[\\s/,)·.-])`, 'i');
   const SALE = /(en venta|for sale|à vendre|a vendre|en vente|te koop|zu verkaufen|zum verkauf|in vendita|à venda|a venda|en venda)/i;
   const RENT = /(alquiler|for rent|to rent|à louer|a louer|en location|te huur|zu vermieten|zur miete|in affitto|para alugar|arrendamento|lloguer)/i;
   const APARTMENT = W_('piso|apartamento|[aá]tico|d[uú]plex|estudio|loft|flat|apartment|penthouse|studio|appartement|attique|wohnung|etagenwohnung|dachgeschosswohnung|maisonette|appartamento|attico|monolocale|bilocale|trilocale|cobertura|est[uú]dio|pis|apartament|[aà]tic|estudi');
