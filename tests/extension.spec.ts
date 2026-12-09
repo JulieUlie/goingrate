@@ -12,6 +12,11 @@ const BATCH = 'https://goingrate.julietous.workers.dev/api/score/batch';
 // Requests carry ?lang=<page language>; routes match the path whatever the query.
 const isApi = (u: URL) => u.origin + u.pathname === API;
 const isBatch = (u: URL) => u.origin + u.pathname === BATCH;
+const TREND = 'https://goingrate.julietous.workers.dev/api/es/trend';
+const isTrend = (u: URL) => u.origin + u.pathname === TREND;
+// Synthetic INE figures (shape of /api/es/trend), not real data.
+const TREND_DATA = { period: { year: 2026, quarter: 3 }, regions: { ES: { annual: 11.9 }, AN: { annual: 12.5 }, VC: { annual: -2 } },
+  source: 'INE, Índice de Precios de Vivienda (IPV)', licence: 'CC BY 4.0', stale: false };
 const SITE = 'https://goingrate.julietous.workers.dev/';
 const ALLOWED = ['property_type', 'asking_price', 'postcode', 'locality', 'street', 'number', 'living_area', 'plot_area',
   'facades', 'build_year', 'epc', 'sale_type', 'price_kind', 'lat', 'lon', 'flood_p', 'flood_g'];
@@ -103,6 +108,7 @@ type Fixtures = {
   api: { calls: Call[]; handle: (fn: ApiHandler) => void };
   batch: { calls: Call[]; handle: (fn: ApiHandler) => void };
   others: string[];
+  trend: { calls: string[]; handle: (fn: (route: Route) => unknown) => void };
   open: (url: string, classified: Obj) => Promise<void>;
 };
 
@@ -125,7 +131,7 @@ const test = base.extend<Fixtures>({
     // Everything except the mocked API is blocked and recorded, unless a test page route (added later,
     // so it wins) serves it. The browser's own favicon probe is blocked but not counted.
     // The extension's own pages (the toolbar popup) are not network requests and stay untouched.
-    await context.route(url => url.protocol !== 'chrome-extension:' && !isApi(url) && !isBatch(url), route => {
+    await context.route(url => url.protocol !== 'chrome-extension:' && !isApi(url) && !isBatch(url) && !isTrend(url), route => {
       const u = route.request().url();
       if (!u.endsWith('/favicon.ico')) others.push(u);
       return route.abort();
@@ -156,9 +162,15 @@ const test = base.extend<Fixtures>({
     });
     await use({ calls, handle: fn => { handler = fn; } });
   },
+  trend: async ({ context }, use) => {
+    const calls: string[] = [];
+    let handler: (route: Route) => unknown = route => json(route, 200, TREND_DATA);
+    await context.route(isTrend, async route => { calls.push(route.request().url()); await handler(route); });
+    await use({ calls, handle: fn => { handler = fn; } });
+  },
   // Every test page has the network fences up: the API mocks and the block-everything-else route.
-  page: async ({ context, others, api, batch }, use) => {
-    void others; void api; void batch;
+  page: async ({ context, others, api, batch, trend }, use) => {
+    void others; void api; void batch; void trend;
     const page = context.pages()[0] || await context.newPage();
     await use(page);
   },
@@ -539,9 +551,9 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.6.0');
+  expect(manifest.version).toBe('1.7.0');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
-  for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.zimmo.be/international/*')).toBe(true);
+  for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || m === 'https://www.zimmo.be/international/*')).toBe(true);
   expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
     'https://www.immoweb.be/en/search*']);
 });
@@ -597,7 +609,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.6\.0$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.7\.0$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
@@ -1260,12 +1272,15 @@ test.describe('idealista spain', () => {
 <div class="info-features"><span>${area}</span><span>1 hab.</span></div><p class="comment">SECRET-ES-DESCRIPTION</p></main></body></html>`;
   const star = (page: Page) => panel(page).getByRole('button', { name: /watchlist|seguimiento|suivi|volglijst/i });
 
-  test('shows price per m², explains there is no going rate, asks no API', async ({ context, page, api, batch, others }) => {
+  test('shows price per m² and the INE trend for its region (Jaén: Andalucía), sends no listing data', async ({ context, page, api, batch, others, trend }) => {
     await context.route(URL_ES + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: esHtml() }));
     await page.goto(URL_ES);
     await expect(panel(page).locator('.chip')).toHaveText(/2492\s€\/m²/);
-    await expect(panel(page)).toContainText('Aún no hay precio de mercado para España');
+    await expect(panel(page)).toContainText('Precio de la vivienda en Andalucía: +12,5% en un año');
+    await expect(panel(page)).toContainText('T3 2026; toda España: +11,9%');
     await expect(panel(page)).toContainText('147.000');
+    expect(trend.calls).toHaveLength(1);
+    expect(trend.calls[0]).not.toMatch(/90000009|147|Jaén|Ja%C3%A9n|Inventada/);
     await expect(panel(page).locator('.gr')).toHaveAttribute('lang', 'es');
     await expect(panel(page).locator('tbody th').first()).toHaveText('Precio de venta');
     await expect(star(page)).toHaveAccessibleName('Añadir a la lista de seguimiento');
@@ -1297,6 +1312,79 @@ test.describe('idealista spain', () => {
     await page.goto(URL_ES);
     await page.waitForTimeout(800);
     await expect(panel(page)).toHaveCount(0);
+  });
+
+  // 1.7: the same listing on Idealista's other language versions. Synthetic pages.
+  const page2 = (lang: string, title: string, minor: string, price = '€ 380,000', area = '210 m²') => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>Synthetic</title></head>
+<body><main><h1 class="main-info__title"><span class="main-info__title-main">${title}</span><span class="main-info__title-minor">${minor}</span></h1>
+<div class="info-data"><span class="info-data-price"><span class="txt-bold">${price}</span></span></div>
+<div class="info-features"><span>${area}</span><span>4 bedrooms</span></div></main></body></html>`;
+
+  test('English Idealista page: English panel, house type, region from the place line', async ({ context, page, trend }) => {
+    const u = 'https://www.idealista.com/en/inmueble/90000011/';
+    await context.route(u + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: page2('en', 'Detached house for sale in Calle Inventada', 'Pueblo Ficticio, Costa Blanca') }));
+    await page.goto(u);
+    await expect(panel(page).locator('.gr')).toHaveAttribute('lang', 'en');
+    await expect(panel(page).locator('.chip')).toHaveText(/1[.,\s ]?810/);
+    await expect(panel(page)).toContainText('House prices in the Valencian Community: −2.0% in a year');
+    await expect(panel(page)).toContainText('Q3 2026; all of Spain: +11.9%');
+    await panel(page).getByRole('button', { name: /watchlist/i }).click();
+    const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+    const e = (await sw.evaluate(async () => ((await (globalThis as any).chrome.storage.local.get('watchlist')).watchlist) || []))[0];
+    expect(e).toMatchObject({ id: 'idealista:90000011', site: 'idealista', url: u, price: 380000, living_area: 210 });
+    expect(trend.calls).toHaveLength(1);
+  });
+
+  test('German and French Idealista pages: types read, German page gets an English panel; rentals in any language get none', async ({ context, page }) => {
+    const de = 'https://www.idealista.com/de/inmueble/90000012/';
+    await context.route(de + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: page2('de', 'Wohnung zu verkaufen in Calle Inventada', 'Pueblo Ficticio, Mallorca', '250.000 €', '100 m²') }));
+    await page.goto(de);
+    await expect(panel(page).locator('.gr')).toHaveAttribute('lang', 'en');
+    await expect(panel(page)).toContainText('House prices in Spain: +11.9% in a year');   // Mallorca: no figure in the mock, so Spain
+    const fr = 'https://www.idealista.com/fr/inmueble/90000013/';
+    await context.route(fr + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: page2('fr', 'Appartement à vendre à Calle Inventada', 'Pueblo Ficticio, Málaga', '200 000 €', '80 m²') }));
+    await page.goto(fr);
+    await expect(panel(page).locator('.gr')).toHaveAttribute('lang', 'fr');
+    await expect(panel(page)).toContainText('Prix des logements, Andalousie : +12,5 % sur un an');
+    const rent = 'https://www.idealista.com/en/inmueble/90000014/';
+    await context.route(rent + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: page2('en', 'Flat / apartment for rent in Calle Inventada', 'Málaga', '€ 900/month') }));
+    await page.goto(rent);
+    await page.waitForTimeout(800);
+    await expect(panel(page)).toHaveCount(0);
+  });
+
+
+  // spain.js in a sandbox (content scripts live in an isolated world the page cannot reach).
+  test('types in every site language; region names: longest match wins, islands and coasts count, unknown places give none', async () => {
+    const { readFileSync } = await import('node:fs');
+    const vm = await import('node:vm');
+    const sb: Obj = { URL, Intl, setInterval: () => 0, setTimeout: () => 0, location: { href: 'https://example.test/' }, document: {} };
+    sb.globalThis = sb;
+    vm.createContext(sb);
+    vm.runInContext(readFileSync(resolve(EXT, 'src', 'i18n.js'), 'utf8'), sb);
+    Object.assign(sb, { GoingRatePanel: {}, GoingRateWatchlist: null, GoingRateSettings: { onChange() {}, get: () => new Promise(() => {}) } });
+    vm.runInContext(readFileSync(resolve(EXT, 'src', 'spain.js'), 'utf8'), sb);
+    const Sp = sb.GoingRateSpain;
+    expect(['Penthouse for sale in X', 'Wohnung zu verkaufen in X', 'Appartement à vendre à X', 'Villa in vendita in X',
+      'Grundstück zu verkaufen in X', 'Plot for sale in Calle de la Casa', 'Ático en venta en Calle Mayor', 'Moradia à venda em X',
+      'Flat / apartment for sale in Calle Villa', 'Dúplex en venta en Calle Inventada', 'Casa o chalet en venta en Calle Inventada', 'Garaje en venta en X']
+      .map(t => Sp.typeOf(t))).toEqual(['apartment', 'apartment', 'apartment', 'house', 'land', 'land', 'apartment', 'house', 'apartment', 'apartment', 'house', 'other']);
+    expect(['Castilla y León', 'León', 'La Palma, Canarias', 'Palma de Mallorca', 'Costa Brava', 'Comunitat Valenciana',
+      'Valencia', 'Bilbao, Bizkaia', 'Pueblo Ficticio', 'Napoleonstraat', '/es/comprar/vivienda/malaga-capital/x/1/d']
+      .map(s => Sp.regionOf([s]))).toEqual(['CL', 'CL', 'CN', 'IB', 'CT', 'VC', 'VC', 'PV', null, null, 'AN']);
+  });
+
+  test('INE unreachable: no number at all, the plain note; stale figures say so', async ({ context, page, trend }) => {
+    trend.handle(route => json(route, 503, { detail: 'INE is not reachable' }));
+    await context.route(URL_ES + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: esHtml() }));
+    await page.goto(URL_ES);
+    await expect(panel(page)).toContainText('Aún no hay precio de mercado para España');
+    await page.waitForTimeout(500);
+    await expect(panel(page)).not.toContainText('%');
+    trend.handle(route => json(route, 200, { ...TREND_DATA, stale: true }));
+    await page.reload();
+    await expect(panel(page)).toContainText('Precio de la vivienda en Andalucía: +12,5% en un año');
+    await expect(panel(page)).toContainText('No se ha podido contactar con el INE: son las últimas cifras cargadas.');
   });
 });
 
@@ -1358,7 +1446,7 @@ test.describe('fotocasa spain', () => {
     await context.route(URL_FC + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }));
     await page.goto(URL_FC + '?from=list');
     await expect(panel(page).locator('.chip')).toHaveText(/362\s€\/m²/);
-    await expect(panel(page)).toContainText('Aún no hay precio de mercado para España');
+    await expect(panel(page)).toContainText('Precio de la vivienda en Andalucía');
     await star(page).click();
     await expect(star(page)).toHaveAttribute('aria-pressed', 'true');
     const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
@@ -1391,7 +1479,7 @@ test.describe('zimmo international spain', () => {
     await context.route(URL_ZI + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }));
     await page.goto(URL_ZI);
     await expect(panel(page).locator('.chip')).toHaveText(/1\s200\s€\/m²/);   // a /fr/ page: French panel
-    await expect(panel(page)).toContainText('Pas encore de prix du marché pour l’Espagne');
+    await expect(panel(page)).toContainText(`Prix des logements, Espagne : +11,9 % sur un an`);   // no region on the page: Spain
     await star(page).click();
     await expect(star(page)).toHaveAttribute('aria-pressed', 'true');
     const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');

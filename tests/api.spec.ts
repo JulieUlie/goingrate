@@ -163,3 +163,24 @@ test('/api/score accepts a regulated price', async ({ request }) => {
   expect((await res.json()).covered).toBe(true);
   expect((await request.post('/api/score', { data: { ...base, price_kind: 'bargain' } })).status()).toBe(400);
 });
+
+// Spain: the INE regional trend, read live from INE (so it stays current). With INE down and no
+// copy yet, the API says so (503) instead of making up numbers.
+test('Spanish trend: the latest INE quarter per region, with source and licence', async ({ request }) => {
+  const res = await request.get('/api/es/trend');
+  if (res.status() === 503) {
+    expect((await res.json()).detail).toMatch(/INE/);
+    return;
+  }
+  expect(res.status()).toBe(200);
+  const d = await res.json();
+  expect(d.licence).toBe('CC BY 4.0');
+  expect(d.source).toMatch(/INE/);
+  expect(d.period.quarter).toBeGreaterThanOrEqual(1);
+  expect(d.period.quarter).toBeLessThanOrEqual(4);
+  // Current: no older than about 9 months before today (INE publishes a quarter about 2.5 months after it ends).
+  const end = new Date(Date.UTC(d.period.year, d.period.quarter * 3, 1));
+  expect(Date.now() - end.getTime()).toBeLessThan(270 * 86400e3);
+  expect(typeof d.regions.ES.annual).toBe('number');
+  expect(Object.keys(d.regions).length).toBeGreaterThanOrEqual(18);
+});

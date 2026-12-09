@@ -8,6 +8,7 @@
 // Everything else is a static file from ../site.
 import model from './model.json';
 import { scoreListing, parseDeadline } from './score.js';
+import { esTrend } from './es-trend.js';
 
 const RISK = { low: 0, medium: 1, high: 2 };
 const SUMMARY = ['id', 'lat', 'lon', 'title', 'property_type', 'facades', 'asking_price', 'expected_price',
@@ -426,7 +427,7 @@ async function handleBatch(request) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const p = url.pathname;
     if (!p.startsWith('/api/')) return env.ASSETS.fetch(request);
@@ -434,6 +435,10 @@ export default {
     if (p === '/api/score') return handleScore(request, url);
     if (p === '/api/score/batch') return handleBatch(request);
     if (request.method !== 'GET' && request.method !== 'HEAD') return json({ detail: 'method not allowed' }, 405);
+    if (p === '/api/es/trend') {
+      const d = await esTrend(ctx);
+      return d ? fresh(d, 200, { 'cache-control': 'public, max-age=3600' }) : fresh({ detail: 'INE is not reachable' }, 503, { 'retry-after': '600' });
+    }
     try {
       const data = await loadData(env);
       if (p === '/api/meta') return json(data.meta);

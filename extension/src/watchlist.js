@@ -11,7 +11,7 @@
   const MAX_ENTRIES = 200;
   const MAX_HISTORY = 24;
   const MAX_NOTE = 300;
-  const SITES = { immoweb: /^https:\/\/www\.immoweb\.be\//i, idealista: /^https:\/\/www\.idealista\.com\/inmueble\//i, fotocasa: /^https:\/\/www\.fotocasa\.es\/[a-z]{2}\/comprar\//i,
+  const SITES = { immoweb: /^https:\/\/www\.immoweb\.be\//i, idealista: /^https:\/\/www\.idealista\.com\/(?:[a-z]{2}\/)?inmueble\//i, fotocasa: /^https:\/\/www\.fotocasa\.es\/[a-z]{2}\/(?:comprar|buy)\//i,
     zimmo: /^https:\/\/www\.zimmo\.be\/international\//i };
 
   function area() {

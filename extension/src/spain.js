@@ -1,8 +1,10 @@
 // Going Rate on Spanish listings (Idealista /inmueble/<id>/, Fotocasa /comprar/.../<id>/d and Zimmo International
 // /international/<lang>/<for-sale>/<type>/<spain>/<town>/ZBI-<code>), content script. Reads only the
-// listing page the user opened, from its visible text: price, built area, type and place. There is no
-// official going rate for Spain that can be loaded live yet, so the panel shows the price per m² and
-// the watchlist star; nothing is sent to any server.
+// listing page the user opened, from its visible text: price, built area, type and place, in any of the
+// sites' languages (Idealista /en/, /fr/, /de/... too). There is no official Spanish price per m² that may be
+// loaded live, so the panel shows the price per m², the watchlist star and the regional house price trend
+// from INE, loaded live through the Going Rate API. Nothing about the listing is sent: the API returns the
+// figures for every region, and the region is recognised here, in the page.
 (function () {
   'use strict';
   if (globalThis.__goingRateSpainLoaded) return;
@@ -14,8 +16,9 @@
   const t = globalThis.GoingRateI18n.t;
   const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
 
-  const IDEALISTA = /^https:\/\/www\.idealista\.com\/inmueble\/(\d{4,12})\/?/i;
-  const FOTOCASA = /^https:\/\/www\.fotocasa\.es\/[a-z]{2}\/comprar\/[^/?#]+\/[^/?#]+\/[^/?#]+\/(\d{5,12})\/d\b/i;
+  // Idealista in Spanish (/inmueble/) or another language (/en/inmueble/, /fr/, /de/, /it/, /pt/, /ca/, /nl/...).
+  const IDEALISTA = /^https:\/\/www\.idealista\.com\/(?:[a-z]{2}\/)?inmueble\/(\d{4,12})\/?/i;
+  const FOTOCASA = /^https:\/\/www\.fotocasa\.es\/[a-z]{2}\/(?:comprar|buy|acheter|kopen|kaufen|comprare)\/[^/?#]+\/[^/?#]+\/[^/?#]+\/(\d{5,12})\/d\b/i;
   // Zimmo International: only Spanish listings (Spanje / Espagne / Spain), in Dutch, French or English.
   const ZIMMO = /^https:\/\/www\.zimmo\.be\/international\/(?:nl|fr|en)\/(?:te-koop|a-vendre|for-sale)\/([a-z-]+)\/(?:spanje|espagne|spain)\/[^/?#]+\/(ZBI-[A-Z0-9]{3,12})\/?(?:[?#]|$)/i;
   function listingId(href) {
@@ -51,7 +54,8 @@
   function fotocasa(doc, id) {
     const title = text(doc.querySelector('main h1') || doc.querySelector('h1'));
     if (!title) return { status: 'unreadable', id };
-    const priceText = text(doc.querySelector('[aria-label="Precio del inmueble"]'));
+    const priceText = text(doc.querySelector('[aria-label="Precio del inmueble"]')
+      || [...doc.querySelectorAll('main [aria-label]')].find(e => /prec|price|prix|preu|prijs|preis|prezzo|pre[çc]o/i.test(e.getAttribute('aria-label'))));
     const asking = /€/.test(priceText) ? amount(priceText) : null;
     if (!asking || asking < 1000) return { status: 'price_on_request', id };
     const areaEl = [...doc.querySelectorAll('main li, main span')].find(e => /^\s*\d[\d.]*\s*m²\s*$/.test(e.textContent));
@@ -67,22 +71,90 @@
       } catch { /* not JSON */ }
     }
     const type = typeOf(title);
-    const zone = (title.match(/\ben venta en (.+)$/i) || [])[1] || '';
+    const zone = zoneOf(title);
     const locality = [zone, town].filter(Boolean).join(', ').slice(0, 80) || null;
     return { status: 'ok', id, body: { property_type: type, asking_price: asking, locality,
       living_area: type === 'land' ? null : area, plot_area: type === 'land' ? area : null } };
   }
 
-  // "Dúplex en venta en San Bartolomé" -> apartment; casa/chalet/finca -> house; terreno/solar -> land.
+  // The title names the type first, in the site's language: "Dúplex en venta en ...", "Detached house for
+  // sale in ...", "Appartement à vendre à ...", "Wohnung zu verkaufen in ...". Only the words before the
+  // "for sale" phrase count, so a street name cannot change the type. \b does not work next to accented
+  // letters, so words are matched between start/space/punctuation.
+  const W_ = (words) => new RegExp(`(?:^|[\\s/,(·-])(?:${words})(?=$|[\\s/,)·.-])`, 'i');
+  const SALE = /(en venta|for sale|à vendre|a vendre|en vente|te koop|zu verkaufen|zum verkauf|in vendita|à venda|a venda|en venda)/i;
+  const RENT = /(alquiler|for rent|to rent|à louer|a louer|en location|te huur|zu vermieten|zur miete|in affitto|para alugar|arrendamento|lloguer)/i;
+  const APARTMENT = W_('piso|apartamento|[aá]tico|d[uú]plex|estudio|loft|flat|apartment|penthouse|studio|appartement|attique|wohnung|etagenwohnung|dachgeschosswohnung|maisonette|appartamento|attico|monolocale|bilocale|trilocale|cobertura|est[uú]dio|pis|apartament|[aà]tic|estudi');
+  const HOUSE = W_('casa|chalet|finca|cortijo|masia|mas[ií]a|villa|caser[ií]o|bungalow|adosado|pareado|house|detached|semi-detached|terraced|country house|maison|propri[ée]t[ée]|huis|woning|vrijstaande woning|rijwoning|haus|einfamilienhaus|reihenhaus|doppelhaush[aä]lfte|landhaus|villetta|rustico|casale|moradia|vivenda|quinta|xalet');
+  const LAND = W_('terreno|solar|parcela|land|plot|terrain|grond|bouwgrond|perceel|grundst[uü]ck|baugrundst[uü]ck|terreny');
   function typeOf(title) {
-    const t = title.toLowerCase();
-    if (/^(piso|apartamento|[aá]tico|d[uú]plex|estudio|loft)\b/.test(t)) return 'apartment';
-    if (/^(casa|chalet|finca|cortijo|masia|mas[ií]a|villa|caser[ií]o|bungalow|adosado|pareado)\b/.test(t)) return 'house';
-    if (/^(terreno|solar|parcela)\b/.test(t)) return 'land';
+    const t = String(title || '');
+    const m = SALE.exec(t);
+    const head = (m ? t.slice(0, m.index) : t).slice(0, 60);
+    if (APARTMENT.test(head)) return 'apartment';   // "Penthouse", "Dúplex": apartments, before the house words
+    if (HOUSE.test(head)) return 'house';
+    if (LAND.test(head)) return 'land';
     return 'other';
   }
-  // "147.000 €", "€ 454.000" or "454 000 €" (French, with a normal, no-break or thin space).
-  const amount = s => { const m = (s || '').match(/\d{1,3}(?:[.\s\u00a0\u202f]\d{3})+|\d+/); return m ? Number(m[0].replace(/[.\s\u00a0\u202f]/g, '')) : null; };
+  // "Piso en venta en Calle X" / "Flat for sale in Calle X" / "Maison à vendre à X" -> "Calle X".
+  function zoneOf(title) {
+    const m = /(?:en venta en|for sale in|à vendre à|a vendre a|en vente à|te koop in|zu verkaufen in|in vendita in|à venda em|a venda em|en venda a|en venda en)\s+(.+)$/i.exec(title || '');
+    return m ? m[1] : '';
+  }
+  // Region (comunidad autónoma, ISO 3166-2:ES code) from place names on the page: provinces, regions, islands
+  // and coasts, in Spanish, the regional languages, English, French and Dutch. Facts of geography only.
+  const PLACES = {
+    AN: 'andalucía|andalucia|andalusia|andalousie|andalusië|almería|almeria|cádiz|cadiz|córdoba|cordoba|granada|huelva|jaén|jaen|málaga|malaga|sevilla|seville|séville|costa del sol|costa de la luz|costa tropical|costa de almería|costa de almeria|marbella',
+    AR: 'aragón|aragon|huesca|teruel|zaragoza|saragossa|saragosse',
+    AS: 'asturias|asturies|principado de asturias|oviedo|gijón|gijon',
+    IB: 'illes balears|islas baleares|baleares|balearic islands|baléares|balearen|mallorca|majorca|majorque|menorca|minorca|minorque|ibiza|eivissa|formentera|palma de mallorca',
+    CN: 'canarias|canary islands|canaries|canarische eilanden|islas canarias|las palmas|santa cruz de tenerife|tenerife|gran canaria|lanzarote|fuerteventura|la palma|la gomera|el hierro',
+    CB: 'cantabria|cantabrie|santander',
+    CL: 'castilla y león|castilla y leon|castile and león|castile and leon|ávila|avila|burgos|león|leon|palencia|salamanca|segovia|soria|valladolid|zamora',
+    CM: 'castilla-la mancha|castilla - la mancha|castilla la mancha|castile-la mancha|albacete|ciudad real|cuenca|guadalajara|toledo',
+    CT: 'cataluña|catalunya|catalonia|catalogne|catalonië|barcelona|barcelone|girona|gerona|lleida|lérida|lerida|tarragona|costa brava|costa dorada|costa daurada|costa del maresme|costa de garraf|sitges',
+    VC: 'comunitat valenciana|comunidad valenciana|valencian community|valencia|valència|valence|alicante|alacant|castellón|castellon|castelló|costa blanca|costa del azahar|benidorm|torrevieja|orihuela costa|jávea|javea|xàbia|dénia|denia',
+    EX: 'extremadura|estrémadure|badajoz|cáceres|caceres',
+    GA: 'galicia|galiza|galice|galicië|a coruña|la coruña|coruña|corunna|lugo|ourense|orense|pontevedra|vigo|santiago de compostela',
+    MD: 'comunidad de madrid|madrid',
+    MC: 'región de murcia|region de murcia|murcia|murcie|costa cálida|costa calida|cartagena|mar menor',
+    NC: 'navarra|navarre|nafarroa|pamplona|iruña',
+    PV: 'país vasco|pais vasco|euskadi|basque country|pays basque|baskenland|álava|alava|araba|gipuzkoa|guipúzcoa|guipuzcoa|bizkaia|vizcaya|biscay|bilbao|san sebastián|donostia',
+    RI: 'la rioja|rioja|logroño|logrono',
+    CE: 'ceuta',
+    ML: 'melilla',
+  };
+  const PLACE_LIST = Object.entries(PLACES).flatMap(([code, words]) => words.split('|').map(w => [w, code]))
+    .sort((a, b) => b[0].length - a[0].length);   // longest first: "castilla y león" before "león", "la palma" before "palma"
+  const norm = s => ` ${String(s || '').toLowerCase().replace(/[\s_/,;:()·|>»-]+/g, ' ').trim()} `;
+  function regionOf(texts) {
+    for (const raw of texts) {
+      let s = norm(raw);
+      if (s.trim() === '') continue;
+      for (const [w, code] of PLACE_LIST) {
+        if (s.includes(` ${norm(w).trim()} `)) return code;
+      }
+    }
+    return null;
+  }
+  // Where a page names its place: the title's "in X" part, the locality line, breadcrumbs, the URL path.
+  function placeTexts(doc, href, ex) {
+    const out = [];
+    if (ex && ex.body && ex.body.locality) out.push(ex.body.locality);
+    for (const el of doc.querySelectorAll('nav[aria-label*="read" i], .breadcrumb, [class*="breadcrumb" i], #headerMap, .main-info__title-minor')) out.push(text(el));
+    for (const s of doc.querySelectorAll('script[type="application/ld+json"]')) {
+      try {
+        const j = JSON.parse(s.textContent);
+        if (j && j['@type'] === 'BreadcrumbList' && Array.isArray(j.itemListElement)) out.push(j.itemListElement.map(i => (i && i.name) || '').join(', '));
+      } catch { /* not JSON */ }
+    }
+    try { out.push(decodeURIComponent(new URL(href).pathname).replace(/-/g, ' ')); } catch { /* bad URL */ }
+    return out;
+  }
+
+  // "147.000 €", "€ 454.000", "454 000 €" (French, with a normal, no-break or thin space) or "€380,000"
+  // (English pages). A separator counts only before exactly three digits, so "59,5 m²" stays 59.
+  const amount = s => { const m = (s || '').match(/\d{1,3}(?:[.,\s\u00a0\u202f]\d{3}(?!\d))+|\d+/); return m ? Number(m[0].replace(/[.,\s\u00a0\u202f]/g, '')) : null; };
 
   // -> {status:'ok', id, body} | {status:'price_on_request'|'unreadable'|'not_for_sale', id}
   function extract(doc, href) {
@@ -92,7 +164,7 @@
     if (FOTOCASA.test(href)) return fotocasa(doc, id);
     const title = text(doc.querySelector('.main-info__title-main') || doc.querySelector('h1'));
     if (!title) return { status: 'unreadable', id };
-    if (/\balquiler\b/i.test(title)) return { status: 'not_for_sale', id };
+    if (RENT.test(title)) return { status: 'not_for_sale', id };
     const priceText = text(doc.querySelector('.info-data-price'));
     const asking = /€/.test(priceText) ? amount(priceText) : null;
     if (!asking || asking < 1000) return { status: 'price_on_request', id };
@@ -101,7 +173,7 @@
     const area = amount(areaText);
     const type = typeOf(title);
     const minor = text(doc.querySelector('.main-info__title-minor'));
-    const zone = (title.match(/\ben venta en (.+)$/i) || [])[1] || '';
+    const zone = zoneOf(title);
     const locality = [zone, minor].filter(Boolean).join(', ').slice(0, 80) || null;
     return {
       status: 'ok', id,
@@ -155,12 +227,52 @@
     if (!panel || !panel.host.isConnected) panel = P.create(document, { onRetry: run, onReload: () => location.reload(), onWatch: toggleWatch });
     const loc = W && W.cleanUrl(lastHref);
     current = loc ? { wid: W.idFor(loc.site, ex.id), url: loc.url, ex, observed: false } : null;
-    if (ex.status === 'ok') panel.basic(ex.body, {
-      title: t('spain.title'),
-      text: t('spain.text'),
-    });
-    else panel.message(ex.status);
+    if (ex.status === 'ok') {
+      panel.basic(ex.body, { title: t('spain.title'), text: t('spain.text') });
+      const region = regionOf(placeTexts(document, lastHref, ex)) || 'ES';
+      const c = current;
+      loadTrend().then(trend => {
+        if (current !== c || !panel || !enabled) return;
+        const note = trendNote(trend, region);
+        if (note) panel.basic(ex.body, note);
+        refreshWatch();
+      });
+    } else panel.message(ex.status);
     refreshWatch();
+  }
+
+  // The regional trend, live from INE through the Going Rate API (the background script fetches it; one
+  // request per page, the same answer for every listing). null when it cannot be loaded: then the panel
+  // keeps the plain "no going rate" note and shows no number at all.
+  let trendPromise = null;
+  function loadTrend() {
+    if (!trendPromise) {
+      trendPromise = new Promise(resolve => {
+        try {
+          chrome.runtime.sendMessage({ type: 'goingrate:trend' }, r => {
+            void chrome.runtime.lastError;
+            const d = r && r.status === 200 && r.data;
+            resolve(d && d.regions && d.period ? d : null);
+          });
+        } catch { resolve(null); }
+      });
+      trendPromise.then(d => { if (!d) trendPromise = null; });   // try again on the next listing
+    }
+    return trendPromise;
+  }
+  const I = globalThis.GoingRateI18n;
+  const signed = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${I.pct(v / 100, true)}`;
+  function trendNote(trend, region) {
+    if (!trend) return null;
+    const p = trend.period, all = trend.regions.ES;
+    const r = trend.regions[region] ? region : 'ES';
+    const v = trend.regions[r];
+    if (!v || typeof v.annual !== 'number' || !p || !all) return null;
+    const vars = { region: t(`spain.region.${r}`), pct: signed(v.annual), es: signed(all.annual), q: t('spain.quarter', { q: p.quarter, y: p.year }) };
+    return {
+      title: t('spain.trendTitle', vars),
+      text: [t(r === 'ES' ? 'spain.trendTextEs' : 'spain.trendText', vars), trend.stale ? t('spain.trendStale') : ''].filter(Boolean).join(' '),
+    };
   }
 
   // Single-page navigation (Fotocasa): re-read on a URL change, and again once the new listing is on screen.
@@ -177,5 +289,5 @@
   function apply(s) { if (s.enabled === enabled) return; enabled = s.enabled; run(); }
   S.onChange(apply);
   S.get().then(apply);
-  globalThis.GoingRateSpain = { extract, typeOf };
+  globalThis.GoingRateSpain = { extract, typeOf, regionOf, trendNote };
 })();

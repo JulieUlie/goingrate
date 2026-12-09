@@ -50,6 +50,27 @@ async function post(url, payload) {
   }
 }
 
+// Spanish listings: the regional house price trend (INE, via the Going Rate API). A plain GET without any
+// listing data; the content script picks the region itself.
+const TREND_API = 'https://goingrate.julietous.workers.dev/api/es/trend';
+const SPANISH_SITES = /^https:\/\/www\.(idealista\.com|fotocasa\.es|zimmo\.be)\//;
+async function trend(lang) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${TREND_API}?lang=${langOf(lang)}`, { credentials: 'omit', signal: ctrl.signal });
+    let data = null;
+    try { data = await res.json(); } catch { data = null; }
+    return { status: res.status, data };
+  } catch { return { networkError: true }; } finally { clearTimeout(timer); }
+}
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.type !== 'goingrate:trend' || sender.id !== chrome.runtime.id) return false;
+  if (!sender.url || !SPANISH_SITES.test(sender.url)) return false;
+  trend(msg.lang).then(sendResponse);
+  return true;
+});
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || (msg.type !== 'goingrate:score' && msg.type !== 'goingrate:batch') || sender.id !== chrome.runtime.id) return false;
   // Immoweb pages, or the extension's own watchlist page ("Refresh going rates", batch only).
