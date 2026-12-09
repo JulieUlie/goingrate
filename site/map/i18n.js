@@ -248,7 +248,7 @@
     live_wait_html: '<b>De live overheidsverkopen worden vernieuwd.</b> Ze zijn terug na de volgende dagelijkse ophaling.',
     legend: 'Legende', lg_well: 'Ruim onder', lg_under: 'Onder', lg_fair: 'Marktconform', lg_over: 'Boven', lg_nc: 'Niet vergelijkbaar', lg_risk: 'Hoog risico (ring)',
     ly_choro_src: 'Statbel, huizen', ly_flood: 'Overstromingsgevoelige gebieden', ly_zoning: 'Bestemmingsplannen', ly_parcels: 'Kadastrale percelen',
-    ly_parcels_src: 'zoom in · Digitaal Vlaanderen',
+    ly_parcels_src: 'inzoomen · Digitaal Vlaanderen',
     ly_fine: 'Bestemmings- en overstromingskaarten zijn informatief, niet juridisch bindend.',
     ramp: 'mediaanprijs huizen',
     attr_flood: 'Overstromingskaarten: bron: VMM', attr_zoning: 'Bestemming: bron: Departement Omgeving (informatief)',
