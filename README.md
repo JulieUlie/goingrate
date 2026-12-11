@@ -198,7 +198,7 @@ npx playwright test                                           # 143 tests (start
   - Requests are chained through collection variables: the first listing of the list is opened in the detail request, which must carry every flag the list counted.
   - Listings change every morning, so it checks rules, never fixed counts or prices. A trend source that is down must answer 503 with `Retry-After`, never made-up numbers.
   - Run: `npm run postman:live` (live API) or `npm run dev` + `npm run postman` (local). HTML report in `reports/newman/`. The GitHub workflow `api-postman.yml` runs it against the live API on every push.
-  - In Postman: import the collection and `postman/live.postman_environment.json`, then run the collection.
+  - In Postman: open the public copy, [Going Rate API in the Postman workspace](https://www.postman.com/julie-ulies-team/julie-toussaint-public/collection/udc5usu/going-rate-api), or import the collection and `postman/live.postman_environment.json` yourself, then run the collection.
 
 ## Scheduled refresh
 The workflow needs two repository secrets:
