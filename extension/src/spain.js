@@ -21,12 +21,16 @@
   const FOTOCASA = /^https:\/\/www\.fotocasa\.es\/[a-z]{2}\/(?:comprar|buy|acheter|kopen|kaufen|comprare)\/[^/?#]+\/[^/?#]+\/[^/?#]+\/(\d{5,12})\/d\b/i;
   // Zimmo International: only Spanish listings (Spanje / Espagne / Spain), in Dutch, French or English.
   const ZIMMO = /^https:\/\/www\.zimmo\.be\/international\/(?:nl|fr|en)\/(?:te-koop|a-vendre|for-sale)\/([a-z-]+)\/(?:spanje|espagne|spain)\/[^/?#]+\/(ZBI-[A-Z0-9]{3,12})\/?(?:[?#]|$)/i;
+  // Italy (1.8): Idealista.it /immobile/<id>/ (also /en/immobile/...) and Immobiliare.it /annunci/<id>/ (also /en/annunci/...).
+  const IDEALISTA_IT = /^https:\/\/www\.idealista\.it\/(?:[a-z]{2}\/)?immobile\/(\d{4,12})\/?/i;
+  const IMMOBILIARE = /^https:\/\/www\.immobiliare\.it\/(?:[a-z]{2}\/)?annunci\/(\d{5,12})\/?/i;
   function listingId(href) {
     const z = ZIMMO.exec(href || '');
     if (z) return z[2].toUpperCase();
-    const m = IDEALISTA.exec(href || '') || FOTOCASA.exec(href || '');
+    const m = IDEALISTA.exec(href || '') || FOTOCASA.exec(href || '') || IDEALISTA_IT.exec(href || '') || IMMOBILIARE.exec(href || '');
     return m ? m[1] : null;
   }
+  const countryOf = href => (IDEALISTA_IT.test(href || '') || IMMOBILIARE.test(href || '') ? 'IT' : 'ES');
 
   // Zimmo International: the "main features" list of label/value pairs, in the page's language.
   const ZIMMO_TYPE = { huis: 'house', maison: 'house', house: 'house', villa: 'house', appartement: 'apartment', apartment: 'apartment',
@@ -77,6 +81,26 @@
       living_area: type === 'land' ? null : area, plot_area: type === 'land' ? area : null } };
   }
 
+  // Immobiliare.it: class names are generated, so read the labelled feature list (dt/dd) by its labels, in the
+  // page's language: Tipologia/Type, Contratto/Contract, Superficie/Surface, Prezzo/Price. The h1 is
+  // "<type> <street>, <zone>, <comune>".
+  function immobiliare(doc, id) {
+    const title = text(doc.querySelector('h1'));
+    const pairs = [...doc.querySelectorAll('dt')].map(d => [text(d).toLowerCase(), text(d.nextElementSibling)]);
+    if (!title || !pairs.length) return { status: 'unreadable', id };
+    const get = re => (pairs.find(([k]) => re.test(k)) || [])[1] || '';
+    const contract = get(/^(contratto|contract|contrat|contrato|vertrag)$/);
+    if (contract && !/vendita|sale|vente|venta|verkauf|venda/i.test(contract)) return { status: 'not_for_sale', id };
+    const priceText = get(/^(prezzo|price|prix|precio|preis|pre[çc]o)$/);
+    const asking = /€/.test(priceText) ? amount(priceText) : null;
+    if (!asking || asking < 1000) return { status: 'price_on_request', id };
+    const area = amount(get(/^(superficie|surface|fl[äa]che|area)$/));
+    const type = typeOf(get(/^(tipologia|type|typ|tipo)$/).split('|')[0]);
+    const locality = title.split(',').slice(1).map(s => s.trim()).filter(Boolean).join(', ').slice(0, 80) || null;
+    return { status: 'ok', id, body: { property_type: type, asking_price: asking, locality,
+      living_area: type === 'land' ? null : area, plot_area: type === 'land' ? area : null } };
+  }
+
   // The title names the type first, in the site's language: "Dúplex en venta en ...", "Detached house for
   // sale in ...", "Appartement à vendre à ...", "Wohnung zu verkaufen in ...". Only the words before the
   // "for sale" phrase count, so a street name cannot change the type. \b does not work next to accented
@@ -84,8 +108,8 @@
   const W_ = (words) => new RegExp(`(?:^|[\\s/,(·-])(?:${words})(?:e?s)?(?=$|[\\s/,)·.-])`, 'i');
   const SALE = /(en venta|for sale|à vendre|a vendre|en vente|te koop|zu verkaufen|zum verkauf|in vendita|à venda|a venda|en venda)/i;
   const RENT = /(alquiler|for rent|to rent|à louer|a louer|en location|te huur|zu vermieten|zur miete|in affitto|para alugar|arrendamento|lloguer)/i;
-  const APARTMENT = W_('piso|apartamento|[aá]tico|d[uú]plex|estudio|loft|flat|apartment|penthouse|studio|appartement|attique|wohnung|etagenwohnung|dachgeschosswohnung|maisonette|appartamento|attico|monolocale|bilocale|trilocale|cobertura|est[uú]dio|pis|apartament|[aà]tic|estudi');
-  const HOUSE = W_('casa|chalet|finca|cortijo|masia|mas[ií]a|villa|caser[ií]o|bungalow|adosado|pareado|house|detached|semi-detached|terraced|country house|maison|propri[ée]t[ée]|huis|woning|vrijstaande woning|rijwoning|haus|einfamilienhaus|reihenhaus|doppelhaush[aä]lfte|landhaus|villetta|rustico|casale|moradia|vivenda|quinta|xalet');
+  const APARTMENT = W_('piso|apartamento|[aá]tico|d[uú]plex|estudio|loft|flat|apartment|penthouse|studio|appartement|attique|wohnung|etagenwohnung|dachgeschosswohnung|maisonette|appartamento|attico|monolocale|bilocale|trilocale|cobertura|est[uú]dio|pis|apartament|[aà]tic|estudi|mansarda|quadrilocale|open space');
+  const HOUSE = W_('casa|chalet|finca|cortijo|masia|mas[ií]a|villa|caser[ií]o|bungalow|adosado|pareado|house|detached|semi-detached|terraced|country house|maison|propri[ée]t[ée]|huis|woning|vrijstaande woning|rijwoning|haus|einfamilienhaus|reihenhaus|doppelhaush[aä]lfte|landhaus|villetta|rustico|casale|moradia|vivenda|quinta|xalet|casa indipendente|farmhouse|townhouse|cottage|baita|masseria|trullo|dimora');
   const LAND = W_('terreno|solar|parcela|land|plot|terrain|grond|bouwgrond|perceel|grundst[uü]ck|baugrundst[uü]ck|terreny');
   function typeOf(title) {
     const t = String(title || '');
@@ -124,18 +148,39 @@
     CE: 'ceuta',
     ML: 'melilla',
   };
-  const PLACE_LIST = Object.entries(PLACES).flatMap(([code, words]) => words.split('|').map(w => [w, code]))
+  // Italy: ISTAT publishes the trend per macro-area (Nord-ovest, Nord-est, Centro, Sud e Isole) and for the
+  // comuni of Rome, Milan and Turin. Regions and provinces, in Italian and English.
+  const PLACES_IT = {
+    NW: "piemonte|piedmont|valle d'aosta|vallée d'aoste|aosta valley|aosta|liguria|lombardia|lombardy|torino|turin|vercelli|novara|cuneo|asti|alessandria|biella|verbano-cusio-ossola|verbania|imperia|savona|genova|genoa|la spezia|varese|como|lake como|lago di como|sondrio|milano|milan|bergamo|brescia|pavia|cremona|mantova|mantua|lecco|lodi|monza e della brianza|monza|brianza|lago maggiore|lake maggiore|riviera ligure|cinque terre",
+    NE: "trentino-alto adige|trentino alto adige|trentino|alto adige|südtirol|south tyrol|trento|bolzano|bozen|veneto|verona|vicenza|belluno|treviso|venezia|venice|padova|padua|rovigo|friuli-venezia giulia|friuli venezia giulia|friuli|udine|gorizia|trieste|pordenone|emilia-romagna|emilia romagna|piacenza|parma|reggio emilia|reggio nell'emilia|modena|bologna|ferrara|ravenna|forlì-cesena|forli-cesena|forlì|cesena|rimini|dolomiti|dolomites",
+    CE: "toscana|tuscany|massa-carrara|massa carrara|massa|carrara|lucca|pistoia|firenze|florence|livorno|pisa|arezzo|siena|grosseto|prato|versilia|chianti|maremma|umbria|perugia|terni|marche|the marches|pesaro e urbino|pesaro|urbino|ancona|macerata|ascoli piceno|fermo|lazio|latium|viterbo|rieti|roma|rome|latina|frosinone",
+    SI: "abruzzo|abruzzi|l'aquila|teramo|pescara|chieti|molise|campobasso|isernia|campania|caserta|benevento|napoli|naples|avellino|salerno|costiera amalfitana|amalfi coast|puglia|apulia|foggia|bari|taranto|brindisi|lecce|barletta-andria-trani|salento|basilicata|potenza|matera|calabria|cosenza|catanzaro|reggio calabria|reggio di calabria|crotone|vibo valentia|sicilia|sicily|trapani|palermo|messina|agrigento|caltanissetta|enna|catania|ragusa|siracusa|syracuse|sardegna|sardinia|sassari|nuoro|cagliari|oristano|sud sardegna|gallura|olbia",
+  };
+  const listOf = places => Object.entries(places).flatMap(([code, words]) => words.split('|').map(w => [norm(w).trim(), code]))
     .sort((a, b) => b[0].length - a[0].length);   // longest first: "castilla y león" before "león", "la palma" before "palma"
-  const norm = s => ` ${String(s || '').toLowerCase().replace(/[\s_/,;:()·|>»-]+/g, ' ').trim()} `;
-  function regionOf(texts) {
+  const norm = s => ` ${String(s || '').toLowerCase().replace(/[’`]/g, "'").replace(/[\s_/,;:()·|>»-]+/g, ' ').trim()} `;
+  const LISTS = { ES: listOf(PLACES), IT: listOf(PLACES_IT) };
+  // The first text that names a known place decides; within a text the place named LAST wins (pages end with
+  // the province: "… Costa del Sol, Malaga", "… Sant'Anna Lucca Lucca"), so a street such as "Via del Prato"
+  // earlier in the line does not count. Longest name first at the same position.
+  function regionOf(texts, country) {
+    const list = LISTS[country] || LISTS.ES;
     for (const raw of texts) {
-      let s = norm(raw);
+      const s = norm(raw);
       if (s.trim() === '') continue;
-      for (const [w, code] of PLACE_LIST) {
-        if (s.includes(` ${norm(w).trim()} `)) return code;
+      let best = null;
+      for (const [w, code] of list) {
+        const i = s.lastIndexOf(` ${w} `);
+        if (i >= 0 && (!best || i + w.length > best.end || (i + w.length === best.end && w.length > best.len))) best = { end: i + w.length, len: w.length, code };
       }
+      if (best) return best.code;
     }
     return null;
+  }
+  // Rome, Milan and Turin have their own ISTAT series: only for the comune itself (the last part of the place line).
+  function cityOf(locality) {
+    const comune = norm(String(locality || '').split(',').pop()).trim();
+    return { roma: 'ROMA', rome: 'ROMA', milano: 'MILANO', milan: 'MILANO', torino: 'TORINO', turin: 'TORINO' }[comune] || null;
   }
   // Where a page names its place: the title's "in X" part, the locality line, breadcrumbs, the URL path.
   function placeTexts(doc, href, ex) {
@@ -161,6 +206,7 @@
     const id = listingId(href);
     if (!id) return { status: 'not_listing' };
     if (ZIMMO.test(href)) return zimmo(doc, id, href);
+    if (IMMOBILIARE.test(href)) return immobiliare(doc, id);
     if (FOTOCASA.test(href)) return fotocasa(doc, id);
     const title = text(doc.querySelector('.main-info__title-main') || doc.querySelector('h1'));
     if (!title) return { status: 'unreadable', id };
@@ -228,12 +274,17 @@
     const loc = W && W.cleanUrl(lastHref);
     current = loc ? { wid: W.idFor(loc.site, ex.id), url: loc.url, ex, observed: false } : null;
     if (ex.status === 'ok') {
-      panel.basic(ex.body, { title: t('spain.title'), text: t('spain.text') });
-      const region = regionOf(placeTexts(document, lastHref, ex)) || 'ES';
+      const country = countryOf(lastHref);
+      const P_ = country === 'IT' ? 'italy' : 'spain';
+      panel.basic(ex.body, { title: t(`${P_}.title`), text: t(`${P_}.text`) });
+      const texts = placeTexts(document, lastHref, ex);
+      const region = country === 'IT'
+        ? cityOf(ex.body.locality) || regionOf(texts, 'IT') || 'IT'
+        : regionOf(texts, 'ES') || 'ES';
       const c = current;
-      loadTrend().then(trend => {
+      loadTrend(country).then(trend => {
         if (current !== c || !panel || !enabled) return;
-        const note = trendNote(trend, region);
+        const note = trendNote(trend, region, country);
         if (note) panel.basic(ex.body, note);
         refreshWatch();
       });
@@ -241,37 +292,42 @@
     refreshWatch();
   }
 
-  // The regional trend, live from INE through the Going Rate API (the background script fetches it; one
-  // request per page, the same answer for every listing). null when it cannot be loaded: then the panel
-  // keeps the plain "no going rate" note and shows no number at all.
-  let trendPromise = null;
-  function loadTrend() {
-    if (!trendPromise) {
-      trendPromise = new Promise(resolve => {
+  // The regional trend, live from INE (Spain) or ISTAT (Italy) through the Going Rate API (the background
+  // script fetches it; one request per page, the same answer for every listing). null when it cannot be
+  // loaded: then the panel keeps the plain "no going rate" note and shows no number at all.
+  const trendPromises = {};
+  function loadTrend(country) {
+    if (!trendPromises[country]) {
+      const p = new Promise(resolve => {
         try {
-          chrome.runtime.sendMessage({ type: 'goingrate:trend' }, r => {
+          chrome.runtime.sendMessage({ type: 'goingrate:trend', country }, r => {
             void chrome.runtime.lastError;
             const d = r && r.status === 200 && r.data;
-            resolve(d && d.regions && d.period ? d : null);
+            const areas = d && (d.regions || d.areas);
+            resolve(areas && d.period ? { period: d.period, areas, stale: !!d.stale } : null);
           });
         } catch { resolve(null); }
       });
-      trendPromise.then(d => { if (!d) trendPromise = null; });   // try again on the next listing
+      trendPromises[country] = p;
+      p.then(d => { if (!d) delete trendPromises[country]; });   // try again on the next listing
     }
-    return trendPromise;
+    return trendPromises[country];
   }
   const I = globalThis.GoingRateI18n;
   const signed = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${I.pct(v / 100, true)}`;
-  function trendNote(trend, region) {
+  function trendNote(trend, region, country = 'ES') {
     if (!trend) return null;
-    const p = trend.period, all = trend.regions.ES;
-    const r = trend.regions[region] ? region : 'ES';
-    const v = trend.regions[r];
+    const it = country === 'IT', NAT = it ? 'IT' : 'ES', P_ = it ? 'italy' : 'spain';
+    const p = trend.period, areas = trend.areas || trend.regions || {}, all = areas[NAT];
+    const r = areas[region] ? region : NAT;
+    const v = areas[r];
     if (!v || typeof v.annual !== 'number' || !p || !all) return null;
-    const vars = { region: t(`spain.region.${r}`), pct: signed(v.annual), es: signed(all.annual), q: t('spain.quarter', { q: p.quarter, y: p.year }) };
+    const name = t(it ? `italy.area.${r}` : `spain.region.${r}`);
+    const vars = { region: name, area: name, pct: signed(v.annual), es: signed(all.annual), it: signed(all.annual), q: t('spain.quarter', { q: p.quarter, y: p.year }) };
+    const textKey = r === NAT ? (it ? 'italy.trendTextIt' : 'spain.trendTextEs') : `${P_}.trendText`;
     return {
-      title: t('spain.trendTitle', vars),
-      text: [t(r === 'ES' ? 'spain.trendTextEs' : 'spain.trendText', vars), trend.stale ? t('spain.trendStale') : ''].filter(Boolean).join(' '),
+      title: t(`${P_}.trendTitle`, vars),
+      text: [t(textKey, vars), trend.stale ? t(`${P_}.trendStale`) : ''].filter(Boolean).join(' '),
     };
   }
 
@@ -289,5 +345,5 @@
   function apply(s) { if (s.enabled === enabled) return; enabled = s.enabled; run(); }
   S.onChange(apply);
   S.get().then(apply);
-  globalThis.GoingRateSpain = { extract, typeOf, regionOf, trendNote };
+  globalThis.GoingRateSpain = { extract, typeOf, regionOf, cityOf, countryOf, trendNote };
 })();

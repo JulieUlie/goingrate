@@ -59,6 +59,14 @@ Download it from the site ("Use on Immoweb"), or from `site/downloads/going-rate
 
 There are **no invented listings** in the app: the map shows only live public-sector sales (government, municipal and housing bodies).
 
+### Listings abroad: Spain and Italy
+The same extension works on Idealista, Fotocasa and Zimmo International (Spain) and on Idealista.it and Immobiliare.it (Italy), in every language version of those sites. Neither country publishes a price per m² that Going Rate may load, so these listings are **not** compared with a going rate. The panel shows:
+- the price per m², worked out in the browser from the page's price and area (no listing data is sent anywhere);
+- the regional house price trend, loaded live: `GET /api/es/trend` (INE, Índice de Precios de Vivienda, per comunidad autónoma) and `GET /api/it/trend` (ISTAT, Prezzi delle abitazioni, per macro-area and for Rome, Milan and Turin; CC BY 4.0). The worker caches the answer for 12 hours and keeps a last good copy, marked stale, for 30 days; if neither source can be reached, no number is shown;
+- the watchlist star.
+
+The region is recognised from the place names on the page (province, region, island or coast). The extension speaks English, Dutch, French, Spanish and Italian; so do the guide and the map.
+
 ## Using the map
 - **Dark mode by default**, with a light/dark toggle in the top bar. The choice is remembered.
 - **Default filters**:
@@ -114,6 +122,8 @@ Rules and sources are in `backend/goingrate/scoring/costs.py`.
 | Finimmoweb, Vastgoedtransacties, Regie der Gebouwen, AG Vespa, sogent, IGEAN, Woonhaven Antwerpen (public-sector sites) | Real listings | **used**. Facts only, linked back. |
 | AG Vespa (Antwerp), sogent (Ghent), IGEAN, Woonhaven Antwerpen (public city, intercommunale and social-housing sites) | Real listings | **used**. robots.txt allows the listing pages, no reuse restrictions found (29 Nov 2026). Facts only, linked back. |
 | Digitaal Vlaanderen geolocation | Geocoding listing addresses | **used** |
+| INE, Índice de Precios de Vivienda | Spanish regional house price trend (extension) | loaded live via `/api/es/trend` |
+| ISTAT, Prezzi delle abitazioni (IPAB) | Italian house price trend per macro-area and for Rome, Milan, Turin (extension) | CC BY 4.0, loaded live via `/api/it/trend` |
 | Immoweb, Zimmo, Immovlan, Biddit, immo.notaris.be, vacancy registers | Listings | **blocked**. Terms or bot protection forbid reuse. |
 
 Attribution: *Source: Statbel (Directorate-General Statistics – Statistics Belgium)*; *Bron: VMM*; *Bron: Departement Omgeving*; *Bron: GRB, Digitaal Vlaanderen*. Base map © OpenStreetMap contributors.
@@ -128,6 +138,9 @@ Attribution: *Source: Statbel (Directorate-General Statistics – Statistics Bel
 
 On phones the filter inputs and sort select use 16px text (no iOS zoom) and are 44px tall, top-bar buttons and filter chips are 44px, and the page uses `100dvh` with no sideways scroll. 118 Playwright tests pass.
 
+## What changed in v15 (11 Dec 2026): Italy
+Extension 1.8: Idealista.it and Immobiliare.it listings get the price per m², the ISTAT house price trend for their area (or for Rome, Milan and Turin) and the watchlist. Guide, map and extension are now also in Italian. 184 Playwright tests pass.
+
 ## Structure
 
 ```
@@ -141,7 +154,7 @@ backend/                 Python 3.14: ingestion, scoring, FastAPI
 worker/index.js          The same API on Cloudflare Workers: model.json (going rates) + live listings from KV + /api/score
 extension/               Chrome/Edge extension: Going Rate panel on Immoweb listing pages
 site/                    Leaflet front end (responsive: desktop, tablet, phone)
-tests/                   Playwright: API, scoring, desktop UI, tablet, phone and extension (143 tests)
+tests/                   Playwright: API, scoring, desktop UI, tablet, phone and extension (184 tests)
 ```
 
 ## Run locally

@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Going Rate for Immoweb",
   "short_name": "Going Rate",
-  "version": "1.7.1",
-  "description": "On Immoweb listings and search results, compare the asking price with the Statbel going rate in Flanders, with risk flags, total cost and a private watchlist. On Spanish listings (Idealista, Fotocasa, Zimmo International, in any site language): price per m², the regional INE price trend and the watchlist.",
+  "version": "1.8.0",
+  "description": "On Immoweb listings and search results, compare the asking price with the Statbel going rate in Flanders, with risk flags, total cost and a private watchlist. On Spanish and Italian listings (Idealista, Fotocasa, Zimmo International, Immobiliare.it, in any site language): price per m², the regional price trend (INE, ISTAT) and the watchlist.",
   "homepage_url": "https://goingrate.julietous.workers.dev/",
   "minimum_chrome_version": "111",
   "icons": {
@@ -70,7 +70,11 @@
         "https://www.idealista.com/*/inmueble/*",
         "https://www.fotocasa.es/*/comprar/*",
         "https://www.fotocasa.es/*/buy/*",
-        "https://www.zimmo.be/international/*"
+        "https://www.zimmo.be/international/*",
+        "https://www.idealista.it/immobile/*",
+        "https://www.idealista.it/*/immobile/*",
+        "https://www.immobiliare.it/annunci/*",
+        "https://www.immobiliare.it/*/annunci/*"
       ],
       "js": [
         "src/i18n.js",

@@ -184,3 +184,19 @@ test('Spanish trend: the latest INE quarter per region, with source and licence'
   expect(typeof d.regions.ES.annual).toBe('number');
   expect(Object.keys(d.regions).length).toBeGreaterThanOrEqual(18);
 });
+
+// Italy: the ISTAT house price index (IPAB) per macro-area and for Rome, Milan and Turin, read live.
+test('Italian trend: the latest ISTAT quarter for Italy, its macro-areas and three cities', async ({ request }) => {
+  const res = await request.get('/api/it/trend');
+  if (res.status() === 503) {
+    expect((await res.json()).detail).toMatch(/ISTAT/);
+    return;
+  }
+  expect(res.status()).toBe(200);
+  const d = await res.json();
+  expect(d.licence).toBe('CC BY 4.0');
+  expect(d.source).toMatch(/ISTAT/);
+  const end = new Date(Date.UTC(d.period.year, d.period.quarter * 3, 1));
+  expect(Date.now() - end.getTime()).toBeLessThan(270 * 86400e3);
+  for (const k of ['IT', 'NW', 'NE', 'CE', 'SI', 'ROMA', 'MILANO', 'TORINO']) expect(typeof d.areas[k].annual, k).toBe('number');
+});

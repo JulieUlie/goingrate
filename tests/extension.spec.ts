@@ -13,7 +13,11 @@ const BATCH = 'https://goingrate.julietous.workers.dev/api/score/batch';
 const isApi = (u: URL) => u.origin + u.pathname === API;
 const isBatch = (u: URL) => u.origin + u.pathname === BATCH;
 const TREND = 'https://goingrate.julietous.workers.dev/api/es/trend';
-const isTrend = (u: URL) => u.origin + u.pathname === TREND;
+const TREND_IT = 'https://goingrate.julietous.workers.dev/api/it/trend';
+const isTrend = (u: URL) => u.origin + u.pathname === TREND || u.origin + u.pathname === TREND_IT;
+// Synthetic ISTAT figures (shape of /api/it/trend), not real data.
+const TREND_IT_DATA = { period: { year: 2026, quarter: 2 }, areas: { IT: { annual: 3 }, NW: { annual: 2 }, CE: { annual: 5.5 }, ROMA: { annual: 7 } },
+  source: 'ISTAT, Prezzi delle abitazioni (IPAB)', licence: 'CC BY 4.0', stale: false };
 // Synthetic INE figures (shape of /api/es/trend), not real data.
 const TREND_DATA = { period: { year: 2026, quarter: 3 }, regions: { ES: { annual: 11.9 }, AN: { annual: 12.5 }, VC: { annual: -2 } },
   source: 'INE, Índice de Precios de Vivienda (IPV)', licence: 'CC BY 4.0', stale: false };
@@ -164,7 +168,7 @@ const test = base.extend<Fixtures>({
   },
   trend: async ({ context }, use) => {
     const calls: string[] = [];
-    let handler: (route: Route) => unknown = route => json(route, 200, TREND_DATA);
+    let handler: (route: Route) => unknown = route => json(route, 200, route.request().url().startsWith(TREND_IT) ? TREND_IT_DATA : TREND_DATA);
     await context.route(isTrend, async route => { calls.push(route.request().url()); await handler(route); });
     await use({ calls, handle: fn => { handler = fn; } });
   },
@@ -551,9 +555,9 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.7.1');
+  expect(manifest.version).toBe('1.8.0');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
-  for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || m === 'https://www.zimmo.be/international/*')).toBe(true);
+  for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || /^https:\/\/www\.(idealista\.it\/(\*\/)?immobile|immobiliare\.it\/(\*\/)?annunci)\/\*$/.test(m) || m === 'https://www.zimmo.be/international/*')).toBe(true);
   expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
     'https://www.immoweb.be/en/search*']);
 });
@@ -609,7 +613,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.7\.1$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.8\.0$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
@@ -1391,6 +1395,93 @@ test.describe('idealista spain', () => {
 });
 
 // ------------------------------------------------------------------ gaps: sender check, full watchlist, failed save
+// ------------------------------------------------------------------ 1.8: Italy (Idealista.it, Immobiliare.it; ISTAT trend)
+test.describe('italy', () => {
+  // Synthetic pages with the structure of the real sites (checked live on 11 Dec 2026).
+  const idIt = (lang: string, title: string, minor: string, price: string, area: string, where: string) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>Synthetic</title></head>
+<body><main><h1 class="main-info__title"><span class="main-info__title-main">${title}</span><span class="main-info__title-minor">${minor}</span></h1>
+<div class="info-data"><span class="info-data-price"><span class="txt-bold">${price}</span></span></div>
+<div class="info-features"><span>14 locali</span><span>${area}</span></div><div id="headerMap">${where}</div><p>SECRET-IT-DESCRIPTION</p></main></body></html>`;
+  const imm = (lang: string, h1: string, pairs: [string, string][]) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>Synthetic</title></head>
+<body><main><h1 class="Title_title__x1">${h1}</h1><div class="Price_price__x2">${(pairs.find(p => /prezzo|price/i.test(p[0])) || ['', ''])[1]}</div>
+<dl>${pairs.map(([k, v]) => `<dt class="Item_title__x3">${k}</dt><dd class="Item_description__x4">${v}</dd>`).join('')}</dl><p>SECRET-IMM-DESCRIPTION</p></main></body></html>`;
+  const star = (page: Page) => panel(page).getByRole('button', { name: /watchlist|osservazione|seguimiento|suivi|volglijst/i });
+
+  test('English Idealista.it page: price per m², ISTAT trend for central Italy (Lucca), watchlist; no listing data sent', async ({ context, page, trend, api, others }) => {
+    const u = 'https://www.idealista.it/en/immobile/96000001/';
+    await context.route(u + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8',
+      body: idIt('en', 'Villa for sale in Via Inventata', "Sant'Anna, Lucca", '800,000 €', '350 m²', 'Location Via del Prato District Pueblo Lucca Lucca') }));
+    await page.goto(u);
+    await expect(panel(page).locator('.gr')).toHaveAttribute('lang', 'en');
+    await expect(panel(page).locator('.chip')).toHaveText(/2[.,\s\u202f]?286/);
+    await expect(panel(page)).toContainText('House prices in central Italy: +5.5% in a year');
+    await expect(panel(page)).toContainText('Q2 2026; all of Italy: +3.0%');
+    await star(page).click();
+    const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+    const e = (await sw.evaluate(async () => ((await (globalThis as any).chrome.storage.local.get('watchlist')).watchlist) || []))[0];
+    expect(e).toMatchObject({ id: 'idealistait:96000001', url: u, price: 800000, living_area: 350 });
+    expect(JSON.stringify(e)).not.toContain('SECRET');
+    expect(trend.calls).toEqual([TREND_IT]);
+    expect(api.calls).toHaveLength(0);
+    expect(others).toEqual([]);
+  });
+
+  test('Immobiliare.it in English: the labelled feature list; Rome gets its own series; rentals get no panel', async ({ context, page }) => {
+    const u = 'https://www.immobiliare.it/en/annunci/196000002/';
+    await context.route(u + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: imm('en', 'Apartment via Inventata, Centro Storico, Rome',
+      [['Type', 'Apartment | Full ownership'], ['Contract', 'Sale'], ['Surface', '80 m²'], ['Surface', '80.0 m²'], ['Price', '€ 400,000'], ['Price per m²', '5,000 €/m²']]) }));
+    await page.goto(u);
+    await expect(panel(page).locator('.chip')).toHaveText(/5[.,\s\u202f]?000/);
+    await expect(panel(page)).toContainText('House prices in Rome: +7.0% in a year');
+    const rent = 'https://www.immobiliare.it/en/annunci/196000003/';
+    await context.route(rent + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: imm('en', 'Apartment via Inventata, Rome',
+      [['Type', 'Apartment'], ['Contract', 'Rent'], ['Surface', '80 m²'], ['Price', '€ 1,200/month']]) }));
+    await page.goto(rent);
+    await page.waitForTimeout(800);
+    await expect(panel(page)).toHaveCount(0);
+  });
+
+  test('Immobiliare.it in Italian: Italian panel; an area without its own figure falls back to Italy', async ({ context, page }) => {
+    const u = 'https://www.immobiliare.it/annunci/196000004/';
+    await context.route(u + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: imm('it', 'Villa bifamiliare via Inventata, Frazione Finta, Lecce',
+      [['Tipologia', 'Villa bifamiliare | Intera proprietà'], ['Contratto', 'Vendita'], ['Superficie', '150 m²'], ['Prezzo', '€ 300.000'], ['Prezzo al m²', '2.000 €/m²']]) }));
+    await page.goto(u);
+    await expect(panel(page).locator('.gr')).toHaveAttribute('lang', 'it');
+    await expect(panel(page).locator('.chip')).toHaveText(/2[.,\s\u202f]?000/);
+    await expect(panel(page)).toContainText('Italia: +3,0%');   // Lecce = south; no south figure in the mock, so Italy
+  });
+
+  test('ISTAT unreachable: no number, the plain note', async ({ context, page, trend }) => {
+    trend.handle(route => json(route, 503, { detail: 'ISTAT is not reachable' }));
+    const u = 'https://www.idealista.it/en/immobile/96000005/';
+    await context.route(u + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: idIt('en', 'Flat for sale in Via Inventata', 'Centro, Milano', '250,000 €', '70 m²', 'Milano Milano') }));
+    await page.goto(u);
+    await expect(panel(page)).toContainText('No going rate for Italy');
+    await page.waitForTimeout(500);
+    await expect(panel(page)).not.toContainText('%');
+  });
+
+  test('Italian places: province named last wins, Rome/Milan/Turin only for the comune itself', async () => {
+    const { readFileSync } = await import('node:fs');
+    const vm = await import('node:vm');
+    const sb: Obj = { URL, Intl, setInterval: () => 0, setTimeout: () => 0, location: { href: 'https://example.test/' }, document: {} };
+    sb.globalThis = sb;
+    vm.createContext(sb);
+    vm.runInContext(readFileSync(resolve(EXT, 'src', 'i18n.js'), 'utf8'), sb);
+    Object.assign(sb, { GoingRatePanel: {}, GoingRateWatchlist: null, GoingRateSettings: { onChange() {}, get: () => new Promise(() => {}) } });
+    vm.runInContext(readFileSync(resolve(EXT, 'src', 'spain.js'), 'utf8'), sb);
+    const Sp = sb.GoingRateSpain;
+    expect(['Location Via del Prato District Pueblo Lucca Lucca', 'Bergamo', 'Venezia', 'Firenze', 'Palermo', "L’Aquila", 'Tuscany', 'Lake Como', 'Paese Ficticio']
+      .map(t => Sp.regionOf([t], 'IT'))).toEqual(['CE', 'NW', 'NE', 'CE', 'SI', 'SI', 'CE', 'NW', null]);
+    expect(['Centro Storico, Roma', 'Trastevere, Rome', 'Navigli, Milano', 'Torino', 'Fiumicino, Roma Capitale', 'Via Roma, Lucca']
+      .map(t => Sp.cityOf(t))).toEqual(['ROMA', 'ROMA', 'MILANO', 'TORINO', null, null]);
+    expect(['Appartamento in vendita in Via X', 'Attico in vendita in X', 'Villa bifamiliare', 'Casa indipendente in vendita in X', 'Terreno edificabile in vendita in X', 'Mansarda in vendita in X']
+      .map(t => Sp.typeOf(t))).toEqual(['apartment', 'apartment', 'house', 'house', 'land', 'apartment']);
+    expect(Sp.countryOf('https://www.immobiliare.it/annunci/1234567/')).toBe('IT');
+    expect(Sp.countryOf('https://www.idealista.com/inmueble/1234567/')).toBe('ES');
+  });
+});
+
 test.describe('guards', () => {
   test('background refuses requests from other extension pages (only the watchlist page may batch)', async ({ context, api, batch }) => {
     const p = await openPopup(context);
@@ -1518,7 +1609,7 @@ test.describe('languages', () => {
     expect(I.lang).toBe('en');                                     // no page: English
     const keys = Object.keys(I.DICT.en).sort();
     const vars = (s: string) => (s.match(/\{\w+\}/g) || []).sort().join(',');
-    for (const l of ['nl', 'fr', 'es']) {
+    for (const l of ['nl', 'fr', 'es', 'it']) {
       expect(Object.keys(I.DICT[l]).sort()).toEqual(keys);
       for (const k of keys) expect(vars(I.DICT[l][k]), `${l} ${k}`).toBe(vars(I.DICT.en[k]));
     }

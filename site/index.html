@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Going Rate: the going rate next to the listing</title>
-<meta name="description" content="A free browser extension that shows the going rate, risk flags and the total cost to buy next to property listings on Immoweb, and the price per m² and a watchlist on Spanish listings. Not investment advice.">
+<meta name="description" content="A free browser extension that shows the going rate, risk flags and the total cost to buy next to property listings on Immoweb, and the price per m², the regional price trend and a watchlist on Spanish and Italian listings. Not investment advice.">
 <meta property="og:title" content="Going Rate">
 <meta property="og:description" content="A free browser extension: the going rate, risk flags and total cost next to property listings. Not investment advice.">
 <meta property="og:type" content="website">
@@ -41,6 +41,7 @@
       <button type="button" data-lang="nl" lang="nl" aria-pressed="false">NL</button>
       <button type="button" data-lang="fr" lang="fr" aria-pressed="false">FR</button>
       <button type="button" data-lang="es" lang="es" aria-pressed="false">ES</button>
+      <button type="button" data-lang="it" lang="it" aria-pressed="false">IT</button>
     </div>
     <button type="button" class="theme" id="theme" aria-label="Switch to light mode" data-i18n-aria="theme_to_light">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
@@ -52,7 +53,7 @@
   <section class="hero">
     <p class="kicker" data-i18n="kicker">Browser extension · free</p>
     <h1 data-i18n="h1">See the going rate while you browse property listings</h1>
-    <p class="lead" data-i18n="lead">On Immoweb, Going Rate shows next to every Flemish listing what similar homes nearby actually sold for, the risks a low price can hide and the total cost to buy. On Spanish listings it shows the price per m² and lets you follow prices on a watchlist.</p>
+    <p class="lead" data-i18n="lead">On Immoweb, Going Rate shows next to every Flemish listing what similar homes nearby actually sold for, the risks a low price can hide and the total cost to buy. On Spanish and Italian listings it shows the price per m² and the regional price trend, and lets you follow prices on a watchlist.</p>
     <div class="cta">
       <a class="btn" id="download" href="downloads/going-rate-immoweb.zip" download>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -134,10 +135,12 @@
           <tr><th scope="row">Idealista</th><td data-i18n="where_spain">Spain</td><td data-i18n="where_m2">Price per m², regional price trend (INE), watchlist</td></tr>
           <tr><th scope="row">Fotocasa</th><td data-i18n="where_spain">Spain</td><td data-i18n="where_m2">Price per m², regional price trend (INE), watchlist</td></tr>
           <tr><th scope="row">Zimmo International</th><td data-i18n="where_zimmo_area">Spanish listings</td><td data-i18n="where_m2">Price per m², regional price trend (INE), watchlist</td></tr>
+          <tr><th scope="row">Idealista.it</th><td data-i18n="where_italy">Italy</td><td data-i18n="where_m2_it">Price per m², regional price trend (ISTAT), watchlist</td></tr>
+          <tr><th scope="row">Immobiliare.it</th><td data-i18n="where_italy">Italy</td><td data-i18n="where_m2_it">Price per m², regional price trend (ISTAT), watchlist</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="note" data-i18n="where_note">West-Vlaanderen is not covered. Spain publishes no official price per m² that Going Rate may load, so Spanish listings are not compared with a going rate. Instead the panel shows the price trend of the listing’s region from INE’s house price index, loaded live and always the latest quarter. It works on every language version of these sites.</p>
+    <p class="note" data-i18n="where_note">West-Vlaanderen is not covered. Spain publishes no official price per m² that Going Rate may load, so Spanish listings are not compared with a going rate. Instead the panel shows the price trend of the listing’s region from INE’s house price index, loaded live and always the latest quarter. It works on every language version of these sites. Italy is handled the same way, with ISTAT’s house price index per area (north-west, north-east, centre, south and islands) and for Rome, Milan and Turin.</p>
   </section>
 
   <section id="privacy" aria-labelledby="h-privacy">
@@ -145,7 +148,7 @@
     <ul class="ticks">
       <li data-i18n="privacy_1">It only reads the page you opened yourself. It never opens, crawls or prefetches other pages and never copies listings.</li>
       <li data-i18n="privacy_2">For a score it sends only the facts needed: type, asking price, place, areas, building year, EPC label, sale type and flood scores. No photos, description, seller details, listing number or anything about you.</li>
-      <li data-i18n="privacy_3">On Spanish websites nothing is sent at all: the price per m² is worked out in your browser.</li>
+      <li data-i18n="privacy_3">On Spanish and Italian websites nothing about the listing is sent: the price per m² is worked out in your browser, and the regional trend is one plain request that is the same for everyone.</li>
       <li data-i18n="privacy_4">It saves only its two switches and your watchlist, in your own browser.</li>
     </ul>
   </section>
