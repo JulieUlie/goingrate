@@ -139,7 +139,7 @@ Attribution: *Source: Statbel (Directorate-General Statistics – Statistics Bel
 On phones the filter inputs and sort select use 16px text (no iOS zoom) and are 44px tall, top-bar buttons and filter chips are 44px, and the page uses `100dvh` with no sideways scroll. 118 Playwright tests pass.
 
 ## What changed in v15 (11 Dec 2026): Italy
-Extension 1.8: Idealista.it and Immobiliare.it listings get the price per m², the ISTAT house price trend for their area (or for Rome, Milan and Turin) and the watchlist. Guide, map and extension are now also in Italian. 184 Playwright tests pass.
+Extension 1.8 (1.8.1): Idealista.it and Immobiliare.it listings get the price per m², the ISTAT house price trend for their area (or for Rome, Milan and Turin) and the watchlist; new-build project pages with many units get the "New-build project" note (1.8.1, found in a live check). Guide, map and extension are now also in Italian. 185 Playwright tests pass.
 
 ## Structure
 
@@ -154,7 +154,7 @@ backend/                 Python 3.14: ingestion, scoring, FastAPI
 worker/index.js          The same API on Cloudflare Workers: model.json (going rates) + live listings from KV + /api/score
 extension/               Chrome/Edge extension: Going Rate panel on Immoweb listing pages
 site/                    Leaflet front end (responsive: desktop, tablet, phone)
-tests/                   Playwright: API, scoring, desktop UI, tablet, phone and extension (184 tests)
+tests/                   Playwright: API, scoring, desktop UI, tablet, phone and extension (185 tests)
 ```
 
 ## Run locally

@@ -555,7 +555,7 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.8.0');
+  expect(manifest.version).toBe('1.8.1');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
   for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || /^https:\/\/www\.(idealista\.it\/(\*\/)?immobile|immobiliare\.it\/(\*\/)?annunci)\/\*$/.test(m) || m === 'https://www.zimmo.be/international/*')).toBe(true);
   expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
@@ -613,7 +613,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.8\.0$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.8\.1$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
@@ -1439,6 +1439,16 @@ test.describe('italy', () => {
     await page.goto(rent);
     await page.waitForTimeout(800);
     await expect(panel(page)).toHaveCount(0);
+  });
+
+  test('Immobiliare.it new-build project (many units, a price range): the project note, no trend', async ({ context, page, trend }) => {
+    const u = 'https://www.immobiliare.it/en/annunci/196000006/';
+    await context.route(u + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: imm('en', 'New build Apartments in Milan',
+      [['Type', 'Project'], ['Contract', 'Sale - Download brochure'], ['Unit', '264 residential'], ['Price', '€ 368,500 - € 1,351,500']]) }));
+    await page.goto(u);
+    await expect(panel(page)).toContainText('New-build project');
+    await page.waitForTimeout(500);
+    expect(trend.calls).toEqual([]);
   });
 
   test('Immobiliare.it in Italian: Italian panel; an area without its own figure falls back to Italy', async ({ context, page }) => {

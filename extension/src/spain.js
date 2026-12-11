@@ -92,10 +92,13 @@
     const contract = get(/^(contratto|contract|contrat|contrato|vertrag)$/);
     if (contract && !/vendita|sale|vente|venta|verkauf|venda/i.test(contract)) return { status: 'not_for_sale', id };
     const priceText = get(/^(prezzo|price|prix|precio|preis|pre[çc]o)$/);
+    const typeText = get(/^(tipologia|type|typ|tipo)$/);
+    // New-build projects group many units under one page ("Type: Project", "€ 368,500 - € 1,351,500").
+    if (/^(progetto|project|projet|proyecto|projekt)\b/i.test(typeText) || /€[^€]*\d\s*[-–]\s*€?\s*\d/.test(priceText)) return { status: 'project', id };
     const asking = /€/.test(priceText) ? amount(priceText) : null;
     if (!asking || asking < 1000) return { status: 'price_on_request', id };
     const area = amount(get(/^(superficie|surface|fl[äa]che|area)$/));
-    const type = typeOf(get(/^(tipologia|type|typ|tipo)$/).split('|')[0]);
+    const type = typeOf(typeText.split('|')[0]);
     const locality = title.split(',').slice(1).map(s => s.trim()).filter(Boolean).join(', ').slice(0, 80) || null;
     return { status: 'ok', id, body: { property_type: type, asking_price: asking, locality,
       living_area: type === 'land' ? null : area, plot_area: type === 'land' ? area : null } };
