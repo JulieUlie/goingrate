@@ -187,11 +187,18 @@ npx playwright test                                           # 143 tests (start
   - Blocked sources.
   - Every listing adapter on synthetic pages (fictitious values), the combined run (failure isolation, cross-source dedupe) and charset decoding.
   - The API, including the EPC filter.
-- **Playwright (143):**
+- **Playwright (185):**
   - API filters, validation and the flags rule.
   - Desktop map, detail, filters, deep links, About and map layers.
   - Default filters visible on entry, dark/light theme, and axe accessibility scans in both themes.
   - Tablet and phone: drawer, bottom sheet, no sideways scrolling, tap targets.
+- **Postman / Newman (31 requests, 164 assertions):** `postman/goingrate.postman_collection.json`, generated from readable JS by `npm run build:postman` (`scripts/build-collection.mjs`).
+  - Folders: meta, listings (filters, bounding box, detail), municipalities, score, batch score, live price trends (INE, ISTAT) and errors (400, 404, 405).
+  - Every response: status, JSON schema, the business rules (every result respects its filter, score = (going rate − asking price) / going rate, the cost scenarios add up, a bad batch item fails alone), the time budget and CORS.
+  - Requests are chained through collection variables: the first listing of the list is opened in the detail request, which must carry every flag the list counted.
+  - Listings change every morning, so it checks rules, never fixed counts or prices. A trend source that is down must answer 503 with `Retry-After`, never made-up numbers.
+  - Run: `npm run postman:live` (live API) or `npm run dev` + `npm run postman` (local). HTML report in `reports/newman/`. The GitHub workflow `api-postman.yml` runs it against the live API on every push.
+  - In Postman: import the collection and `postman/live.postman_environment.json`, then run the collection.
 
 ## Scheduled refresh
 The workflow needs two repository secrets:

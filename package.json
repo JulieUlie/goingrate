@@ -7,11 +7,16 @@
     "test": "playwright test",
     "test:py": "cd backend && .venv/Scripts/python -m pytest -q",
     "export": "cd backend && .venv/Scripts/python -m goingrate.cli export",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "build:postman": "node scripts/build-collection.mjs",
+    "postman": "newman run postman/goingrate.postman_collection.json -e postman/local.postman_environment.json -r cli,htmlextra,json --reporter-htmlextra-export reports/newman/local.html --reporter-htmlextra-title \"Going Rate API - Newman run (local)\" --reporter-json-export reports/newman/local.json",
+    "postman:live": "newman run postman/goingrate.postman_collection.json -e postman/live.postman_environment.json -r cli,htmlextra,json --reporter-htmlextra-export reports/newman/live.html --reporter-htmlextra-title \"Going Rate API - Newman run (live)\" --reporter-json-export reports/newman/live.json"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "^1.65.1",
+    "newman": "^6.2.3",
+    "newman-reporter-htmlextra": "^1.23.1",
     "wrangler": "^4.168.0"
   }
 }

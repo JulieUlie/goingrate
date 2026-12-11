@@ -1,0 +1,25 @@
+name: API contract (Postman / Newman)
+
+# Runs the Postman collection against the live API on every push and on demand.
+# The collection checks rules that hold for any day's data, never fixed counts or prices.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  newman:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run postman:live
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newman-report
+          path: reports/newman/
