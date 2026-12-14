@@ -141,7 +141,7 @@ On phones the filter inputs and sort select use 16px text (no iOS zoom) and are 
 ## What changed in v15 (11 Dec 2026): Italy
 Extension 1.8 (1.8.1): Idealista.it and Immobiliare.it listings get the price per m², the ISTAT house price trend for their area (or for Rome, Milan and Turin) and the watchlist; new-build project pages with many units get the "New-build project" note (1.8.1, found in a live check). Guide, map and extension are now also in Italian. 185 Playwright tests pass.
 
-## Refinements (14 Dec 2026): buttons and panels
+## What changed in v16 (14 Dec 2026): buttons and panels
 - **Listing details:** one primary button to the listing; "Also listed on …" links are now quiet secondary buttons instead of three equally loud outlines.
 - **Phone:** the active-filter chips run in one row that scrolls sideways, so the filter bar no longer covers half the map; the list head wraps (count and "Map" on top, sort menu below), so the Map button is no longer cut off; the filter/list sheet has a visible top edge.
 - **Guide page:** the download button's white text now has 5.1:1 contrast in dark mode (was 3.7:1); buttons, language switch and theme toggle respond to hover.
