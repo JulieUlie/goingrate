@@ -24,7 +24,7 @@ jobs:
         run: >
           node -e "const r=require('./reports/newman/live.json');
           for (const f of r.run.failures) console.log('::error title=' + (f.source && f.source.name || 'request').replace(/[,:]/g,' ') + '::' + (f.error.test || f.error.name) + ': ' + String(f.error.message).replace(/\n/g,' ').slice(0,400));"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: newman-report
