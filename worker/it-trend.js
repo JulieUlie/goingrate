@@ -1,15 +1,13 @@
 // Italy: the latest annual change of house prices (IPAB, ISTAT) for Italy, its macro-areas and the three
 // cities ISTAT publishes (Rome, Milan, Turin), live from ISTAT's SDMX service, licence CC BY 4.0. Not a going
 // rate: ISTAT publishes an index, not a price per m², so this is only a trend. Kept up to date like Spain's:
-// read live, cached for at most 12 hours; if ISTAT is down, the last good copy is served (marked stale, with its
-// quarter) for up to 30 days. The newest quarterly IPAB dataflow is looked up, so a new base year needs no code change.
+// read live and cached for 12 hours; the last good copy is kept in KV and served at once while a newer one is fetched,
+// or when ISTAT is down (marked stale, with its quarter; see trend-cache.js). The newest quarterly IPAB dataflow is looked up, so a new base year needs no code change.
+import { cachedTrend } from './trend-cache.js';
 
 const SDMX = 'https://esploradati.istat.it/SDMXWS/rest';
 const FALLBACK_FLOW = '143_497_DF_DCSP_IPAB_6';
 const FRESH_S = 12 * 3600;
-const KEEP_S = 30 * 86400;
-const CACHE_URL = 'https://goingrate.internal/it-trend/v1';
-const STALE_URL = 'https://goingrate.internal/it-trend/v1-last-good';
 
 // ISTAT area codes -> the codes the extension uses. ISTAT groups regions in macro-areas (NUTS 1):
 // Nord-ovest, Nord-est, Centro, Sud e Isole; Rome, Milan and Turin have their own series.
@@ -72,25 +70,6 @@ async function load() {
     source_url: 'https://esploradati.istat.it/databrowser/#/it/dw/categories/IT1,Z0400PRI,1.0/PRI_HOUSE' };
 }
 
-const asResponse = (body, maxAge) => new Response(JSON.stringify(body), {
-  headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${maxAge}` } });
-
-export async function itTrend(ctx) {
-  const cache = typeof caches !== 'undefined' ? caches.default : null;
-  if (cache) {
-    const hit = await cache.match(CACHE_URL);
-    if (hit) return { ...(await hit.json()), stale: false };
-  }
-  try {
-    const data = await load();
-    if (cache) {
-      const put = Promise.all([cache.put(CACHE_URL, asResponse(data, FRESH_S)), cache.put(STALE_URL, asResponse(data, KEEP_S))]);
-      if (ctx && ctx.waitUntil) ctx.waitUntil(put); else await put;
-    }
-    return { ...data, stale: false };
-  } catch {
-    const last = cache && await cache.match(STALE_URL);
-    if (last) return { ...(await last.json()), stale: true };
-    return null;
-  }
+export function itTrend(ctx, env) {
+  return cachedTrend({ name: 'it-trend', load, env, ctx, freshS: FRESH_S });
 }

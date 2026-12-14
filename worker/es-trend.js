@@ -1,15 +1,14 @@
 // Spain: the latest annual change of house prices per region (comunidad autónoma), live from INE's
 // Índice de Precios de Vivienda (IPV), quarterly table, licence CC BY 4.0. Not a going rate: INE publishes
 // an index, not a price per m², so this is only a trend. Kept up to date: read live from INE, cached for at
-// most 12 hours; if INE is down, the last good copy is served (marked stale, with its quarter) for up to 30 days.
+// most 12 hours; the last good copy is kept in KV and served at once while a newer one is fetched, or when INE
+// is down (marked stale, with its quarter; see trend-cache.js).
 // The table id is looked up from INE's list of IPV tables, so a new base year is picked up without a code change.
+import { cachedTrend } from './trend-cache.js';
 
 const INE = 'https://servicios.ine.es/wstempus/js/ES';
 const FALLBACK_TABLE = 80270;
 const FRESH_S = 12 * 3600;
-const KEEP_S = 30 * 86400;
-const CACHE_URL = 'https://goingrate.internal/es-trend/v1';
-const STALE_URL = 'https://goingrate.internal/es-trend/v1-last-good';
 
 // INE region names -> stable codes the extension uses (ISO 3166-2:ES).
 const REGIONS = {
@@ -69,25 +68,6 @@ async function load() {
     source_url: `https://www.ine.es/jaxiT3/Tabla.htm?t=${id}` };
 }
 
-const asResponse = (body, maxAge) => new Response(JSON.stringify(body), {
-  headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${maxAge}` } });
-
-export async function esTrend(ctx) {
-  const cache = typeof caches !== 'undefined' ? caches.default : null;
-  if (cache) {
-    const hit = await cache.match(CACHE_URL);
-    if (hit) return { ...(await hit.json()), stale: false };
-  }
-  try {
-    const data = await load();
-    if (cache) {
-      const put = Promise.all([cache.put(CACHE_URL, asResponse(data, FRESH_S)), cache.put(STALE_URL, asResponse(data, KEEP_S))]);
-      if (ctx && ctx.waitUntil) ctx.waitUntil(put); else await put;
-    }
-    return { ...data, stale: false };
-  } catch (e) {
-    const last = cache && await cache.match(STALE_URL);
-    if (last) return { ...(await last.json()), stale: true };
-    return null;
-  }
+export function esTrend(ctx, env) {
+  return cachedTrend({ name: 'es-trend', load, env, ctx, freshS: FRESH_S });
 }

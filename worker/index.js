@@ -437,11 +437,11 @@ export default {
     if (p === '/api/score/batch') return handleBatch(request);
     if (request.method !== 'GET' && request.method !== 'HEAD') return json({ detail: 'method not allowed' }, 405);
     if (p === '/api/it/trend') {
-      const d = await itTrend(ctx);
+      const d = await itTrend(ctx, env);
       return d ? fresh(d, 200, { 'cache-control': 'public, max-age=3600' }) : fresh({ detail: 'ISTAT is not reachable' }, 503, { 'retry-after': '600' });
     }
     if (p === '/api/es/trend') {
-      const d = await esTrend(ctx);
+      const d = await esTrend(ctx, env);
       return d ? fresh(d, 200, { 'cache-control': 'public, max-age=3600' }) : fresh({ detail: 'INE is not reachable' }, 503, { 'retry-after': '600' });
     }
     try {
