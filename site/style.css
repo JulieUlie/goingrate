@@ -76,6 +76,10 @@ svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width:
 .btn.ghost:hover, .btn.ghost[aria-expanded="true"] { background: var(--hover); }
 .btn.solid { background: var(--solid-bg); border-color: var(--solid-bg); color: var(--solid-ink); }
 .btn.small { min-height: 36px; padding: 6px 12px; font-size: 15px; }
+/* buttons answer the pointer: solid ones lighten, every button presses in a little */
+.btn { transition: background-color .15s, border-color .15s, filter .15s, transform .08s; }
+.btn.solid:hover { filter: brightness(1.12); }
+.btn:active { transform: translateY(1px); }
 .btn .count { background: var(--accent); color: var(--solid-ink); border-radius: 99px; font-size: 13px; padding: 0 7px; line-height: 20px; }
 .icon-btn { width: 40px; height: 40px; border-radius: 10px; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--ink-2); flex: none; }
 .icon-btn:hover { background: var(--hover); color: var(--ink); }
@@ -107,6 +111,12 @@ legend { font-size: 14px; color: var(--ink-2); font-weight: 500; margin-bottom: 
 .chips span { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-2); border-radius: 99px; padding: 5px 12px; font-size: 14px; color: var(--ink-2); background: var(--field); min-height: 34px; }
 .chips input:checked + span { background: var(--sel-bg); border-color: var(--sel-line); color: var(--sel-ink); }
 .chips input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* chips and list rows answer the pointer; a picked chip gets a deeper tint on hover */
+.chips span, .item { transition: background-color .15s, border-color .15s, color .15s; }
+@media (hover: hover) {
+  .chips label:hover input:not(:checked) + span { border-color: var(--ink-3); color: var(--ink); }
+  .chips label:hover input:checked + span { background: var(--sel-hover); }
+}
 .range span { display: block; }
 .range input { width: 100%; accent-color: var(--accent); }
 .range small { color: var(--ink-3); font-weight: 400; font-size: 14px; }
@@ -239,7 +249,11 @@ legend { font-size: 14px; color: var(--ink-2); font-weight: 500; margin-bottom: 
   padding: 12px 16px; border-radius: 10px; background: var(--accent); color: var(--solid-ink); font-weight: 600;
   font-size: 16px; text-decoration: none; min-height: 48px; }
 .goto:hover { filter: brightness(1.08); }
-.goto.also { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); font-size: 15px; min-height: 42px; margin-top: -6px; }
+.goto { transition: filter .15s, background-color .15s, transform .08s; }
+.goto:active, .icon-btn:active { transform: translateY(1px); }
+.goto.also:hover { filter: none; background: var(--hover); border-color: var(--ink-3); }
+/* "also listed on": quiet secondary links under the one primary button (three loud outlines competed with it) */
+.goto.also { background: transparent; color: var(--ink); border: 1px solid var(--line-2); font-weight: 500; font-size: 15px; min-height: 42px; margin-top: -6px; }
 .goto svg { width: 18px; height: 18px; }
 .goto.disabled { background: var(--fair-card); color: var(--ink-3); font-weight: 500; font-size: 15px; border: 1px dashed var(--line-2); }
 .scorecard { border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; border: 1px solid var(--line); }
@@ -370,6 +384,10 @@ button.goto { border: 0; cursor: pointer; font-family: inherit; }
   .sidebar-head h2 { font-size: 18px; }
   .detail { width: min(var(--detail), 100%); }
   .foot { font-size: 13px; }
+  /* the list head wraps: count and "Map" on top, sort menu full width below (the Map button was cut off) */
+  .results-head { flex-wrap: wrap; row-gap: 8px; }
+  #list-close { margin-left: auto; }
+  #sort { order: 3; flex: 1 1 100%; max-width: none; margin-left: 0; }
 }
 
 /* Phone: full-screen map, list and filters as a sheet, details as a bottom sheet */
@@ -401,6 +419,14 @@ button.goto { border: 0; cursor: pointer; font-family: inherit; }
   /* touch: 16px inputs stop iOS focus-zoom; 44px tap targets */
   .filters input[type=number], .filters select, #sort, .muni-pick input { font-size: 16px; min-height: 44px; }
   .top-actions .btn, .fb-chips button, .chips span { min-height: 44px; }
+  /* active-filter chips run in one row that scrolls sideways, so the bar no longer covers half the map */
+  .fb-chips { flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-right: 28px;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .fb-chips::-webkit-scrollbar { display: none; }
+  .fb-chips li { flex: none; }
+  .fb-chips button { white-space: nowrap; }
+  /* the filter and list sheet gets a visible top edge over the dark map */
+  .sidebar { box-shadow: 0 -1px 0 var(--line-2), var(--shadow); }
 }
 
 /* Small phones: the logo stays, the wordmark is kept for screen readers only, so every button fits. */

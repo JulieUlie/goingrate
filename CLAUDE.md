@@ -13,6 +13,7 @@ npm install
 npm run dev              # wrangler dev: Worker + site on http://127.0.0.1:8133
 npm test                 # Playwright, all projects; seeds local KV from tests/fixtures/live.json and starts wrangler on :8134
 npx playwright test --project=api      # projects: api, score, desktop, tablet, phone, extension
+$env:EXT_CHANNEL='msedge'; npx playwright test --project=extension   # this PC: Playwright's full Chromium hits a Windows side-by-side error (Dec 2026), Edge works
 $env:BASE_URL='https://goingrate.julietous.workers.dev'; npm test   # same suite against live (1 retry)
 npm run test:py          # pytest in backend/ (needs backend/.venv)
 npm run export           # Python -> worker/model.json + site/data/municipalities.geojson + tests/fixtures/parity.json

@@ -119,10 +119,14 @@ type Fixtures = {
 const json = (route: Route, status: number, body: Obj) =>
   route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
 
+// Browser for the unpacked extension: Playwright's Chromium by default. On a PC where that build will not start
+// (Windows side-by-side error, Dec 2026), run with EXT_CHANNEL=msedge: Edge still loads unpacked extensions.
+const EXT_CHANNEL = process.env.EXT_CHANNEL || 'chromium';
+
 const test = base.extend<Fixtures>({
   context: async ({}, use, testInfo) => {
     const context = await chromium.launchPersistentContext(testInfo.outputPath('profile'), {
-      channel: 'chromium',
+      channel: EXT_CHANNEL,
       headless: true,
       viewport: { width: 1280, height: 800 },
       args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
@@ -1735,7 +1739,7 @@ test.describe('languages', () => {
 
   test('popup and watchlist page follow the browser UI language', async ({}, testInfo) => {
     const context = await chromium.launchPersistentContext(testInfo.outputPath('profile-fr'), {
-      channel: 'chromium', headless: true, locale: 'fr-BE',
+      channel: EXT_CHANNEL, headless: true, locale: 'fr-BE',
       args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--lang=fr'],
     });
     try {

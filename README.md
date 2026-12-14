@@ -141,6 +141,13 @@ On phones the filter inputs and sort select use 16px text (no iOS zoom) and are 
 ## What changed in v15 (11 Dec 2026): Italy
 Extension 1.8 (1.8.1): Idealista.it and Immobiliare.it listings get the price per m², the ISTAT house price trend for their area (or for Rome, Milan and Turin) and the watchlist; new-build project pages with many units get the "New-build project" note (1.8.1, found in a live check). Guide, map and extension are now also in Italian. 185 Playwright tests pass.
 
+## Refinements (14 Dec 2026): buttons and panels
+- **Listing details:** one primary button to the listing; "Also listed on …" links are now quiet secondary buttons instead of three equally loud outlines.
+- **Phone:** the active-filter chips run in one row that scrolls sideways, so the filter bar no longer covers half the map; the list head wraps (count and "Map" on top, sort menu below), so the Map button is no longer cut off; the filter/list sheet has a visible top edge.
+- **Guide page:** the download button's white text now has 5.1:1 contrast in dark mode (was 3.7:1); buttons, language switch and theme toggle respond to hover.
+- Filter chips and list rows respond to hover. The extension is unchanged.
+- **Tests:** the extension tests can run in Edge with `EXT_CHANNEL=msedge` when Playwright's own Chromium will not start (see Tests). 184 Playwright tests pass; the guide-screenshot test only runs with `GUIDE_SHOTS`.
+
 ## Structure
 
 ```
@@ -192,6 +199,7 @@ npx playwright test                                           # 185 tests (start
   - Desktop map, detail, filters, deep links, About and map layers.
   - Default filters visible on entry, dark/light theme, and axe accessibility scans in both themes.
   - Tablet and phone: drawer, bottom sheet, no sideways scrolling, tap targets.
+  - Extension (76): loaded unpacked into Chromium, on synthetic pages with a mocked API. If Playwright's Chromium will not start on a machine, run them in Edge: `EXT_CHANNEL=msedge npx playwright test --project=extension` (Edge still loads unpacked extensions; branded Chrome no longer does).
 - **Postman / Newman (31 requests, 164 assertions):** `postman/goingrate.postman_collection.json`, generated from readable JS by `npm run build:postman` (`scripts/build-collection.mjs`).
   - Folders: meta, listings (filters, bounding box, detail), municipalities, score, batch score, live price trends (INE, ISTAT) and errors (400, 404, 405).
   - Every response: status, JSON schema, the business rules (every result respects its filter, score = (going rate − asking price) / going rate, the cost scenarios add up, a bad batch item fails alone), the time budget and CORS.
