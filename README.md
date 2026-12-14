@@ -62,7 +62,7 @@ There are **no invented listings** in the app: the map shows only live public-se
 ### Listings abroad: Spain and Italy
 The same extension works on Idealista, Fotocasa and Zimmo International (Spain) and on Idealista.it and Immobiliare.it (Italy), in every language version of those sites. Neither country publishes a price per m² that Going Rate may load, so these listings are **not** compared with a going rate. The panel shows:
 - the price per m², worked out in the browser from the page's price and area (no listing data is sent anywhere);
-- the regional house price trend, loaded live: `GET /api/es/trend` (INE, Índice de Precios de Vivienda, per comunidad autónoma) and `GET /api/it/trend` (ISTAT, Prezzi delle abitazioni, per macro-area and for Rome, Milan and Turin; CC BY 4.0). The worker caches the answer for 12 hours and keeps a last good copy, marked stale, for 30 days; if neither source can be reached, no number is shown;
+- the regional house price trend, loaded live: `GET /api/es/trend` (INE, Índice de Precios de Vivienda, per comunidad autónoma) and `GET /api/it/trend` (ISTAT, Prezzi delle abitazioni, per macro-area and for Rome, Milan and Turin; CC BY 4.0). The worker caches the answer for 12 hours and keeps the last good copy in KV: a visitor always gets that copy at once, and when it is older than 12 hours a newer one is fetched in the background (until then it is marked stale); only with no copy at all does a request wait for INE or ISTAT, and if that fails, no number is shown;
 - the watchlist star.
 
 The region is recognised from the place names on the page (province, region, island or coast). The extension speaks English, Dutch, French, Spanish and Italian; so do the guide and the map.
@@ -172,7 +172,7 @@ python -m venv .venv && .venv/Scripts/pip install fastapi uvicorn pytest numpy h
 cd ..
 npm install
 npm run dev                                                   # Worker + site on :8133
-npx playwright test                                           # 143 tests (starts wrangler on :8134)
+npx playwright test                                           # 185 tests (starts wrangler on :8134)
 ```
 
 ## Tests
