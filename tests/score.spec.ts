@@ -274,3 +274,22 @@ test.describe('/api/score', () => {
     expect(h['access-control-allow-headers'].toLowerCase()).toContain('content-type');
   });
 });
+
+test.describe('property tax (v18)', () => {
+  test('a cadastral income adds the yearly property tax from the live Flemish rates (Aalst example)', async ({ request }) => {
+    const r = await (await request.post('/api/score', { data: { property_type: 'house', asking_price: 300000, nis: '41002',
+      living_area: 150, epc: 'C', cadastral_income: 720 } })).json();
+    const tax = r.costs.extra.items.find((i: any) => i.key === 'property_tax');
+    test.skip(!tax, 'vlaanderen.be not reachable');
+    // vlaanderen.be worked example: KI 720, Aalst 944 + Oost-Vlaanderen 148.47 opcentiemen
+    expect(tax.indexed).toBe(Math.round(720 * tax.index));
+    expect(tax.amount).toBe(Math.round(tax.indexed * 0.0397 * (1 + (tax.provincial + tax.municipal) / 100)));
+    expect(r.costs.extra.not_included).not.toContain('property_tax');
+    expect(r.costs.extra.yearly_total).toBe(r.costs.extra.items.filter((i: any) => i.period === 'year').reduce((a: number, i: any) => a + i.amount, 0));
+  });
+  test('no cadastral income: no property tax line', async ({ request }) => {
+    const r = await (await request.post('/api/score', { data: { property_type: 'house', asking_price: 300000, nis: '41002', living_area: 150 } })).json();
+    expect(r.costs.extra.items.map((i: any) => i.key)).not.toContain('property_tax');
+    expect(r.costs.extra.not_included).toContain('property_tax');
+  });
+});

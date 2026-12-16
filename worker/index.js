@@ -9,6 +9,7 @@
 import model from './model.json';
 import { scoreListing, parseDeadline } from './score.js';
 import { esTrend } from './es-trend.js';
+import { ovRates, addPropertyTax } from './ov-rates.js';
 import { itTrend } from './it-trend.js';
 
 const RISK = { low: 0, medium: 1, high: 2 };
@@ -260,6 +261,7 @@ function parseScoreInput(raw, now) {
       epc_kwh_m2: numIn(raw, 'epc_kwh_m2', { min: -1000, max: 5000 }),
       heating: enumIn(raw, 'heating'),
       condition: enumIn(raw, 'condition'),
+      cadastral_income: numIn(raw, 'cadastral_income', { min: 0, max: 1000000 }),
       zoning: enumIn(raw, 'zoning'),
       zoning_name: textIn(raw, 'zoning_name'),
       flood_zone,
@@ -346,7 +348,7 @@ async function readScoreRequest(request, url) {
 }
 
 // One validated request -> the /api/score answer body. `resolve` looks up the municipality.
-async function scoreOne(raw, now, resolve, forcePrecision = null) {
+async function scoreOne(raw, now, resolve, forcePrecision = null, rates = null) {
   const { address, listing } = parseScoreInput(raw, now);
   const place = await resolve(address);
   if (!place) return { covered: false, reason: NOT_COVERED };
@@ -356,6 +358,7 @@ async function scoreOne(raw, now, resolve, forcePrecision = null) {
   const precision = forcePrecision || listing.location_precision
     || (address.street && address.number ? 'address' : address.street ? 'street' : 'municipality');
   const result = scoreListing({ ...listing, nis: muni.nis, lat, lon, location_precision: precision }, model, now);
+  if (listing.cadastral_income && rates) addPropertyTax(result, listing.cadastral_income, muni, await rates());
   return {
     covered: true,
     municipality: { nis: muni.nis, name: muni.name, province: muni.province },
@@ -365,12 +368,12 @@ async function scoreOne(raw, now, resolve, forcePrecision = null) {
   };
 }
 
-async function handleScore(request, url) {
+async function handleScore(request, url, rates) {
   if (request.method !== 'GET' && request.method !== 'POST') {
     return fresh({ detail: 'method not allowed' }, 405, { allow: 'GET, POST, OPTIONS' });
   }
   try {
-    return fresh(await scoreOne(await readScoreRequest(request, url), new Date(), resolveMunicipality));
+    return fresh(await scoreOne(await readScoreRequest(request, url), new Date(), resolveMunicipality, null, rates));
   } catch (e) {
     if (e instanceof HttpError) return fresh({ detail: e.message }, e.status);
     throw e;
@@ -385,11 +388,11 @@ async function handleScore(request, url) {
 const MAX_BATCH = 60;
 const MAX_BATCH_BODY = 64 * 1024;
 const ITEM_FIELDS = new Set(['key', 'property_type', 'asking_price', 'nis', 'postcode', 'locality', 'street', 'number', 'id',
-  'living_area', 'plot_area', 'facades', 'build_year', 'epc', 'epc_kwh_m2', 'heating', 'condition', 'zoning', 'zoning_name',
+  'living_area', 'plot_area', 'facades', 'build_year', 'epc', 'epc_kwh_m2', 'heating', 'condition', 'cadastral_income', 'zoning', 'zoning_name',
   'flood_zone', 'flood_p', 'flood_g', 'sale_type', 'auction_phase', 'price_kind', 'ownership', 'status', 'on_vacancy_register',
   'deadline', 'cost_pct', 'description', 'location_precision', 'lat', 'lon']);
 
-async function handleBatch(request) {
+async function handleBatch(request, rates) {
   if (request.method !== 'POST') return fresh({ detail: 'method not allowed' }, 405, { allow: 'POST, OPTIONS' });
   try {
     const length = Number(request.headers.get('content-length') || 0);
@@ -419,7 +422,7 @@ async function handleBatch(request) {
         const unknown = Object.keys(item).filter(k => !ITEM_FIELDS.has(k));
         if (unknown.length) throw new HttpError(400, `unknown field: ${unknown[0]}`);
         const { key: _k, ...raw } = item;
-        return { key, ...(await scoreOne(raw, now, resolve, 'municipality')) };
+        return { key, ...(await scoreOne(raw, now, resolve, 'municipality', rates)) };
       } catch (e) {
         if (e instanceof HttpError) return { key, error: e.message, status: e.status };
         return { key, error: 'internal error', status: 500 };
@@ -438,8 +441,10 @@ export default {
     const p = url.pathname;
     if (!p.startsWith('/api/')) return env.ASSETS.fetch(request);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...CORS, 'cache-control': 'no-store' } });
-    if (p === '/api/score') return handleScore(request, url);
-    if (p === '/api/score/batch') return handleBatch(request);
+    let ratesP = null;
+    const rates = () => (ratesP ||= ovRates(ctx, env));   // loaded once per request, only when a KI is sent
+    if (p === '/api/score') return handleScore(request, url, rates);
+    if (p === '/api/score/batch') return handleBatch(request, rates);
     if (request.method !== 'GET' && request.method !== 'HEAD') return json({ detail: 'method not allowed' }, 405);
     if (p === '/api/it/trend') {
       const d = await itTrend(ctx, env);

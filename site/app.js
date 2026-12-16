@@ -361,6 +361,7 @@
         t('x_renovationBasis', { m2: eur.format(i.per_m2), area: int.format(i.area), epc: i.epc }));
       if (i.key === 'energy') return row(t('x_energy'), t('x_perYear', { v: eur.format(i.amount) }),
         t(i.kwh_source === 'label' ? 'x_kwhLabel' : 'x_energyBasis', { kwh: int.format(i.kwh_m2), area: int.format(i.area), fuel: fuel(i), epc: i.epc || '' }));
+      if (i.key === 'property_tax') return row(t('x_propertyTax'), t('x_perYear', { v: eur.format(i.amount) }), t('x_propertyTaxBasis', { ki: eur.format(i.cadastral_income), year: i.tax_year || '' }));
       return row(i.label || i.key, eur.format(i.amount));
     });
     if (num(x.all_in?.total)) rows.push(row(t('x_allIn'), eur.format(x.all_in.total), num(x.all_in.per_m2) ? `${eur.format(x.all_in.per_m2)}/m²` : '', 'total'));

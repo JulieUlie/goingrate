@@ -2,7 +2,7 @@
 
 Flemish property "deal map": live public-sector sale listings scored against Statbel going rates, plus a Chrome/Edge extension that scores Immoweb pages. Live at https://goingrate.julietous.workers.dev.
 
-**Current version: v17** (app; source of truth `discord/goingrate.md` at the repo root) · **extension 1.9.0** (`extension/manifest.json`). Update both lines when shipping a new version.
+**Current version: v18** (app; source of truth `discord/goingrate.md` at the repo root) · **extension 1.10.0** (`extension/manifest.json`). Update both lines when shipping a new version.
 
 `README.md` is the full product/data documentation; read it before changing sources, scoring rules or user-facing text.
 

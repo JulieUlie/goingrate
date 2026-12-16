@@ -276,6 +276,10 @@
           const p = { kwh: int.format(i.kwh_m2), area: int.format(i.area), fuel: fuelText(i), epc: i.epc || '' };
           return row(t('x.energy'), t('x.perYear', { v: eur.format(i.amount) }), t(i.kwh_source === 'label' ? 'x.kwhLabel' : 'x.energyBasis', p));
         }
+        if (i.key === 'property_tax') {
+          return row(t('x.propertyTax'), t('x.perYear', { v: eur.format(i.amount) }),
+            t('x.propertyTaxBasis', { ki: eur.format(i.cadastral_income), year: i.tax_year || '' }));
+        }
         return row(i.label || i.key, eur.format(i.amount));
       });
       const a = x.all_in;

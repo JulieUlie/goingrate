@@ -23,7 +23,7 @@ const TREND_DATA = { period: { year: 2026, quarter: 3 }, regions: { ES: { annual
   source: 'INE, Índice de Precios de Vivienda (IPV)', licence: 'CC BY 4.0', stale: false };
 const SITE = 'https://goingrate.julietous.workers.dev/';
 const ALLOWED = ['property_type', 'asking_price', 'postcode', 'locality', 'street', 'number', 'living_area', 'plot_area',
-  'facades', 'build_year', 'epc', 'sale_type', 'price_kind', 'lat', 'lon', 'flood_p', 'flood_g', 'epc_kwh_m2', 'heating', 'condition'];
+  'facades', 'build_year', 'epc', 'sale_type', 'price_kind', 'lat', 'lon', 'flood_p', 'flood_g', 'epc_kwh_m2', 'heating', 'condition', 'cadastral_income'];
 
 const HOUSE_URL = 'https://www.immoweb.be/en/classified/house/for-sale/testdorp/2999/90000001';
 const APT_URL = 'https://www.immoweb.be/nl/zoekertje/appartement/te-koop/voorbeeldstad/9999/90000002';
@@ -58,7 +58,7 @@ function listing(over: Obj = {}): Obj {
     transaction: {
       type: 'FOR_SALE', subtype: 'BUY_REGULAR', hidePrice: null,
       certificates: { epcScore: 'C', primaryEnergyConsumptionPerSqm: 250 },
-      sale: { price: 300000, hasStartingPrice: false, publicSale: null, isSubjectToVat: false, lifeAnnuity: null },
+      sale: { price: 300000, cadastralIncome: 1150, hasStartingPrice: false, publicSale: null, isSubjectToVat: false, lifeAnnuity: null },
     },
     price: { type: 'residential_sale', mainValue: 300000, hidePrice: false, mainDisplayPrice: '€300,000' },
   }, over);
@@ -328,7 +328,7 @@ test('privacy: the request carries only allow-listed scoring facts', async ({ pa
   expect(body).toEqual({
     property_type: 'house', asking_price: 300000, postcode: '2999', locality: 'Testdorp', street: 'Verzonnenstraat', number: '12',
     living_area: 150, plot_area: 400, facades: 3, build_year: 1975, epc: 'C', sale_type: 'private', lat: 51.1, lon: 4.5,
-    flood_p: 'A', flood_g: 'B', epc_kwh_m2: 250, condition: 'good',
+    flood_p: 'A', flood_g: 'B', epc_kwh_m2: 250, condition: 'good', cadastral_income: 1150,
   });
   for (const k of Object.keys(body)) expect(ALLOWED).toContain(k);
   const raw = JSON.stringify(body);
@@ -352,7 +352,7 @@ test('mapping: NL apartment URL without plot, EPC A+ and no lat/lon', async ({ p
   await expect(big(page)).toBeVisible();
   expect(api.calls[0].body).toEqual({
     property_type: 'apartment', asking_price: 250000, postcode: '9999', locality: 'Voorbeeldstad', living_area: 95, build_year: 2016,
-    epc: 'A+', sale_type: 'private', epc_kwh_m2: 250, condition: 'good',
+    epc: 'A+', sale_type: 'private', epc_kwh_m2: 250, condition: 'good', cadastral_income: 1150,
   });
 });
 
@@ -559,7 +559,7 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.9.0');
+  expect(manifest.version).toBe('1.10.0');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
   for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || /^https:\/\/www\.(idealista\.it\/(\*\/)?immobile|immobiliare\.it\/(\*\/)?annunci)\/\*$/.test(m) || m === 'https://www.zimmo.be/international/*')).toBe(true);
   expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
@@ -617,7 +617,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.9\.0$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.10\.0$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });

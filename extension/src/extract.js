@@ -13,7 +13,7 @@
   // The only fields ever sent to the Going Rate API.
   const ALLOWED_FIELDS = ['property_type', 'asking_price', 'postcode', 'locality', 'street', 'number', 'living_area',
     'plot_area', 'facades', 'build_year', 'epc', 'sale_type', 'price_kind', 'lat', 'lon', 'flood_p', 'flood_g',
-    'epc_kwh_m2', 'heating', 'condition'];
+    'epc_kwh_m2', 'heating', 'condition', 'cadastral_income'];
 
   // Immoweb subtypes (property.subtype) -> Going Rate property_type.
   const HOUSE = new Set(['HOUSE', 'VILLA', 'BUNGALOW', 'CHALET', 'COUNTRY_COTTAGE', 'FARMHOUSE', 'MANOR_HOUSE', 'MANSION',
@@ -153,6 +153,7 @@
       epc_kwh_m2: type === 'land' ? null : kwhM2(f.epc_kwh_m2),
       heating: type === 'land' ? null : heatingOf(f.heating, f.heat_pump),
       condition: type === 'land' ? null : conditionOf(f.condition),
+      cadastral_income: posNum(f.cadastral_income) && f.cadastral_income < 1000000 ? Math.round(f.cadastral_income) : null,
     };
     return { status: 'ok', body: toRequest(body), info: { startingPrice: f.startingPrice === true, subjectToVat: f.subjectToVat === true } };
   }
@@ -182,6 +183,7 @@
       epc_kwh_m2: cert.primaryEnergyConsumptionPerSqm,
       heating: energy.heatingType, heat_pump: energy.hasHeatPump,
       condition: building.condition,
+      cadastral_income: sale.cadastralIncome ?? p.cadastralIncome,
       auction,
       startingBid: !auction && isInteractiveSale(c) && sale.hasStartingPrice === true,
       startingPrice: sale.hasStartingPrice === true, subjectToVat: sale.isSubjectToVat === true,
