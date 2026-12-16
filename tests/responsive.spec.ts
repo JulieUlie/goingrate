@@ -107,6 +107,8 @@ test('municipality picker works with the keyboard', async ({ page }) => {
   await page.getByRole('button', { name: 'Municipalities' }).click();
   const dlg = page.getByRole('dialog', { name: 'Municipalities' });
   await dlg.getByLabel('Search by name or province').fill('hasselt');
+  // The list fills once the municipalities have loaded; ArrowDown before that has nowhere to go.
+  await expect(dlg.locator('#muni-select option').first()).toHaveText(/Hasselt/);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('complementary', { name: 'Municipality going rates' }).locator('.d-title')).toHaveText('Hasselt');
