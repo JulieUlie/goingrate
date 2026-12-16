@@ -559,7 +559,7 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.10.0');
+  expect(manifest.version).toBe('1.11.0');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
   for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || /^https:\/\/www\.(idealista\.it\/(\*\/)?immobile|immobiliare\.it\/(\*\/)?annunci)\/\*$/.test(m) || m === 'https://www.zimmo.be/international/*')).toBe(true);
   expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
@@ -617,7 +617,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.10\.0$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.11\.0$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
@@ -1420,6 +1420,11 @@ test.describe('italy', () => {
     await expect(panel(page).locator('.chip')).toHaveText(/2[.,\s\u202f]?286/);
     await expect(panel(page)).toContainText('House prices in central Italy: +5.5% in a year');
     await expect(panel(page)).toContainText('Q2 2026; all of Italy: +3.0%');
+    // buyer's costs: which taxes apply, never an amount (no live source for Italian rates)
+    const apply = panel(page).locator('.apply li');
+    await expect(apply).toHaveCount(5);
+    await expect(apply.first()).toHaveText('Registration tax, lower for a first home');
+    expect((await panel(page).locator('#gr-apply').locator('..').innerText())).not.toMatch(/\d/);
     await star(page).click();
     const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
     const e = (await sw.evaluate(async () => ((await (globalThis as any).chrome.storage.local.get('watchlist')).watchlist) || []))[0];

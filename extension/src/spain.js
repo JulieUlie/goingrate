@@ -279,7 +279,8 @@
     if (ex.status === 'ok') {
       const country = countryOf(lastHref);
       const P_ = country === 'IT' ? 'italy' : 'spain';
-      panel.basic(ex.body, { title: t(`${P_}.title`), text: t(`${P_}.text`) });
+      const costs = costsNote(country);
+      panel.basic(ex.body, { title: t(`${P_}.title`), text: t(`${P_}.text`), costs });
       const texts = placeTexts(document, lastHref, ex);
       const region = country === 'IT'
         ? cityOf(ex.body.locality) || regionOf(texts, 'IT') || 'IT'
@@ -288,7 +289,7 @@
       loadTrend(country).then(trend => {
         if (current !== c || !panel || !enabled) return;
         const note = trendNote(trend, region, country);
-        if (note) panel.basic(ex.body, note);
+        if (note) panel.basic(ex.body, { ...note, costs });
         refreshWatch();
       });
     } else panel.message(ex.status);
@@ -318,6 +319,14 @@
   }
   const I = globalThis.GoingRateI18n;
   const signed = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${I.pct(v / 100, true)}`;
+  // Buyer's costs: which taxes and fees apply, without amounts. Spain and Italy publish their rates only in law
+  // texts, not as a source that can be loaded live, so no figure is shown (Julie, 16 Dec 2026: only live, else nothing).
+  function costsNote(country) {
+    const P_ = country === 'IT' ? 'italy' : 'spain';
+    const keys = country === 'IT' ? ['registration', 'cadastral', 'notary', 'agency', 'newBuild'] : ['transfer', 'notary', 'registry', 'agency', 'newBuild'];
+    return { title: t('costs.applyTitle'), items: keys.map(k => t(`${P_}.cost.${k}`)), text: t('costs.applyNote') };
+  }
+
   function trendNote(trend, region, country = 'ES') {
     if (!trend) return null;
     const it = country === 'IT', NAT = it ? 'IT' : 'ES', P_ = it ? 'italy' : 'spain';
@@ -348,5 +357,5 @@
   function apply(s) { if (s.enabled === enabled) return; enabled = s.enabled; run(); }
   S.onChange(apply);
   S.get().then(apply);
-  globalThis.GoingRateSpain = { extract, typeOf, regionOf, cityOf, countryOf, trendNote };
+  globalThis.GoingRateSpain = { extract, typeOf, regionOf, cityOf, countryOf, trendNote, costsNote };
 })();

@@ -304,7 +304,11 @@
           h('tr', {}, h('th', { scope: 'row', text: b.property_type === 'land' ? t('tbl.perM2Plot') : t('tbl.perM2') }), h('td', { text: area ? `${eur.format(b.asking_price / area)}/m²` : '—' })),
           area ? h('tr', {}, h('th', { scope: 'row', text: t('tbl.area') }), h('td', { text: `${int.format(area)} m²` })) : null)),
         note ? h('p', { class: 'msg-title', text: note.title }) : null,
-        note ? h('p', { class: 'msg', text: note.text }) : null);
+        note ? h('p', { class: 'msg', text: note.text }) : null,
+        note && note.costs ? h('section', { 'aria-labelledby': 'gr-apply' },
+          h('h3', { id: 'gr-apply', text: note.costs.title }),
+          h('ul', { class: 'apply' }, note.costs.items.map(x => h('li', { text: x }))),
+          h('p', { class: 'note', text: note.costs.text })) : null);
       announce(area ? t('basic.say', { price: eur.format(b.asking_price / area) }) : t('basic.sayNoArea'));
     }
 

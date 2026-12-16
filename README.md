@@ -141,6 +141,10 @@ On phones the filter inputs and sort select use 16px text (no iOS zoom) and are 
 ## What changed in v15 (11 Dec 2026): Italy
 Extension 1.8 (1.8.1): Idealista.it and Immobiliare.it listings get the price per m², the ISTAT house price trend for their area (or for Rome, Milan and Turin) and the watchlist; new-build project pages with many units get the "New-build project" note (1.8.1, found in a live check). Guide, map and extension are now also in Italian. 185 Playwright tests pass.
 
+## What changed in v19 (16 Dec 2026): costs abroad
+
+Spanish and Italian listings get a list of the buyer's costs that apply (extension 1.11.0, spain.js costsNote), with no amounts: the rates exist only in law texts, not as a live source, and Going Rate shows no figure it cannot load live.
+
 ## What changed in v18 (16 Dec 2026): property tax
 
 With a cadastral income (read by the extension 1.10.0 from Immoweb) /api/score adds the yearly property tax: round(KI × indexation) × 3.97 % × (1 + (provincial + municipal opcentiemen)/100). Rates are loaded live from the Vlaamse Belastingdienst overview (worker/ov-rates.js, cached 7 days, last good copy in KV); reductions are not applied.
