@@ -292,6 +292,7 @@ table.kv td { text-align: right; font-variant-numeric: tabular-nums; }
 table.kv tr.total td, table.kv tr.total th { font-weight: 600; color: var(--ink); border-bottom: 0; }
 .costs { display: grid; gap: 12px; }
 .costs h4 { margin: 0 0 2px; font-size: 15px; }
+.x-sub { display: block; font-weight: 400; font-size: 12px; color: var(--ink-3, inherit); }
 details { border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; }
 details[open] { padding-bottom: 10px; }
 summary { cursor: pointer; padding: 10px 0; font-weight: 600; font-size: 15px; }

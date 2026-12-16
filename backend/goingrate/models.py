@@ -57,6 +57,9 @@ class Listing:
     facades: Optional[int] = None            # houses: 2, 3 or 4 (open)
     build_year: Optional[int] = None
     epc: Optional[str] = None                # A++, A+, A..G (Immoweb/PEB scale)
+    epc_kwh_m2: Optional[float] = None       # EPC primary energy use, kWh/m2/year, as published
+    heating: Optional[str] = None            # gas | electric | heat_pump | fuel_oil | wood | pellet | other
+    condition: Optional[str] = None          # new | good | to_be_done_up | to_renovate | to_restore
     zoning: Optional[str] = None             # residential, agricultural, forest, nature, ...
     zoning_name: Optional[str] = None        # name of the zone as published
     zoning_source: Optional[str] = None      # e.g. "gewestplan", "gemRUP"

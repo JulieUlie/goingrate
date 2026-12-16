@@ -170,6 +170,8 @@ const ENUMS = {
     'infrastructure', 'other'],
   location_precision: ['address', 'street', 'municipality'],
   status: ['for_sale', 'option', 'sold'],
+  heating: ['gas', 'electric', 'heat_pump', 'fuel_oil', 'wood', 'pellet', 'other'],
+  condition: ['new', 'good', 'to_be_done_up', 'to_renovate', 'to_restore'],
 };
 
 const blank = v => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
@@ -255,6 +257,9 @@ function parseScoreInput(raw, now) {
       facades: numIn(raw, 'facades', { min: 1, max: 4, int: true }),
       build_year: numIn(raw, 'build_year', { min: 1000, max: now.getUTCFullYear() + 10, int: true }),
       epc,
+      epc_kwh_m2: numIn(raw, 'epc_kwh_m2', { min: -1000, max: 5000 }),
+      heating: enumIn(raw, 'heating'),
+      condition: enumIn(raw, 'condition'),
       zoning: enumIn(raw, 'zoning'),
       zoning_name: textIn(raw, 'zoning_name'),
       flood_zone,
@@ -380,9 +385,9 @@ async function handleScore(request, url) {
 const MAX_BATCH = 60;
 const MAX_BATCH_BODY = 64 * 1024;
 const ITEM_FIELDS = new Set(['key', 'property_type', 'asking_price', 'nis', 'postcode', 'locality', 'street', 'number', 'id',
-  'living_area', 'plot_area', 'facades', 'build_year', 'epc', 'zoning', 'zoning_name', 'flood_zone', 'flood_p', 'flood_g',
-  'sale_type', 'auction_phase', 'price_kind', 'ownership', 'status', 'on_vacancy_register', 'deadline', 'cost_pct',
-  'description', 'location_precision', 'lat', 'lon']);
+  'living_area', 'plot_area', 'facades', 'build_year', 'epc', 'epc_kwh_m2', 'heating', 'condition', 'zoning', 'zoning_name',
+  'flood_zone', 'flood_p', 'flood_g', 'sale_type', 'auction_phase', 'price_kind', 'ownership', 'status', 'on_vacancy_register',
+  'deadline', 'cost_pct', 'description', 'location_precision', 'lat', 'lon']);
 
 async function handleBatch(request) {
   if (request.method !== 'POST') return fresh({ detail: 'method not allowed' }, 405, { allow: 'POST, OPTIONS' });

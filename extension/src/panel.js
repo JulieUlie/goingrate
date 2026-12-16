@@ -249,7 +249,45 @@
         h('h3', { id: 'gr-costs', text: t('costs.title') }),
         h('table', {}, h('tbody', {}, rows)),
         c.basis === 'expected' ? h('p', { class: 'note', text: t('costs.basisExpected') }) : null,
-        c.note ? h('p', { class: 'note', text: c.note }) : null);
+        c.note ? h('p', { class: 'note', text: c.note }) : null,
+        extraSection(c.extra));
+    }
+
+    // Costs beyond duties and notary, scaled by this home's living area, EPC and heating (API costs.extra).
+    function extraSection(x) {
+      if (!x || !Array.isArray(x.items) || !x.items.length) return null;
+      const num = v => typeof v === 'number' && Number.isFinite(v);
+      const fuelText = i => {
+        const f = t(`x.fuel.${i.fuel === 'electricity' ? 'electricity' : 'gas'}`);
+        return i.fuel_assumed ? t('x.fuelAssumed', { fuel: f }) : f;
+      };
+      const row = (label, amount, sub, cls) => h('tr', { class: cls || '' },
+        h('th', { scope: 'row' }, label, sub ? h('small', { class: 'x-sub', text: sub }) : null),
+        h('td', { text: amount }));
+      const rows = x.items.filter(i => i && num(i.amount)).map(i => {
+        if (i.key === 'mortgage_duty') {
+          return row(t('x.mortgage', { pct: I.pct(num(i.ltv) ? i.ltv : 0.8) }), eur.format(i.amount));
+        }
+        if (i.key === 'renovation') {
+          return row(t('x.renovation'), eur.format(i.amount),
+            t('x.renovationBasis', { m2: eur.format(i.per_m2), area: int.format(i.area), epc: i.epc }));
+        }
+        if (i.key === 'energy') {
+          const p = { kwh: int.format(i.kwh_m2), area: int.format(i.area), fuel: fuelText(i), epc: i.epc || '' };
+          return row(t('x.energy'), t('x.perYear', { v: eur.format(i.amount) }), t(i.kwh_source === 'label' ? 'x.kwhLabel' : 'x.energyBasis', p));
+        }
+        return row(i.label || i.key, eur.format(i.amount));
+      });
+      const a = x.all_in;
+      if (a && num(a.total)) {
+        rows.push(row(t('x.allIn'), eur.format(a.total), num(a.per_m2) ? `${eur.format(a.per_m2)}/m²` : null, 'cost-total'));
+      }
+      const ni = Array.isArray(x.not_included) ? x.not_included.map(k => t(`x.ni.${k}`)).join(', ') : '';
+      return h('section', { 'aria-labelledby': 'gr-extra' },
+        h('h3', { id: 'gr-extra', text: t('x.title') }),
+        h('table', {}, h('tbody', {}, rows)),
+        h('p', { class: 'note', text: t('x.note') }),
+        ni ? h('p', { class: 'note', text: t('x.notIncluded', { list: ni }) }) : null);
     }
 
     // No going rate available (e.g. Spain): asking price, price per m² and an explanation.

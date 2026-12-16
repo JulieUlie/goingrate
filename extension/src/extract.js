@@ -12,7 +12,8 @@
 
   // The only fields ever sent to the Going Rate API.
   const ALLOWED_FIELDS = ['property_type', 'asking_price', 'postcode', 'locality', 'street', 'number', 'living_area',
-    'plot_area', 'facades', 'build_year', 'epc', 'sale_type', 'price_kind', 'lat', 'lon', 'flood_p', 'flood_g'];
+    'plot_area', 'facades', 'build_year', 'epc', 'sale_type', 'price_kind', 'lat', 'lon', 'flood_p', 'flood_g',
+    'epc_kwh_m2', 'heating', 'condition'];
 
   // Immoweb subtypes (property.subtype) -> Going Rate property_type.
   const HOUSE = new Set(['HOUSE', 'VILLA', 'BUNGALOW', 'CHALET', 'COUNTRY_COTTAGE', 'FARMHOUSE', 'MANOR_HOUSE', 'MANSION',
@@ -72,6 +73,16 @@
     const m = s.match(/^(A\+\+|A\+|[A-G])(?=$|[_\-/])/);
     return m ? m[1] : null;
   }
+  // Immoweb heating types and building conditions -> the API's values (extra costs: energy, renovation).
+  const HEATING = { GAS: 'gas', ELECTRIC: 'electric', FUELOIL: 'fuel_oil', PELLET: 'pellet', WOOD: 'wood', SOLAR: 'other', CARBON: 'other' };
+  const CONDITION = { AS_NEW: 'new', JUST_RENOVATED: 'good', GOOD: 'good', TO_BE_DONE_UP: 'to_be_done_up', TO_RENOVATE: 'to_renovate',
+    TO_RESTORE: 'to_restore' };
+  function heatingOf(type, heatPump) {
+    if (heatPump === true) return 'heat_pump';
+    return HEATING[String(type || '').toUpperCase()] || null;
+  }
+  const conditionOf = v => CONDITION[String(v || '').toUpperCase()] || null;
+  const kwhM2 = v => (typeof v === 'number' && Number.isFinite(v) && v > -1000 && v < 5000 ? Math.round(v) : null);
   const floodScore = v => (typeof v === 'string' && /^[A-D]$/i.test(v.trim()) ? v.trim().toUpperCase() : null);
 
   function propertyType(type, subtype) {
@@ -139,6 +150,9 @@
       lon: inBelgium ? lon : null,
       flood_p: floodScore(f.flood_p),
       flood_g: floodScore(f.flood_g),
+      epc_kwh_m2: type === 'land' ? null : kwhM2(f.epc_kwh_m2),
+      heating: type === 'land' ? null : heatingOf(f.heating, f.heat_pump),
+      condition: type === 'land' ? null : conditionOf(f.condition),
     };
     return { status: 'ok', body: toRequest(body), info: { startingPrice: f.startingPrice === true, subjectToVat: f.subjectToVat === true } };
   }
@@ -149,7 +163,7 @@
     if (!c || typeof c !== 'object' || !c.property) return { status: 'unreadable' };
     const p = c.property, t = c.transaction || {}, f = c.flags || {}, sale = t.sale || {};
     const loc = p.location || {}, building = p.building || {}, land = p.land || {}, permit = p.constructionPermit || {};
-    const cert = t.certificates || {}, price = c.price || {};
+    const cert = t.certificates || {}, price = c.price || {}, energy = p.energy || {};
     const auction = isAuction(c);
     return fromFacts({
       notForSale: !!(t.type && !/SALE/i.test(t.type)),
@@ -165,6 +179,9 @@
       living_area: p.netHabitableSurface, plot_area: land.surface,
       facades: building.facadeCount, build_year: building.constructionYear,
       epc: cert.epcScore,
+      epc_kwh_m2: cert.primaryEnergyConsumptionPerSqm,
+      heating: energy.heatingType, heat_pump: energy.hasHeatPump,
+      condition: building.condition,
       auction,
       startingBid: !auction && isInteractiveSale(c) && sale.hasStartingPrice === true,
       startingPrice: sale.hasStartingPrice === true, subjectToVat: sale.isSubjectToVat === true,
@@ -232,7 +249,9 @@
   }
 
   // Fields with a fixed set of values; anything else is dropped.
-  const ENUMS = { sale_type: ['private', 'auction'], price_kind: ['asking', 'starting_bid'] };
+  const ENUMS = { sale_type: ['private', 'auction'], price_kind: ['asking', 'starting_bid'],
+    heating: ['gas', 'electric', 'heat_pump', 'fuel_oil', 'wood', 'pellet', 'other'],
+    condition: ['new', 'good', 'to_be_done_up', 'to_renovate', 'to_restore'] };
 
   // Copy only allow-listed, non-empty fields. This is the last gate before anything is sent.
   function toRequest(obj) {

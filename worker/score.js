@@ -127,7 +127,13 @@ function notaryCosts(price, scale, rules) {
   return { scale, ...parts, total: parts.fee + parts.admin + parts.vat + parts.disbursements };
 }
 
-export function totalCost(price, propertyType, saleType = 'private', statedPct = null, rules) {
+// 2 % for sales agreements before 1 Jan 2027, 3 % from then on (announced, SP 26021).
+function ownHomeRate(today, rules) {
+  if (today && today >= rules.own_home_2027_from) return rules.duties_own_home_2027;
+  return rules.duties_own_home;
+}
+
+export function totalCost(price, propertyType, saleType = 'private', statedPct = null, rules, today = null) {
   const scenarios = [];
   if (statedPct) {
     scenarios.push({ key: 'stated', label: `Cost provision stated by the seller (${pyRound(statedPct * 100)} %)`,
@@ -141,18 +147,76 @@ export function totalCost(price, propertyType, saleType = 'private', statedPct =
       + 'The sale conditions give the exact percentage.';
     return { price: pyRound(price), scenarios, note, verified: rules.verified };
   }
-  for (const [key, label, scale] of [['duties_standard', 'Standard rate (12 %)', 'J'],
-    ['duties_own_home', 'Only own home (2 %)', 'Jbis']]) {
+  const own = ownHomeRate(today, rules);
+  for (const [key, label, scale, rate] of [['duties_standard', 'Standard rate (12 %)', 'J', rules.duties_standard],
+    ['duties_own_home', `Only own home (${pyRound(own * 100)} %)`, 'Jbis', own]]) {
     if (key === 'duties_own_home' && propertyType === 'land') continue;   // building land never gets the reduced rate
     const notary = notaryCosts(price, scale, rules);
-    const duties = pyRound(price * rules[key]);
-    scenarios.push({ key, label, rate: rules[key], duties, notary, total: pyRound(price + duties + notary.total),
+    const duties = pyRound(price * rate);
+    scenarios.push({ key, label, rate, duties, notary, total: pyRound(price + duties + notary.total),
       extra_pct: pyRound((duties + notary.total) / price, 4) });
   }
-  let note = 'Estimate. The 2 % rate needs conditions (only home, full ownership, live there) and is '
-    + 'announced to become 3 % for agreements from 1 Jan 2027. New builds pay VAT instead.';
+  let note = own === rules.duties_own_home
+    ? 'Estimate. The 2 % rate needs conditions (only home, full ownership, live there). Sales agreements '
+      + 'signed from 1 Jan 2027 are announced to pay 3 %. New builds pay VAT instead.'
+    : 'Estimate. The own-home rate is 3 % for sales agreements from 1 Jan 2027 (2 % if signed before) and '
+      + 'needs conditions (only home, full ownership, live there). New builds pay VAT instead.';
   if (propertyType === 'land') note = 'Estimate. Building land always pays 12 %; the reduced rate does not apply.';
   return { price: pyRound(price), scenarios, note, verified: rules.verified };
+}
+
+const HEATING_FUEL = { gas: 'gas', electric: 'electricity', heat_pump: 'electricity' };
+const RENOVATE_CONDITIONS = ['to_renovate', 'to_restore'];
+const fixed = (x, nd) => pyRound(x, nd).toFixed(nd);
+
+// Costs beyond duties and notary, scaled by the property's own facts (costs.py extra_costs).
+export function extraCosts(propertyType, price, livingArea, facades, epc, epcKwhM2, heating, condition, rules) {
+  const items = [];
+  const loan = price * rules.mortgage_ltv;
+  const secured = loan * (1 + rules.mortgage_accessories);
+  items.push({ key: 'mortgage_duty', period: 'once', amount: pyRound(secured * rules.mortgage_duty),
+    loan: pyRound(loan), ltv: rules.mortgage_ltv, rate: rules.mortgage_duty,
+    label: 'Mortgage registration duty (1 %)',
+    basis: `On a loan of ${fixed(rules.mortgage_ltv * 100, 0)} % of the price plus `
+      + `${fixed(rules.mortgage_accessories * 100, 0)} % accessories. Skip it if you pay cash.` });
+  const area = (propertyType === 'house' || propertyType === 'apartment') && livingArea && livingArea > 0 ? livingArea : null;
+  if (area && rules.renovation_labels.includes(epc)) {
+    const k = propertyType === 'apartment' ? 'apartment' : (facades === 2 ? 'house_23' : 'house_4');
+    const perM2 = pyRound(rules.renovation_m2[k] * (1 + rules.renovation_vat), 2);
+    items.push({ key: 'renovation', period: 'within_6_years', amount: pyRound(perM2 * area),
+      per_m2: perM2, area, epc, model: k,
+      label: `Renovation to EPC D (required within 6 years, from ${epc})`,
+      basis: `EUR ${fixed(perM2, 0)}/m2 x ${fixed(area, 0)} m2 living area, incl. 6 % VAT `
+        + `(${rules.renovation_source}, figures for label F).` });
+  }
+  const fuel = heating == null ? 'gas' : HEATING_FUEL[heating];
+  let kwhM2 = null, kwhSource = null;
+  if (epcKwhM2 !== null && epcKwhM2 !== undefined) { kwhM2 = Math.max(0, Number(epcKwhM2)); kwhSource = 'listing'; }
+  else if (epc && Object.prototype.hasOwnProperty.call(rules.epc_kwh_m2, epc)) { kwhM2 = rules.epc_kwh_m2[epc]; kwhSource = 'label'; }
+  if (area && fuel && kwhM2 !== null) {
+    const finalKwh = kwhM2 * area / rules.primary_factor[fuel];
+    const priceKwh = rules.energy_price[fuel];
+    items.push({ key: 'energy', period: 'year', amount: pyRound(finalKwh * priceKwh),
+      kwh_m2: pyRound(kwhM2), kwh_source: kwhSource, epc, area, fuel,
+      fuel_assumed: heating == null, price_kwh: priceKwh,
+      label: 'Energy for heating and hot water (per year)',
+      basis: `${fixed(kwhM2, 0)} kWh/m2 (${kwhSource === 'listing' ? 'EPC figure' : `middle of label ${epc}`})`
+        + ` x ${fixed(area, 0)} m2, ${fuel}${heating == null ? ' (assumed)' : ''} at `
+        + `EUR ${fixed(priceKwh, 3)}/kWh (${rules.energy_source}). Theoretical EPC use.` });
+  }
+  const once = items.filter(i => i.period !== 'year').reduce((a, i) => a + i.amount, 0);
+  const yearly = items.filter(i => i.period === 'year').reduce((a, i) => a + i.amount, 0);
+  const notIncluded = ['property_tax', 'upkeep', 'insurance'];
+  if (RENOVATE_CONDITIONS.includes(condition)) notIncluded.unshift('general_renovation');
+  return { items, once_total: once, yearly_total: yearly, not_included: notIncluded };
+}
+
+// Price + duties/notary (own-home scenario if there is one) + one-off extra costs.
+function allIn(costs, extra, area) {
+  if (!costs.scenarios.length) return null;
+  const sc = costs.scenarios.find(s => s.key === 'duties_own_home') || costs.scenarios[0];
+  const total = sc.total + extra.once_total;
+  return { scenario: sc.key, total, per_m2: area ? pyRound(total / area) : null };
 }
 
 // ---------------------------------------------------------------- flags.py
@@ -416,9 +480,14 @@ export function scoreListing(listing, model, now = new Date()) {
   const useExpected = band === 'not_comparable' && expected !== null && expected > l.asking_price
     && l.price_kind !== 'regulated'
     && (l.sale_type === 'auction' || l.price_kind === 'minimum_bid' || l.price_kind === 'starting_bid');
-  const costs = totalCost(useExpected ? expected : l.asking_price, l.property_type, l.sale_type, l.cost_pct ?? null,
-    method.costs);
+  const costPrice = useExpected ? expected : l.asking_price;
+  const today = new Date(nowMs(now)).toISOString().slice(0, 10);
+  const costs = totalCost(costPrice, l.property_type, l.sale_type, l.cost_pct ?? null, method.costs, today);
   costs.basis = useExpected ? 'expected' : 'asking';
+  const extra = extraCosts(l.property_type, costPrice, l.living_area ?? null, l.facades ?? null, l.epc ?? null,
+    l.epc_kwh_m2 ?? null, l.heating ?? null, l.condition ?? null, method.costs.extra);
+  extra.all_in = allIn(costs, extra, plotOnly ? null : areaOf(l));
+  costs.extra = extra;
 
   return {
     listing_id: l.id ?? null,

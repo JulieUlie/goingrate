@@ -9,12 +9,12 @@ noisy baseline does not paint a listing green or red.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Optional
 
 from ..models import Baseline, Flag, Listing, ScoreResult
 from .baseline import REF_AREA, StatsIndex, compute_baseline
-from .costs import total_cost
+from .costs import all_in, extra_costs, total_cost
 from .flags import comparability, risk_flags, risk_level
 from .hedonic import DEFAULT_ASK_MARGIN, DEFAULT_COEFS, REF_PLOT_BY_KEY, Coefficients, adjustment
 
@@ -96,9 +96,14 @@ class Scorer:
         use_expected = band == "not_comparable" and expected is not None and expected > listing.asking_price \
             and listing.price_kind != "regulated" \
             and (listing.sale_type == "auction" or listing.price_kind in ("minimum_bid", "starting_bid"))
-        costs = total_cost(expected if use_expected else listing.asking_price, listing.property_type, listing.sale_type,
-                           listing.cost_pct)
+        cost_price = expected if use_expected else listing.asking_price
+        today = (now or datetime.now(timezone.utc)).date()
+        costs = total_cost(cost_price, listing.property_type, listing.sale_type, listing.cost_pct, today)
         costs["basis"] = "expected" if use_expected else "asking"
+        extra = extra_costs(listing.property_type, cost_price, listing.living_area, listing.facades, listing.epc,
+                            listing.epc_kwh_m2, listing.heating, listing.condition)
+        extra["all_in"] = all_in(costs, extra, None if plot_only else listing.area)
+        costs["extra"] = extra
 
         return ScoreResult(
             listing_id=listing.id,

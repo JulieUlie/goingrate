@@ -31,6 +31,14 @@ test.describe('parity with the Python scorer', () => {
         expect(Math.abs(s.total - py.costs.scenarios[i].total)).toBeLessThanOrEqual(1);
       });
       expect(js.costs.note).toBe(py.costs.note);
+      expect(js.costs.scenarios.map((s: any) => s.label)).toEqual(py.costs.scenarios.map((s: any) => s.label));
+      // extra costs (mortgage duty, renovation obligation, energy): same items, texts and amounts (±1)
+      const je = js.costs.extra, pe = py.costs.extra;
+      expect(je.items.map((i: any) => [i.key, i.period, i.label, i.basis])).toEqual(pe.items.map((i: any) => [i.key, i.period, i.label, i.basis]));
+      je.items.forEach((i: any, n: number) => expect(Math.abs(i.amount - pe.items[n].amount), i.key).toBeLessThanOrEqual(1));
+      expect(je.not_included).toEqual(pe.not_included);
+      expect(je.all_in?.scenario).toEqual(pe.all_in?.scenario);
+      if (pe.all_in) expect(Math.abs(je.all_in.total - pe.all_in.total)).toBeLessThanOrEqual(2);
       expect(Object.keys(js)).toEqual(Object.keys(py));
     });
   }

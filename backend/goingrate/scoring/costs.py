@@ -10,9 +10,23 @@ Sources (checked 25 Nov 2026):
 - Notary scales J / Jbis and admin costs, Royal Decree 16 Dec 1950, consolidated 9 Feb 2026:
   https://www.notaris.be/sites/default/files/files/2026-02/20260209%20-%20Tariefbesluit%20geconsolideerde%20versie%20NL_0.pdf
 Check a real case with the notaries' calculator; disbursements are an estimate.
+
+Extra costs (v17, verified 16 Dec 2026), scaled by the property's own facts (living area, EPC, heating):
+- Mortgage establishment duty 1 % of the secured sum (loan + accessories, banks add 5-10 %):
+  https://www.vlaanderen.be/belastingen-en-begroting/vlaamse-belastingen/registratiebelasting/recht-op-hypotheekvestiging
+- 3 % own-home rate for sales agreements from 1 Jan 2027 (agreement date counts; administrative position,
+  pending decree): https://www.vlaanderen.be/vlaamse-belastingdienst/sp26021
+- Renovation to label D: CFP Green Buildings cost per model home (F -> D, excl. VAT, 6 % VAT assumed),
+  ING Belgie / Realo / CFP study, March 2024: terraced 145 m2 EUR 7,000; detached 175 m2 EUR 8,000;
+  apartment 95 m2 EUR 20,000. Here per m2 of living area.
+- Energy: EPC primary energy (kWh/m2/year) x living area; Flemish residential label bands of 100 kWh/m2
+  (A 0-100 ... F > 500) when the listing gives no figure; primary-energy factor 2.5 for electricity;
+  VREG average yearly bills (gas EUR 1,242 for 23,260 kWh, Jan 2026; electricity EUR 1,255 for 3,500 kWh,
+  Apr 2026) as an all-in price per kWh.
 """
 from __future__ import annotations
 
+from datetime import date
 from typing import Optional
 
 _BREAKS = [7_500, 10_000, 12_500, 15_495, 18_595, 186_005, 249_905, None]
@@ -28,7 +42,22 @@ RULES = {
     "vat": 0.21,
     "disbursements_estimate": 350.0,   # searches, mortgage office, "recht op geschrift" (estimate)
     "public_sale_extra": 0.15,         # buyer costs on top of the price at an auction, at 12 % duties (approx.)
-    "verified": "2026-11-25",
+    "own_home_2027_from": "2027-01-01",   # agreements signed from this date: 3 % (SP 26021)
+    "verified": "2026-12-16",
+}
+
+EXTRA = {
+    "mortgage_ltv": 0.80,                 # assumption: a loan of 80 % of the price
+    "mortgage_accessories": 0.10,         # banks register 5-10 % on top of the loan
+    "mortgage_duty": 0.01,                # Flemish mortgage establishment duty
+    "renovation_m2": {"house_23": 48.28, "house_4": 45.71, "apartment": 210.53},   # EUR/m2 F -> D, excl. VAT
+    "renovation_vat": 0.06,
+    "renovation_labels": ["E", "F", "G"],
+    "epc_kwh_m2": {"A++": 0, "A+": 0, "A": 50, "B": 150, "C": 250, "D": 350, "E": 450, "F": 550, "G": 550},
+    "energy_price": {"gas": 0.0534, "electricity": 0.3586},   # EUR per kWh, VREG average bills 2026
+    "primary_factor": {"gas": 1.0, "electricity": 2.5},
+    "renovation_source": "ING Belgium / Realo / CFP Green Buildings, March 2024",
+    "energy_source": "VREG average household bills, 2026",
 }
 
 
@@ -54,8 +83,15 @@ def notary_costs(price: float, scale: str = "J") -> dict:
     return {"scale": scale, **parts, "total": sum(parts.values())}   # the shown parts add up
 
 
+def own_home_rate(today: Optional[date] = None) -> float:
+    """2 % for sales agreements before 1 Jan 2027, 3 % from then on (announced, SP 26021)."""
+    if today is not None and today.isoformat() >= RULES["own_home_2027_from"]:
+        return RULES["duties_own_home_2027"]
+    return RULES["duties_own_home"]
+
+
 def total_cost(price: float, property_type: str, sale_type: str = "private",
-               stated_pct: Optional[float] = None) -> dict:
+               stated_pct: Optional[float] = None, today: Optional[date] = None) -> dict:
     """Costs on top of the price, for the standard and the only-own-home scenario.
 
     stated_pct: the cost provision the seller publishes (e.g. 0.14 at government sales).
@@ -74,17 +110,84 @@ def total_cost(price: float, property_type: str, sale_type: str = "private",
                 "The sale conditions give the exact percentage.")
         return {"price": round(price), "scenarios": scenarios, "note": note, "verified": RULES["verified"]}
 
-    for key, label, scale in (("duties_standard", "Standard rate (12 %)", "J"),
-                              ("duties_own_home", "Only own home (2 %)", "Jbis")):
+    own = own_home_rate(today)
+    for key, label, scale, rate in (("duties_standard", "Standard rate (12 %)", "J", RULES["duties_standard"]),
+                                    ("duties_own_home", f"Only own home ({own * 100:.0f} %)", "Jbis", own)):
         if key == "duties_own_home" and property_type == "land":
             continue                                   # building land never gets the reduced rate
         notary = notary_costs(price, scale)
-        duties = round(price * RULES[key])
-        scenarios.append({"key": key, "label": label, "rate": RULES[key], "duties": duties,
+        duties = round(price * rate)
+        scenarios.append({"key": key, "label": label, "rate": rate, "duties": duties,
                           "notary": notary, "total": round(price + duties + notary["total"]),
                           "extra_pct": round((duties + notary["total"]) / price, 4)})
-    note = ("Estimate. The 2 % rate needs conditions (only home, full ownership, live there) and is "
-            "announced to become 3 % for agreements from 1 Jan 2027. New builds pay VAT instead.")
+    if own == RULES["duties_own_home"]:
+        note = ("Estimate. The 2 % rate needs conditions (only home, full ownership, live there). Sales agreements "
+                "signed from 1 Jan 2027 are announced to pay 3 %. New builds pay VAT instead.")
+    else:
+        note = ("Estimate. The own-home rate is 3 % for sales agreements from 1 Jan 2027 (2 % if signed before) and "
+                "needs conditions (only home, full ownership, live there). New builds pay VAT instead.")
     if property_type == "land":
         note = "Estimate. Building land always pays 12 %; the reduced rate does not apply."
     return {"price": round(price), "scenarios": scenarios, "note": note, "verified": RULES["verified"]}
+
+
+HEATING_FUEL = {None: "gas", "gas": "gas", "electric": "electricity", "heat_pump": "electricity"}
+RENOVATE_CONDITIONS = ("to_renovate", "to_restore")
+
+
+def extra_costs(property_type: str, price: float, living_area: Optional[float] = None, facades: Optional[int] = None,
+                epc: Optional[str] = None, epc_kwh_m2: Optional[float] = None, heating: Optional[str] = None,
+                condition: Optional[str] = None, rules: dict = EXTRA) -> dict:
+    """Costs beyond duties and notary, scaled by the property's own facts.
+
+    once: mortgage duty (on an assumed 80 % loan) and the renovation the EPC obligation requires;
+    per year: energy from the EPC figure x living area. Every item says what it was based on.
+    """
+    items = []
+    loan = price * rules["mortgage_ltv"]
+    secured = loan * (1 + rules["mortgage_accessories"])
+    items.append({"key": "mortgage_duty", "period": "once", "amount": round(secured * rules["mortgage_duty"]),
+                  "loan": round(loan), "ltv": rules["mortgage_ltv"], "rate": rules["mortgage_duty"],
+                  "label": "Mortgage registration duty (1 %)",
+                  "basis": f"On a loan of {rules['mortgage_ltv'] * 100:.0f} % of the price plus "
+                           f"{rules['mortgage_accessories'] * 100:.0f} % accessories. Skip it if you pay cash."})
+    area = living_area if property_type in ("house", "apartment") and living_area and living_area > 0 else None
+    if area and epc in rules["renovation_labels"]:
+        k = "apartment" if property_type == "apartment" else ("house_23" if facades == 2 else "house_4")
+        per_m2 = round(rules["renovation_m2"][k] * (1 + rules["renovation_vat"]), 2)
+        items.append({"key": "renovation", "period": "within_6_years", "amount": round(per_m2 * area),
+                      "per_m2": per_m2, "area": area, "epc": epc, "model": k,
+                      "label": f"Renovation to EPC D (required within 6 years, from {epc})",
+                      "basis": f"EUR {per_m2:.0f}/m2 x {area:.0f} m2 living area, incl. 6 % VAT "
+                               f"({rules['renovation_source']}, figures for label F)."})
+    fuel = HEATING_FUEL.get(heating)
+    kwh_m2, kwh_source = None, None
+    if epc_kwh_m2 is not None:
+        kwh_m2, kwh_source = max(0.0, float(epc_kwh_m2)), "listing"
+    elif epc in rules["epc_kwh_m2"]:
+        kwh_m2, kwh_source = float(rules["epc_kwh_m2"][epc]), "label"
+    if area and fuel and kwh_m2 is not None:
+        final_kwh = kwh_m2 * area / rules["primary_factor"][fuel]
+        price_kwh = rules["energy_price"][fuel]
+        items.append({"key": "energy", "period": "year", "amount": round(final_kwh * price_kwh),
+                      "kwh_m2": round(kwh_m2), "kwh_source": kwh_source, "epc": epc, "area": area, "fuel": fuel,
+                      "fuel_assumed": heating is None, "price_kwh": price_kwh,
+                      "label": "Energy for heating and hot water (per year)",
+                      "basis": f"{kwh_m2:.0f} kWh/m2 ({'EPC figure' if kwh_source == 'listing' else 'middle of label ' + epc})"
+                               f" x {area:.0f} m2, {fuel}{' (assumed)' if heating is None else ''} at "
+                               f"EUR {price_kwh:.3f}/kWh ({rules['energy_source']}). Theoretical EPC use."})
+    once = sum(i["amount"] for i in items if i["period"] != "year")
+    yearly = sum(i["amount"] for i in items if i["period"] == "year")
+    not_included = ["property_tax", "upkeep", "insurance"]
+    if condition in RENOVATE_CONDITIONS:
+        not_included.insert(0, "general_renovation")
+    return {"items": items, "once_total": once, "yearly_total": yearly, "not_included": not_included}
+
+
+def all_in(costs: dict, extra: dict, area: Optional[float]) -> Optional[dict]:
+    """Price + duties/notary (own-home scenario if there is one) + one-off extra costs."""
+    if not costs["scenarios"]:
+        return None
+    sc = next((s for s in costs["scenarios"] if s["key"] == "duties_own_home"), costs["scenarios"][0])
+    total = sc["total"] + extra["once_total"]
+    return {"scenario": sc["key"], "total": total, "per_m2": round(total / area) if area else None}

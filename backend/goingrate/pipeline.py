@@ -14,7 +14,7 @@ from .config import DATA_DIR, INCLUDED_PROVINCES
 from .geo import MUNICIPALITIES, PROVINCES
 from .models import Listing
 from .scoring.baseline import REF_AREA, StatsIndex
-from .scoring.costs import RULES
+from .scoring.costs import EXTRA, RULES
 from .scoring.hedonic import DEFAULT_ASK_MARGIN, DEFAULT_COEFS
 from .scoring.score import FAIR_BAND, Scorer
 
@@ -68,7 +68,7 @@ def export(out_dir: Path, as_of: Optional[date] = None) -> dict:
         "disclaimer": DISCLAIMER,
         "method": {"fair_band": FAIR_BAND, "strong_multiplier": STRONG_MULTIPLIER, "ref_area": REF_AREA,
                    "ref_plot": REF_PLOT_BY_KEY, "ask_margin": DEFAULT_ASK_MARGIN,
-                   "coefficients": DEFAULT_COEFS.to_dict(), "costs": {**RULES, "breaks": _BREAKS}},
+                   "coefficients": DEFAULT_COEFS.to_dict(), "costs": {**RULES, "breaks": _BREAKS, "extra": EXTRA}},
         "sources": [asdict(s) for s in SOURCES],
         "counts": {"municipalities": len(munis)},
     }
@@ -120,6 +120,13 @@ def parity_cases(out: Path) -> int:
              price_kind="regulated", asking_price=95_000, location_precision="street"),
         dict(id="P18", property_type="apartment", nis="44021", living_area=82, epc="B", build_year=2024, zoning="residential",
              price_kind="regulated", asking_price=210_000),
+        # details the extension reads from Immoweb: EPC kWh/m2, heating, condition (extra costs)
+        dict(id="P19", property_type="house", nis="11002", living_area=165, plot_area=420, facades=2, epc="F", epc_kwh_m2=612,
+             heating="electric", condition="to_renovate", build_year=1958, asking_price=265_000),
+        dict(id="P20", property_type="apartment", nis="44021", living_area=72, epc="E", epc_kwh_m2=455.5,
+             heating="heat_pump", condition="good", build_year=1972, asking_price=175_000),
+        dict(id="P21", property_type="house", nis="12025", living_area=130, plot_area=300, facades=4, epc="C",
+             heating="fuel_oil", condition="to_be_done_up", build_year=1985, asking_price=310_000),
     ]
     out_rows = []
     for c in cases:

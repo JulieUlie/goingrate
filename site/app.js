@@ -342,7 +342,31 @@
         <tr><th>${t('c_notary')}</th><td>${eur.format(s.notary.total)}</td></tr>
         <tr class="total"><th>${t('c_total_pct', { p: (s.extra_pct * 100).toFixed(1) })}</th><td>${eur.format(s.total)}</td></tr></table></div>`;
     }).join('');
-    return `<section class="section"><h3>${t('costs_h')}</h3><div class="costs">${rows}</div><p class="note">${esc(c.note)}</p></section>`;
+    return `<section class="section"><h3>${t('costs_h')}</h3><div class="costs">${rows}</div><p class="note">${esc(c.note)}</p></section>${extraHtml(c.extra)}`;
+  }
+
+  // Costs beyond duties and notary, scaled by the home's living area, EPC and heating (API costs.extra).
+  function extraHtml(x) {
+    if (!x?.items?.length) return '';
+    const num = v => typeof v === 'number' && Number.isFinite(v);
+    const sub = s => (s ? `<small class="x-sub">${esc(s)}</small>` : '');
+    const row = (label, amount, detail, cls = '') => `<tr class="${cls}"><th>${esc(label)}${sub(detail)}</th><td>${esc(amount)}</td></tr>`;
+    const fuel = i => {
+      const f = t(i.fuel === 'electricity' ? 'x_fuel_electricity' : 'x_fuel_gas');
+      return i.fuel_assumed ? t('x_fuelAssumed', { fuel: f }) : f;
+    };
+    const rows = x.items.filter(i => num(i?.amount)).map(i => {
+      if (i.key === 'mortgage_duty') return row(t('x_mortgage', { pct: `${Math.round((num(i.ltv) ? i.ltv : 0.8) * 100)}%` }), eur.format(i.amount));
+      if (i.key === 'renovation') return row(t('x_renovation'), eur.format(i.amount),
+        t('x_renovationBasis', { m2: eur.format(i.per_m2), area: int.format(i.area), epc: i.epc }));
+      if (i.key === 'energy') return row(t('x_energy'), t('x_perYear', { v: eur.format(i.amount) }),
+        t(i.kwh_source === 'label' ? 'x_kwhLabel' : 'x_energyBasis', { kwh: int.format(i.kwh_m2), area: int.format(i.area), fuel: fuel(i), epc: i.epc || '' }));
+      return row(i.label || i.key, eur.format(i.amount));
+    });
+    if (num(x.all_in?.total)) rows.push(row(t('x_allIn'), eur.format(x.all_in.total), num(x.all_in.per_m2) ? `${eur.format(x.all_in.per_m2)}/m²` : '', 'total'));
+    const ni = (x.not_included || []).map(k => t(`x_ni_${k}`)).join(', ');
+    return `<section class="section x-costs"><h3>${t('x_title')}</h3><table class="kv">${rows.join('')}</table>
+      <p class="note">${esc(t('x_note'))}</p>${ni ? `<p class="note">${esc(t('x_notIncluded', { list: ni }))}</p>` : ''}</section>`;
   }
 
   function contextHtml(d) {

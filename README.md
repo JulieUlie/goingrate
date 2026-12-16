@@ -141,6 +141,10 @@ On phones the filter inputs and sort select use 16px text (no iOS zoom) and are 
 ## What changed in v15 (11 Dec 2026): Italy
 Extension 1.8 (1.8.1): Idealista.it and Immobiliare.it listings get the price per m², the ISTAT house price trend for their area (or for Rome, Milan and Turin) and the watchlist; new-build project pages with many units get the "New-build project" note (1.8.1, found in a live check). Guide, map and extension are now also in Italian. 185 Playwright tests pass.
 
+## What changed in v17 (16 Dec 2026): more costs
+
+The total cost now adds the mortgage registration duty (1 % on an assumed 80 % loan), the renovation to EPC D required for labels E/F/G (per m² of living area, ING/Realo/CFP March 2024, 6 % VAT) and the yearly energy bill (EPC kWh/m² × living area, gas or electricity at VREG 2026 average prices), plus an all-in total. The own-home duty is 3 % for agreements from 1 Jan 2027 (SP 26021). The extension (1.9.0) also sends the EPC kWh/m², heating type and condition. Rules and sources: backend/goingrate/scoring/costs.py.
+
 ## What changed in v16 (14 Dec 2026): buttons and panels
 - **Listing details:** one primary button to the listing; "Also listed on …" links are now quiet secondary buttons instead of three equally loud outlines.
 - **Phone:** the active-filter chips run in one row that scrolls sideways, so the filter bar no longer covers half the map; the list head wraps (count and "Map" on top, sort menu below), so the Map button is no longer cut off; the filter/list sheet has a visible top edge.

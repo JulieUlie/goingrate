@@ -101,6 +101,8 @@ h3 { font-size: 13px; font-weight: 600; margin: 12px 0 6px; text-transform: none
 .flag span { color: var(--ink-2); }
 .none { color: var(--ink-3); font-size: 13px; margin: 0; }
 .cost-total td, .cost-total th { font-weight: 600; color: var(--ink); }
+.x-sub { display: block; font-weight: 400; font-size: 12px; color: var(--ink-3); }
+.cost-total .x-sub { font-weight: 400; }
 .msg { margin: 0; }
 .msg-title { font-weight: 600; font-size: 16px; margin: 0 0 4px; }
 .retry {
