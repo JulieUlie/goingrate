@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler dev --port 8133 --ip 127.0.0.1",
     "test": "playwright test",
-    "test:py": "cd backend && .venv/Scripts/python -m pytest -q",
+    "test:py": "node scripts/pytest.mjs",
     "export": "cd backend && .venv/Scripts/python -m goingrate.cli export",
     "deploy": "wrangler deploy",
     "build:postman": "node scripts/build-collection.mjs",
