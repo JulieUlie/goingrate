@@ -147,6 +147,7 @@ Extension 1.8 (1.8.1): Idealista.it and Immobiliare.it listings get the price pe
 - **Guide page:** the download button's white text now has 5.1:1 contrast in dark mode (was 3.7:1); buttons, language switch and theme toggle respond to hover.
 - Filter chips and list rows respond to hover. The extension is unchanged.
 - **Tests:** the extension tests can run in Edge with `EXT_CHANNEL=msedge` when Playwright's own Chromium will not start (see Tests). 184 Playwright tests pass; the guide-screenshot test only runs with `GUIDE_SHOTS`.
+- **Tests (16 Dec):** 14 screen-format tests for the extension (see Tests), green in Chromium and Edge. 198 Playwright tests pass.
 
 ## Structure
 
@@ -161,7 +162,7 @@ backend/                 Python 3.14: ingestion, scoring, FastAPI
 worker/index.js          The same API on Cloudflare Workers: model.json (going rates) + live listings from KV + /api/score
 extension/               Chrome/Edge extension: Going Rate panel on Immoweb listing pages
 site/                    Leaflet front end (responsive: desktop, tablet, phone)
-tests/                   Playwright: API, scoring, desktop UI, tablet, phone and extension (185 tests)
+tests/                   Playwright: API, scoring, desktop UI, tablet, phone and extension (199 tests)
 ```
 
 ## Run locally
@@ -179,7 +180,7 @@ python -m venv .venv && .venv/Scripts/pip install fastapi uvicorn pytest numpy h
 cd ..
 npm install
 npm run dev                                                   # Worker + site on :8133
-npx playwright test                                           # 185 tests (starts wrangler on :8134)
+npx playwright test                                           # 199 tests (starts wrangler on :8134)
 ```
 
 ## Tests
@@ -194,12 +195,13 @@ npx playwright test                                           # 185 tests (start
   - Blocked sources.
   - Every listing adapter on synthetic pages (fictitious values), the combined run (failure isolation, cross-source dedupe) and charset decoding.
   - The API, including the EPC filter.
-- **Playwright (185):**
+- **Playwright (199):**
   - API filters, validation and the flags rule.
   - Desktop map, detail, filters, deep links, About and map layers.
   - Default filters visible on entry, dark/light theme, and axe accessibility scans in both themes.
   - Tablet and phone: drawer, bottom sheet, no sideways scrolling, tap targets.
-  - Extension (76): loaded unpacked into Chromium, on synthetic pages with a mocked API. If Playwright's Chromium will not start on a machine, run them in Edge: `EXT_CHANNEL=msedge npx playwright test --project=extension` (Edge still loads unpacked extensions; branded Chrome no longer does).
+  - Extension (90): loaded unpacked into Chromium, on synthetic pages with a mocked API. If Playwright's Chromium will not start on a machine, run them in Edge: `EXT_CHANNEL=msedge npx playwright test --project=extension` (Edge still loads unpacked extensions; branded Chrome no longer does).
+  - Screen formats (14 of the 90): the listing panel and the search badges load and stay fully on screen at the most used desktop and laptop sizes, as the page area inside the browser: Full HD, Full HD at 125% scaling, 1366×768, MacBook Air 1440×900, 1280×720 (HD at 150%), QHD 2560×1440 and a half-screen window. Short or narrow windows start collapsed; opened, the panel's last line can still be scrolled into view. Phones and tablets are not covered because mobile Chrome and Safari take no extensions.
 - **Postman / Newman (31 requests, 164 assertions):** `postman/goingrate.postman_collection.json`, generated from readable JS by `npm run build:postman` (`scripts/build-collection.mjs`).
   - Folders: meta, listings (filters, bounding box, detail), municipalities, score, batch score, live price trends (INE, ISTAT) and errors (400, 404, 405).
   - Every response: status, JSON schema, the business rules (every result respects its filter, score = (going rate − asking price) / going rate, the cost scenarios add up, a bad batch item fails alone), the time budget and CORS.

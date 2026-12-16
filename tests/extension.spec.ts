@@ -1767,6 +1767,73 @@ test.describe('languages', () => {
   });
 });
 
+// ------------------------------------------------------------------ screen formats
+// The extension runs in desktop Chrome and Edge only (mobile Chrome and Safari on iOS take no extensions), so the
+// formats are the most used desktop/laptop screens, as the page area left inside the browser window
+// (screen minus taskbar, tabs and address bar, about 127 px), plus a half-screen snapped window.
+const FORMATS = [
+  { name: 'Full HD 1920×1080', width: 1920, height: 953 },
+  { name: 'Full HD at 125% scaling (1536×864)', width: 1536, height: 737 },
+  { name: 'HD laptop 1366×768', width: 1366, height: 641 },
+  { name: 'MacBook Air 1440×900', width: 1440, height: 789 },
+  { name: 'HD at 150% scaling (1280×720)', width: 1280, height: 593 },
+  { name: 'QHD 2560×1440', width: 2560, height: 1313 },
+  { name: 'Half-screen window on Full HD', width: 960, height: 953 },
+];
+const inside = (b: { x: number; y: number; width: number; height: number }, w: number, h: number) => {
+  expect(b.x).toBeGreaterThanOrEqual(0);
+  expect(b.y).toBeGreaterThanOrEqual(0);
+  expect(b.x + b.width).toBeLessThanOrEqual(w);
+  expect(b.y + b.height).toBeLessThanOrEqual(h);
+};
+
+test.describe('screen formats', () => {
+  for (const f of FORMATS) {
+    test(`listing panel loads and fits: ${f.name}`, async ({ page, open }) => {
+      await page.setViewportSize({ width: f.width, height: f.height });
+      await open(HOUSE_URL, listing());
+      const p = panel(page);
+      await expect(p.locator('.chip')).toHaveText('−12%');
+      const startsCollapsed = f.width < 1024 || f.height < 700;
+      const toggle = p.getByRole('button', { name: startsCollapsed ? 'Show Going Rate details' : 'Hide Going Rate details' });
+      await expect(toggle).toHaveAttribute('aria-expanded', String(!startsCollapsed));
+      inside((await p.locator('.card').boundingBox())!, f.width, f.height);
+      if (startsCollapsed) await toggle.click();
+      await expect(big(page)).toHaveText('12% under the going rate');
+      // Opened, the whole card stays on screen (its body scrolls) and in the bottom-right corner.
+      const box = (await p.locator('.card').boundingBox())!;
+      inside(box, f.width, f.height);
+      expect(box.x + box.width).toBeGreaterThan(f.width - 40);
+      expect(box.width).toBeLessThanOrEqual(342);
+      // The last part of the panel can be scrolled into view and the page's own button stays clickable.
+      const disclaimer = p.getByText('Not investment advice');
+      await disclaimer.scrollIntoViewIfNeeded();
+      inside((await disclaimer.boundingBox())!, f.width, f.height);
+      await page.locator('#contact').click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    });
+
+    test(`search badges load and popovers fit: ${f.name}`, async ({ page, context, batch }) => {
+      await page.setViewportSize({ width: f.width, height: f.height });
+      const ids = [91000031, 91000032, 91000033];
+      await openSearch(context, page, ids.map(id => ({ id, price: '€ 300.000' })));
+      for (const id of ids) await expect(badge(page, id)).toHaveText('−12% under');
+      expect(batch.calls.length).toBeGreaterThanOrEqual(1);
+      for (const id of ids) {
+        const b = (await badge(page, id).boundingBox())!, card = (await page.locator(`#result_${id}`).boundingBox())!;
+        expect(b.x).toBeGreaterThanOrEqual(card.x);
+        expect(b.x + b.width).toBeLessThanOrEqual(card.x + card.width + 1);
+      }
+      const last = ids[ids.length - 1];
+      await badge(page, last).scrollIntoViewIfNeeded();
+      await badge(page, last).click();
+      await expect(pop(page, last)).toBeVisible();
+      inside((await pop(page, last).boundingBox())!, f.width, f.height);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
 // guide screenshots (synthetic pages only): written to site/img/guide/ when GUIDE_SHOTS=1
 test('guide screenshots', async ({ context, page, api, open }) => {
   test.skip(!process.env.GUIDE_SHOTS, 'only when rendering the guide images');
