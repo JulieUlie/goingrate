@@ -62,7 +62,9 @@
     if (x.duties !== null) lines.push(`${t('wl.txtDuties', { pct: I.pct(x.rate || 0) })}: ${eur.format(x.duties)}`);
     if (x.notary !== null) lines.push(`${t('wl.txtNotary')}: ${eur.format(x.notary)}`);
     for (const i of x.items) lines.push(`${t(LINE[i.key], { pct: '80 %' })}: ${per(i)}`);
-    lines.push('', `${t('x.allIn')}: ${eur.format(x.all_in)}${x.per_m2 ? ` (${eur.format(x.per_m2)}/m²)` : ''}`);
+    if (x.indicative) lines.splice(3, 0, t('wl.indicativeLong'));
+    lines.push('');
+    if (x.all_in) lines.push(`${t('x.allIn')}: ${eur.format(x.all_in)}${x.per_m2 ? ` (${eur.format(x.per_m2)}/m²)` : ''}`);
     if (x.cash_needed !== null && x.loan) lines.push(`${t('x.cashNeeded')}: ${eur.format(x.cash_needed)} (${t('x.cashBasis', { loan: eur.format(x.loan) })})`);
     if (x.monthly_total !== null) lines.push(`${t('x.monthly')}: ${t('x.perMonth', { v: eur.format(x.monthly_total) })} (${t('x.monthlyBasis')})`);
     if (x.rate_pct !== null) lines.push(t('wl.txtRate', { rate: String(x.rate_pct), period: x.rate_period || '', years: String(x.years || '') }));
@@ -94,9 +96,10 @@
       el('summary', { text: t('wl.history', { n: String(e.history.length) }) }),
       el('ol', {}, e.history.map(p => el('li', { text: t('wl.histItem', { date: date(p.at), price: eur.format(p.price) }) })))) : null;
     const x = e.estimate;
-    const est = x ? el('p', { class: 'facts estimate', text: t('wl.estimate', { date: date(x.at), all: eur.format(x.all_in),
-      cash: x.cash_needed !== null ? eur.format(x.cash_needed) : '—',
-      month: x.monthly_total !== null ? t('x.perMonth', { v: eur.format(x.monthly_total) }) : '—' }) }) : null;
+    const month = x && x.monthly_total !== null ? t('x.perMonth', { v: eur.format(x.monthly_total) }) : '—';
+    const est = x ? el('p', { class: 'facts estimate', text: (x.all_in
+      ? t('wl.estimate', { date: date(x.at), all: eur.format(x.all_in), cash: x.cash_needed !== null ? eur.format(x.cash_needed) : '—', month })
+      : t('wl.estimateAbroad', { date: date(x.at), month })) + (x.indicative ? ` · ${t('wl.indicative')}` : '') }) : null;
     return el('li', { class: 'item', 'data-id': e.id },
       el('div', {},
         el('h2', {}, el('a', { href: e.url, target: '_blank', rel: 'noopener noreferrer', text: e.title })),

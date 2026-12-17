@@ -51,8 +51,11 @@
       all_in: pos(x.all_in), per_m2: pos(x.per_m2), cash_needed: num(x.cash_needed), loan: num(x.loan),
       once_total: num(x.once_total), yearly_total: num(x.yearly_total), monthly_total: num(x.monthly_total),
       rate_pct: num(x.rate_pct), rate_period: str(x.rate_period, 10), years: num(x.years), items,
+      country: ['BE', 'ES', 'IT'].includes(x.country) ? x.country : 'BE',
+      indicative: x.indicative === true,
     };
-    return est.at && est.all_in ? est : null;
+    // Abroad there is no all-in total (taxes without amounts): repayment and insurance only.
+    return est.at && (est.all_in || (est.country !== 'BE' && est.monthly_total !== null)) ? est : null;
   }
 
   // Build that snapshot from an /api/score answer; null when it has no cost estimate.
@@ -65,7 +68,9 @@
       at, price: c.price, duties: sc.duties, notary: sc.notary && sc.notary.total, rate: sc.rate,
       all_in: a.total, per_m2: a.per_m2, cash_needed: a.cash_needed, loan: a.loan,
       once_total: x.once_total, yearly_total: x.yearly_total, monthly_total: x.monthly_total,
-      rate_pct: pay.rate_pct, rate_period: pay.rate_period, years: pay.years, items: x.items,
+      rate_pct: pay.rate_pct, rate_period: pay.rate_period, years: pay.years, items: x.items, country: 'BE',
+      // Insurance lines are averages and risk premiums, not offers: the estimate is then indicative.
+      indicative: (x.items || []).some(i => i && (i.key === 'home_insurance' || i.key === 'loan_insurance')),
     });
   }
 
@@ -277,5 +282,5 @@
     return [cols.join(','), ...rows].join('\r\n');
   }
 
-  root.GoingRateWatchlist = { KEY, titleFor, idFor, MAX_ENTRIES, MAX_NOTE, cleanUrl, sanitize, entryFrom, estimateFrom, list, get, add, remove, clear, setNote, observe, priceChange, onChange, toCSV };
+  root.GoingRateWatchlist = { KEY, titleFor, idFor, MAX_ENTRIES, MAX_NOTE, cleanUrl, sanitize, sanitizeEstimate, entryFrom, estimateFrom, list, get, add, remove, clear, setNote, observe, priceChange, onChange, toCSV };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

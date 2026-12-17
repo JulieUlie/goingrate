@@ -254,7 +254,9 @@
     busy = true;
     try {
       if (add) {
-        const res = await W.add(W.entryFrom({ id: c.wid, url: c.url, title: W.titleFor(c.ex.body), body: c.ex.body, data: null }));
+        const entry = W.entryFrom({ id: c.wid, url: c.url, title: W.titleFor(c.ex.body), body: c.ex.body, data: null });
+        if (c.estimate) entry.estimate = c.estimate;   // repayment and insurance as shown, indicative
+        const res = await W.add(entry);
         panel && panel.watchMessage(res && res.full ? t('watch.full', { max: W.MAX_ENTRIES }) : t('watch.added'));
       } else {
         await W.remove(c.wid);
@@ -298,6 +300,7 @@
         const amounts = abroadAmounts(ex.body.asking_price, d);
         if (!amounts.length) return;
         costs.amounts = amounts;
+        c.estimate = amounts.estimate;
         redraw();
       });
     } else panel.message(ex.status);
@@ -336,16 +339,19 @@
     const loan = Math.round(price * ltv);
     const rate = d.rate && ok(d.rate.rate) ? d.rate.rate : null;
     let monthly = 0, yearly = 0, pay = null;
+    const items = [];
     if (rate) {
       const r = rate / 1200, n = years * 12;
       pay = loan * r / (1 - (1 + r) ** -n);
       monthly = Math.round(pay);
+      items.push({ key: 'mortgage_payment', period: 'month', amount: monthly });
       out.push({ label: t('x.payment'), value: t('x.perMonth', { v: eur.format(monthly) }),
         sub: t('x.paymentBasisAbroad', { loan: eur.format(loan), years, rate: String(rate), period: d.rate.period || '' }) });
     }
     const ins = d.insurance;
     if (ins && ins.home && ok(ins.home.amount)) {
       yearly += ins.home.amount;
+      items.push({ key: 'home_insurance', period: 'year', amount: ins.home.amount });
       out.push({ label: t('x.homeInsurance'), value: t('x.perYear', { v: eur.format(ins.home.amount) }),
         sub: t('x.homeInsuranceBasis', { year: ins.home.survey_year || '' }) });
     }
@@ -361,12 +367,16 @@
       if (complete) {
         const perYear = Math.round(total / years);
         yearly += perYear;
+        items.push({ key: 'loan_insurance', period: 'year', amount: perYear });
         out.push({ label: t('x.loanInsurance'), value: t('x.perYear', { v: eur.format(perYear) }),
           sub: t('x.loanInsuranceBasis', { age, total: eur.format(Math.round(total)) }) });
       }
     }
     if (monthly) out.push({ label: t('x.monthly'), value: t('x.perMonth', { v: eur.format(monthly + Math.round(yearly / 12)) }),
       sub: t('x.monthlyBasis'), cls: 'cost-total' });
+    out.estimate = monthly ? { at: new Date().toISOString(), price, loan, items, yearly_total: yearly,
+      monthly_total: monthly + Math.round(yearly / 12), rate_pct: rate, rate_period: d.rate.period || null, years,
+      country: d.country === 'IT' ? 'IT' : 'ES', indicative: true } : null;
     return out;
   }
 

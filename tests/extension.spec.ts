@@ -566,7 +566,7 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.13.0');
+  expect(manifest.version).toBe('1.13.1');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
   for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || /^https:\/\/www\.(idealista\.it\/(\*\/)?immobile|immobiliare\.it\/(\*\/)?annunci)\/\*$/.test(m) || m === 'https://www.zimmo.be/international/*')).toBe(true);
   expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
@@ -624,7 +624,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.13\.0$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.13\.1$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
@@ -1481,6 +1481,10 @@ test.describe('italy', () => {
     const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
     const e = (await sw.evaluate(async () => ((await (globalThis as any).chrome.storage.local.get('watchlist')).watchlist) || []))[0];
     expect(e).toMatchObject({ id: 'idealistait:96000001', url: u, price: 800000, living_area: 350 });
+    // v21: the repayment and insurance shown are saved too, marked indicative
+    expect(e.estimate).toMatchObject({ country: 'IT', indicative: true, price: 800000, loan: 640000, rate_pct: 3, years: 25 });
+    expect(e.estimate.items.map((i: any) => i.key)).toEqual(['mortgage_payment', 'home_insurance', 'loan_insurance']);
+    expect(e.estimate.monthly_total).toBe(3035 + Math.round((150 + e.estimate.items[2].amount) / 12));
     expect(JSON.stringify(e)).not.toContain('SECRET');
     expect(trend.calls).toEqual([TREND_IT]);
     expect(api.calls).toHaveLength(0);
