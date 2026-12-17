@@ -10,6 +10,7 @@ import model from './model.json';
 import { scoreListing, parseDeadline } from './score.js';
 import { esTrend } from './es-trend.js';
 import { ovRates, addPropertyTax } from './ov-rates.js';
+import { mortgageRate, addMortgagePayment } from './mortgage-rate.js';
 import { itTrend } from './it-trend.js';
 
 const RISK = { low: 0, medium: 1, high: 2 };
@@ -348,7 +349,7 @@ async function readScoreRequest(request, url) {
 }
 
 // One validated request -> the /api/score answer body. `resolve` looks up the municipality.
-async function scoreOne(raw, now, resolve, forcePrecision = null, rates = null) {
+async function scoreOne(raw, now, resolve, forcePrecision = null, rates = null, mortgage = null) {
   const { address, listing } = parseScoreInput(raw, now);
   const place = await resolve(address);
   if (!place) return { covered: false, reason: NOT_COVERED };
@@ -359,6 +360,7 @@ async function scoreOne(raw, now, resolve, forcePrecision = null, rates = null) 
     || (address.street && address.number ? 'address' : address.street ? 'street' : 'municipality');
   const result = scoreListing({ ...listing, nis: muni.nis, lat, lon, location_precision: precision }, model, now);
   if (listing.cadastral_income && rates) addPropertyTax(result, listing.cadastral_income, muni, await rates());
+  if (mortgage) addMortgagePayment(result, await mortgage());   // single score only, not the search badges
   return {
     covered: true,
     municipality: { nis: muni.nis, name: muni.name, province: muni.province },
@@ -368,12 +370,12 @@ async function scoreOne(raw, now, resolve, forcePrecision = null, rates = null) 
   };
 }
 
-async function handleScore(request, url, rates) {
+async function handleScore(request, url, rates, mortgage) {
   if (request.method !== 'GET' && request.method !== 'POST') {
     return fresh({ detail: 'method not allowed' }, 405, { allow: 'GET, POST, OPTIONS' });
   }
   try {
-    return fresh(await scoreOne(await readScoreRequest(request, url), new Date(), resolveMunicipality, null, rates));
+    return fresh(await scoreOne(await readScoreRequest(request, url), new Date(), resolveMunicipality, null, rates, mortgage));
   } catch (e) {
     if (e instanceof HttpError) return fresh({ detail: e.message }, e.status);
     throw e;
@@ -443,7 +445,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...CORS, 'cache-control': 'no-store' } });
     let ratesP = null;
     const rates = () => (ratesP ||= ovRates(ctx, env));   // loaded once per request, only when a KI is sent
-    if (p === '/api/score') return handleScore(request, url, rates);
+    if (p === '/api/score') return handleScore(request, url, rates, () => mortgageRate(ctx, env));
     if (p === '/api/score/batch') return handleBatch(request, rates);
     if (request.method !== 'GET' && request.method !== 'HEAD') return json({ detail: 'method not allowed' }, 405);
     if (p === '/api/it/trend') {

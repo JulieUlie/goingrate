@@ -1,5 +1,5 @@
 {
- "now": "2026-12-16T16:10:31.407230+00:00",
+ "now": "2026-12-17T07:58:18.307018+00:00",
  "cases": [
   {
    "listing": {
@@ -47,9 +47,9 @@
    },
    "result": {
     "listing_id": "P1",
-    "expected_sold": 418875,
-    "expected_price": 444008,
-    "score": 0.3243,
+    "expected_sold": 418942,
+    "expected_price": 444078,
+    "score": 0.3244,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -115,6 +115,19 @@
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
        },
        {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2472,
+        "scale": "Gbis",
+        "fee": 500,
+        "admin": 855,
+        "vat": 285,
+        "mortgage_fee": 792,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       },
+       {
         "key": "energy",
         "period": "year",
         "amount": 2002,
@@ -129,7 +142,7 @@
         "basis": "250 kWh/m2 (middle of label C) x 150 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 2640,
+      "once_total": 5112,
       "yearly_total": 2002,
       "not_included": [
        "property_tax",
@@ -138,8 +151,10 @@
       ],
       "all_in": {
        "scenario": "duties_own_home",
-       "total": 312107,
-       "per_m2": 2081
+       "total": 314579,
+       "per_m2": 2097,
+       "loan": 240000,
+       "cash_needed": 74579
       }
      }
     },
@@ -149,7 +164,7 @@
      "unit": "total",
      "median_price": 392400.0,
      "ref_area": 145.0,
-     "baseline_m2": 2706.04,
+     "baseline_m2": 2706.47,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -169,9 +184,9 @@
      },
      "adjustment_factor": 1.032,
      "ask_margin": 0.06,
-     "expected_sold": 418875,
+     "expected_sold": 418942,
      "asking_m2": 2000,
-     "expected_m2": 2960
+     "expected_m2": 2961
     }
    }
   },
@@ -203,7 +218,7 @@
     "flood_g": "B",
     "sale_type": "public_sale",
     "auction_phase": null,
-    "deadline": "2026-12-19T16:10:31.407230+00:00",
+    "deadline": "2026-12-20T07:58:18.307018+00:00",
     "ownership": "full",
     "on_vacancy_register": false,
     "location_precision": "address",
@@ -221,9 +236,9 @@
    },
    "result": {
     "listing_id": "P2",
-    "expected_sold": 411478,
-    "expected_price": 436167,
-    "score": 0.5529,
+    "expected_sold": 411511,
+    "expected_price": 436202,
+    "score": 0.553,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Minimum bid of a government sale, not a selling price: bidding starts here and usually ends well above it.",
@@ -234,13 +249,13 @@
       "code": "public_sale",
       "level": "medium",
       "title": "Government sale, minimum bid",
-      "detail": "Sold by a public body to the highest bidder under its own procedure. The price shown is the minimum bid; the final price is usually higher. Bids are written and binding; read the sale conditions. Bids close 19 Dec 2026 (in 3 days)."
+      "detail": "Sold by a public body to the highest bidder under its own procedure. The price shown is the minimum bid; the final price is usually higher. Bids are written and binding; read the sale conditions. Bids close 20 Dec 2026 (in 3 days)."
      },
      {
       "code": "deadline",
       "level": "medium",
       "title": "Offer deadline soon",
-      "detail": "Offers close on 19 Dec 2026."
+      "detail": "Offers close on 20 Dec 2026."
      },
      {
       "code": "epc",
@@ -262,7 +277,7 @@
      }
     ],
     "costs": {
-     "price": 436167,
+     "price": 436202,
      "scenarios": [
       {
        "key": "stated",
@@ -270,14 +285,14 @@
        "rate": 0.14,
        "duties": null,
        "notary": null,
-       "total": 497230,
+       "total": 497270,
        "extra_pct": 0.14
       },
       {
        "key": "duties_standard",
        "label": "Standard rate (12 %)",
        "rate": 0.12,
-       "duties": 52340,
+       "duties": 52344,
        "notary": {
         "scale": "J",
         "fee": 2120,
@@ -286,14 +301,14 @@
         "disbursements": 350,
         "total": 3950
        },
-       "total": 492457,
+       "total": 492496,
        "extra_pct": 0.1291
       },
       {
        "key": "duties_own_home",
        "label": "Only own home (2 %)",
        "rate": 0.02,
-       "duties": 8723,
+       "duties": 8724,
        "notary": {
         "scale": "Jbis",
         "fee": 1994,
@@ -302,7 +317,7 @@
         "disbursements": 350,
         "total": 3797
        },
-       "total": 448687,
+       "total": 448723,
        "extra_pct": 0.0287
       }
      ],
@@ -314,15 +329,28 @@
        {
         "key": "mortgage_duty",
         "period": "once",
-        "amount": 3838,
-        "loan": 348933,
+        "amount": 3839,
+        "loan": 348962,
         "ltv": 0.8,
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2879,
+        "scale": "Gbis",
+        "fee": 539,
+        "admin": 855,
+        "vat": 293,
+        "mortgage_fee": 1152,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
        }
       ],
-      "once_total": 3838,
+      "once_total": 6718,
       "yearly_total": 0,
       "not_included": [
        "property_tax",
@@ -331,8 +359,10 @@
       ],
       "all_in": {
        "scenario": "duties_own_home",
-       "total": 452525,
-       "per_m2": null
+       "total": 455441,
+       "per_m2": null,
+       "loan": 348962,
+       "cash_needed": 106479
       }
      }
     },
@@ -342,7 +372,7 @@
      "unit": "total",
      "median_price": 406600.0,
      "ref_area": 165.0,
-     "baseline_m2": 2464.24,
+     "baseline_m2": 2464.44,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -361,7 +391,7 @@
      },
      "adjustment_factor": 1.012,
      "ask_margin": 0.06,
-     "expected_sold": 411478,
+     "expected_sold": 411511,
      "asking_m2": null,
      "expected_m2": null
     }
@@ -413,9 +443,9 @@
    },
    "result": {
     "listing_id": "P3",
-    "expected_sold": 268815,
-    "expected_price": 279568,
-    "score": 0.3561,
+    "expected_sold": 268853,
+    "expected_price": 279607,
+    "score": 0.3562,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -493,6 +523,19 @@
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
        },
        {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2038,
+        "scale": "Gbis",
+        "fee": 404,
+        "admin": 855,
+        "vat": 264,
+        "mortgage_fee": 475,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       },
+       {
         "key": "renovation",
         "period": "within_6_years",
         "amount": 18969,
@@ -518,7 +561,7 @@
         "basis": "550 kWh/m2 (middle of label F) x 85 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 20553,
+      "once_total": 22591,
       "yearly_total": 2496,
       "not_included": [
        "property_tax",
@@ -527,8 +570,10 @@
       ],
       "all_in": {
        "scenario": "duties_own_home",
-       "total": 207232,
-       "per_m2": 2438
+       "total": 209270,
+       "per_m2": 2462,
+       "loan": 144000,
+       "cash_needed": 46301
       }
      }
     },
@@ -536,9 +581,9 @@
      "key": "apartment",
      "source": "statbel",
      "unit": "total",
-     "median_price": 312300.0,
+     "median_price": 312400.0,
      "ref_area": 85.0,
-     "baseline_m2": 3674.34,
+     "baseline_m2": 3674.85,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -557,7 +602,7 @@
      },
      "adjustment_factor": 0.8607,
      "ask_margin": 0.04,
-     "expected_sold": 268815,
+     "expected_sold": 268853,
      "asking_m2": 2118,
      "expected_m2": 3289
     }
@@ -671,9 +716,22 @@
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 1790,
+        "scale": "G",
+        "fee": 461,
+        "admin": 855,
+        "vat": 276,
+        "mortgage_fee": 158,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
        }
       ],
-      "once_total": 528,
+      "once_total": 2318,
       "yearly_total": 0,
       "not_included": [
        "property_tax",
@@ -682,8 +740,10 @@
       ],
       "all_in": {
        "scenario": "duties_standard",
-       "total": 70203,
-       "per_m2": 100
+       "total": 71993,
+       "per_m2": 103,
+       "loan": 48000,
+       "cash_needed": 23993
       }
      }
     },
@@ -792,9 +852,22 @@
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2567,
+        "scale": "G",
+        "fee": 753,
+        "admin": 855,
+        "vat": 338,
+        "mortgage_fee": 581,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
        }
       ],
-      "once_total": 1936,
+      "once_total": 4503,
       "yearly_total": 0,
       "not_included": [
        "property_tax",
@@ -803,8 +876,10 @@
       ],
       "all_in": {
        "scenario": "duties_standard",
-       "total": 251763,
-       "per_m2": 387
+       "total": 254330,
+       "per_m2": 391,
+       "loan": 176000,
+       "cash_needed": 78330
       }
      }
     },
@@ -947,9 +1022,22 @@
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 4564,
+        "scale": "Gbis",
+        "fee": 702,
+        "admin": 855,
+        "vat": 327,
+        "mortgage_fee": 2640,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
        }
       ],
-      "once_total": 8800,
+      "once_total": 13364,
       "yearly_total": 0,
       "not_included": [
        "property_tax",
@@ -958,8 +1046,10 @@
       ],
       "all_in": {
        "scenario": "duties_own_home",
-       "total": 1033961,
-       "per_m2": 1149
+       "total": 1038525,
+       "per_m2": 1154,
+       "loan": 800000,
+       "cash_needed": 238525
       }
      }
     },
@@ -1012,8 +1102,8 @@
    },
    "result": {
     "listing_id": "P7",
-    "expected_sold": 190358,
-    "expected_price": 197972,
+    "expected_sold": 190381,
+    "expected_price": 197996,
     "score": 0.3939,
     "band": "under",
     "strong": true,
@@ -1102,9 +1192,22 @@
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 1775,
+        "scale": "Gbis",
+        "fee": 317,
+        "admin": 855,
+        "vat": 246,
+        "mortgage_fee": 317,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
        }
       ],
-      "once_total": 1056,
+      "once_total": 2831,
       "yearly_total": 0,
       "not_included": [
        "property_tax",
@@ -1113,8 +1216,10 @@
       ],
       "all_in": {
        "scenario": "duties_own_home",
-       "total": 126182,
-       "per_m2": 2103
+       "total": 127957,
+       "per_m2": 2133,
+       "loan": 96000,
+       "cash_needed": 31957
       }
      }
     },
@@ -1122,9 +1227,9 @@
      "key": "apartment",
      "source": "statbel",
      "unit": "total",
-     "median_price": 260400.0,
+     "median_price": 260500.0,
      "ref_area": 85.0,
-     "baseline_m2": 3064.03,
+     "baseline_m2": 3064.4,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -1141,7 +1246,7 @@
      },
      "adjustment_factor": 1.0354,
      "ask_margin": 0.04,
-     "expected_sold": 190358,
+     "expected_sold": 190381,
      "asking_m2": 2000,
      "expected_m2": 3300
     }
@@ -1193,9 +1298,9 @@
    },
    "result": {
     "listing_id": "P8",
-    "expected_sold": 553124,
-    "expected_price": 586312,
-    "score": -0.0916,
+    "expected_sold": 553221,
+    "expected_price": 586414,
+    "score": -0.0914,
     "band": "over",
     "strong": false,
     "comparable_reason": null,
@@ -1267,6 +1372,19 @@
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
        },
        {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 3488,
+        "scale": "Gbis",
+        "fee": 598,
+        "admin": 855,
+        "vat": 305,
+        "mortgage_fee": 1690,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       },
+       {
         "key": "energy",
         "period": "year",
         "amount": 507,
@@ -1281,7 +1399,7 @@
         "basis": "50 kWh/m2 (middle of label A) x 190 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 5632,
+      "once_total": 9120,
       "yearly_total": 507,
       "not_included": [
        "property_tax",
@@ -1290,8 +1408,10 @@
       ],
       "all_in": {
        "scenario": "duties_own_home",
-       "total": 662722,
-       "per_m2": 3488
+       "total": 666210,
+       "per_m2": 3506,
+       "loan": 512000,
+       "cash_needed": 154210
       }
      }
     },
@@ -1299,9 +1419,9 @@
      "key": "house_4",
      "source": "statbel",
      "unit": "total",
-     "median_price": 481200.0,
+     "median_price": 481300.0,
      "ref_area": 195.0,
-     "baseline_m2": 2467.89,
+     "baseline_m2": 2468.32,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -1321,7 +1441,7 @@
      },
      "adjustment_factor": 1.1796,
      "ask_margin": 0.06,
-     "expected_sold": 553124,
+     "expected_sold": 553221,
      "asking_m2": 3368,
      "expected_m2": 3086
     }
@@ -1373,8 +1493,8 @@
    },
    "result": {
     "listing_id": "P9",
-    "expected_sold": 362900,
-    "expected_price": 377416,
+    "expected_sold": 362951,
+    "expected_price": 377469,
     "score": 0.6026,
     "band": "not_comparable",
     "strong": false,
@@ -1453,6 +1573,19 @@
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
        },
        {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 1906,
+        "scale": "Gbis",
+        "fee": 360,
+        "admin": 855,
+        "vat": 255,
+        "mortgage_fee": 396,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       },
+       {
         "key": "energy",
         "period": "year",
         "amount": 761,
@@ -1467,7 +1600,7 @@
         "basis": "150 kWh/m2 (middle of label B) x 95 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 1320,
+      "once_total": 3226,
       "yearly_total": 761,
       "not_included": [
        "property_tax",
@@ -1476,8 +1609,10 @@
       ],
       "all_in": {
        "scenario": "duties_own_home",
-       "total": 157223,
-       "per_m2": 1655
+       "total": 159129,
+       "per_m2": 1675,
+       "loan": 120000,
+       "cash_needed": 39129
       }
      }
     },
@@ -1485,9 +1620,9 @@
      "key": "apartment",
      "source": "statbel",
      "unit": "total",
-     "median_price": 312300.0,
+     "median_price": 312400.0,
      "ref_area": 85.0,
-     "baseline_m2": 3674.34,
+     "baseline_m2": 3674.85,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -1505,7 +1640,7 @@
      },
      "adjustment_factor": 1.0396,
      "ask_margin": 0.04,
-     "expected_sold": 362900,
+     "expected_sold": 362951,
      "asking_m2": 1579,
      "expected_m2": 3973
     }
@@ -1557,9 +1692,9 @@
    },
    "result": {
     "listing_id": "P10",
-    "expected_sold": 370179,
-    "expected_price": 392389,
-    "score": 0.4648,
+    "expected_sold": 370236,
+    "expected_price": 392450,
+    "score": 0.4649,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
@@ -1586,7 +1721,7 @@
      }
     ],
     "costs": {
-     "price": 392389,
+     "price": 392450,
      "scenarios": [
       {
        "key": "public_sale",
@@ -1594,7 +1729,7 @@
        "rate": 0.12,
        "duties": null,
        "notary": null,
-       "total": 451247,
+       "total": 451318,
        "extra_pct": 0.15
       }
      ],
@@ -1606,12 +1741,25 @@
        {
         "key": "mortgage_duty",
         "period": "once",
-        "amount": 3453,
-        "loan": 313911,
+        "amount": 3454,
+        "loan": 313960,
         "ltv": 0.8,
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2748,
+        "scale": "Gbis",
+        "fee": 527,
+        "admin": 855,
+        "vat": 290,
+        "mortgage_fee": 1036,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
        },
        {
         "key": "energy",
@@ -1628,7 +1776,7 @@
         "basis": "250 kWh/m2 (middle of label C) x 140 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 3453,
+      "once_total": 6202,
       "yearly_total": 1869,
       "not_included": [
        "property_tax",
@@ -1637,8 +1785,10 @@
       ],
       "all_in": {
        "scenario": "public_sale",
-       "total": 454700,
-       "per_m2": 3248
+       "total": 457520,
+       "per_m2": 3268,
+       "loan": 313960,
+       "cash_needed": 143560
       }
      }
     },
@@ -1646,9 +1796,9 @@
      "key": "house_23",
      "source": "statbel",
      "unit": "total",
-     "median_price": 380700.0,
+     "median_price": 380800.0,
      "ref_area": 145.0,
-     "baseline_m2": 2625.64,
+     "baseline_m2": 2626.05,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -1668,7 +1818,7 @@
      },
      "adjustment_factor": 1.007,
      "ask_margin": 0.06,
-     "expected_sold": 370179,
+     "expected_sold": 370236,
      "asking_m2": 1500,
      "expected_m2": 2803
     }
@@ -1720,9 +1870,9 @@
    },
    "result": {
     "listing_id": "P11",
-    "expected_sold": 289669,
-    "expected_price": 301256,
-    "score": 0.2033,
+    "expected_sold": 289685,
+    "expected_price": 301273,
+    "score": 0.2034,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
@@ -1755,7 +1905,7 @@
      }
     ],
     "costs": {
-     "price": 301256,
+     "price": 301273,
      "scenarios": [
       {
        "key": "public_sale",
@@ -1763,7 +1913,7 @@
        "rate": 0.12,
        "duties": null,
        "notary": null,
-       "total": 346444,
+       "total": 346464,
        "extra_pct": 0.15
       }
      ],
@@ -1776,11 +1926,24 @@
         "key": "mortgage_duty",
         "period": "once",
         "amount": 2651,
-        "loan": 241004,
+        "loan": 241018,
         "ltv": 0.8,
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2475,
+        "scale": "Gbis",
+        "fee": 500,
+        "admin": 855,
+        "vat": 285,
+        "mortgage_fee": 795,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
        },
        {
         "key": "energy",
@@ -1797,7 +1960,7 @@
         "basis": "350 kWh/m2 (middle of label D) x 80 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 2651,
+      "once_total": 5126,
       "yearly_total": 1495,
       "not_included": [
        "property_tax",
@@ -1806,8 +1969,10 @@
       ],
       "all_in": {
        "scenario": "public_sale",
-       "total": 349095,
-       "per_m2": 4364
+       "total": 351590,
+       "per_m2": 4395,
+       "loan": 241018,
+       "cash_needed": 110572
       }
      }
     },
@@ -1817,7 +1982,7 @@
      "unit": "total",
      "median_price": 312100.0,
      "ref_area": 85.0,
-     "baseline_m2": 3671.68,
+     "baseline_m2": 3671.89,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -1836,7 +2001,7 @@
      },
      "adjustment_factor": 0.9862,
      "ask_margin": 0.04,
-     "expected_sold": 289669,
+     "expected_sold": 289685,
      "asking_m2": 3000,
      "expected_m2": 3766
     }
@@ -1870,7 +2035,7 @@
     "flood_g": null,
     "sale_type": "auction",
     "auction_phase": null,
-    "deadline": "2026-12-20T18:10:31.407230+00:00",
+    "deadline": "2026-12-21T09:58:18.307018+00:00",
     "ownership": "full",
     "on_vacancy_register": false,
     "location_precision": "address",
@@ -1888,9 +2053,9 @@
    },
    "result": {
     "listing_id": "P12",
-    "expected_sold": 314580,
-    "expected_price": 333455,
-    "score": 0.4602,
+    "expected_sold": 314619,
+    "expected_price": 333496,
+    "score": 0.4603,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
@@ -1901,7 +2066,7 @@
       "code": "auction",
       "level": "medium",
       "title": "Public sale",
-      "detail": "Sold at a public sale (notary or online auction). The price shown is a starting price; the final price is usually higher. Read the sale conditions: bids are binding and costs are higher than for a private sale. Bidding ends 20 Dec 2026 18:10 (in 4 days)."
+      "detail": "Sold at a public sale (notary or online auction). The price shown is a starting price; the final price is usually higher. Read the sale conditions: bids are binding and costs are higher than for a private sale. Bidding ends 21 Dec 2026 09:58 (in 4 days)."
      },
      {
       "code": "flood",
@@ -1917,7 +2082,7 @@
      }
     ],
     "costs": {
-     "price": 333455,
+     "price": 333496,
      "scenarios": [
       {
        "key": "public_sale",
@@ -1925,7 +2090,7 @@
        "rate": 0.12,
        "duties": null,
        "notary": null,
-       "total": 383473,
+       "total": 383520,
        "extra_pct": 0.15
       }
      ],
@@ -1937,12 +2102,25 @@
        {
         "key": "mortgage_duty",
         "period": "once",
-        "amount": 2934,
-        "loan": 266764,
+        "amount": 2935,
+        "loan": 266797,
         "ltv": 0.8,
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2572,
+        "scale": "Gbis",
+        "fee": 510,
+        "admin": 855,
+        "vat": 287,
+        "mortgage_fee": 880,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
        },
        {
         "key": "energy",
@@ -1959,7 +2137,7 @@
         "basis": "350 kWh/m2 (middle of label D) x 160 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 2934,
+      "once_total": 5507,
       "yearly_total": 2990,
       "not_included": [
        "property_tax",
@@ -1968,8 +2146,10 @@
       ],
       "all_in": {
        "scenario": "public_sale",
-       "total": 386407,
-       "per_m2": 2415
+       "total": 389027,
+       "per_m2": 2431,
+       "loan": 266797,
+       "cash_needed": 122230
       }
      }
     },
@@ -1979,7 +2159,7 @@
      "unit": "total",
      "median_price": 283000.0,
      "ref_area": 145.0,
-     "baseline_m2": 1951.8,
+     "baseline_m2": 1952.04,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -1999,7 +2179,7 @@
      },
      "adjustment_factor": 1.0073,
      "ask_margin": 0.06,
-     "expected_sold": 314580,
+     "expected_sold": 314619,
      "asking_m2": 1125,
      "expected_m2": 2084
     }
@@ -2033,7 +2213,7 @@
     "flood_g": "A",
     "sale_type": "auction",
     "auction_phase": "bidding",
-    "deadline": "2026-12-22T16:10:31.407230+00:00",
+    "deadline": "2026-12-23T07:58:18.307018+00:00",
     "ownership": "full",
     "on_vacancy_register": false,
     "location_precision": "address",
@@ -2051,8 +2231,8 @@
    },
    "result": {
     "listing_id": "P13",
-    "expected_sold": 485257,
-    "expected_price": 514373,
+    "expected_sold": 485309,
+    "expected_price": 514428,
     "score": 0.514,
     "band": "not_comparable",
     "strong": false,
@@ -2064,11 +2244,11 @@
       "code": "auction",
       "level": "medium",
       "title": "Online auction (bidding)",
-      "detail": "Notarial online auction: the price shown is the starting bid. Bidding runs 8 days, a late bid extends it by 5 minutes, bids are binding, there is no loan condition and the price is due within about 6 weeks. Bidding ends 22 Dec 2026 16:10 (in 6 days)."
+      "detail": "Notarial online auction: the price shown is the starting bid. Bidding runs 8 days, a late bid extends it by 5 minutes, bids are binding, there is no loan condition and the price is due within about 6 weeks. Bidding ends 23 Dec 2026 07:58 (in 6 days)."
      }
     ],
     "costs": {
-     "price": 514373,
+     "price": 514428,
      "scenarios": [
       {
        "key": "public_sale",
@@ -2076,7 +2256,7 @@
        "rate": 0.12,
        "duties": null,
        "notary": null,
-       "total": 591529,
+       "total": 591592,
        "extra_pct": 0.15
       }
      ],
@@ -2088,12 +2268,25 @@
        {
         "key": "mortgage_duty",
         "period": "once",
-        "amount": 4526,
-        "loan": 411498,
+        "amount": 4527,
+        "loan": 411542,
         "ltv": 0.8,
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 3113,
+        "scale": "Gbis",
+        "fee": 562,
+        "admin": 855,
+        "vat": 298,
+        "mortgage_fee": 1358,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
        },
        {
         "key": "energy",
@@ -2110,7 +2303,7 @@
         "basis": "250 kWh/m2 (middle of label C) x 150 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 4526,
+      "once_total": 7640,
       "yearly_total": 2002,
       "not_included": [
        "property_tax",
@@ -2119,8 +2312,10 @@
       ],
       "all_in": {
        "scenario": "public_sale",
-       "total": 596055,
-       "per_m2": 3974
+       "total": 599232,
+       "per_m2": 3995,
+       "loan": 411542,
+       "cash_needed": 187690
       }
      }
     },
@@ -2128,9 +2323,9 @@
      "key": "house_23",
      "source": "statbel",
      "unit": "total",
-     "median_price": 447600.0,
+     "median_price": 447700.0,
      "ref_area": 145.0,
-     "baseline_m2": 3086.93,
+     "baseline_m2": 3087.26,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -2150,9 +2345,9 @@
      },
      "adjustment_factor": 1.048,
      "ask_margin": 0.06,
-     "expected_sold": 485257,
+     "expected_sold": 485309,
      "asking_m2": 1667,
-     "expected_m2": 3429
+     "expected_m2": 3430
     }
    }
   },
@@ -2202,8 +2397,8 @@
    },
    "result": {
     "listing_id": "P14",
-    "expected_sold": 300013,
-    "expected_price": 312013,
+    "expected_sold": 300049,
+    "expected_price": 312051,
     "score": 0.5193,
     "band": "not_comparable",
     "strong": false,
@@ -2212,13 +2407,13 @@
     "risk_level": "low",
     "flags": [],
     "costs": {
-     "price": 312013,
+     "price": 312051,
      "scenarios": [
       {
        "key": "duties_standard",
        "label": "Standard rate (12 %)",
        "rate": 0.12,
-       "duties": 37442,
+       "duties": 37446,
        "notary": {
         "scale": "J",
         "fee": 1872,
@@ -2227,14 +2422,14 @@
         "disbursements": 350,
         "total": 3650
        },
-       "total": 353105,
+       "total": 353147,
        "extra_pct": 0.1317
       },
       {
        "key": "duties_own_home",
        "label": "Only own home (2 %)",
        "rate": 0.02,
-       "duties": 6240,
+       "duties": 6241,
        "notary": {
         "scale": "Jbis",
         "fee": 1745,
@@ -2243,7 +2438,7 @@
         "disbursements": 350,
         "total": 3496
        },
-       "total": 321749,
+       "total": 321788,
        "extra_pct": 0.0312
       }
      ],
@@ -2256,11 +2451,24 @@
         "key": "mortgage_duty",
         "period": "once",
         "amount": 2746,
-        "loan": 249611,
+        "loan": 249641,
         "ltv": 0.8,
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2507,
+        "scale": "Gbis",
+        "fee": 503,
+        "admin": 855,
+        "vat": 285,
+        "mortgage_fee": 824,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
        },
        {
         "key": "energy",
@@ -2277,7 +2485,7 @@
         "basis": "150 kWh/m2 (middle of label B) x 90 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 2746,
+      "once_total": 5253,
       "yearly_total": 721,
       "not_included": [
        "property_tax",
@@ -2286,8 +2494,10 @@
       ],
       "all_in": {
        "scenario": "duties_own_home",
-       "total": 324495,
-       "per_m2": 3606
+       "total": 327041,
+       "per_m2": 3634,
+       "loan": 249641,
+       "cash_needed": 77400
       }
      }
     },
@@ -2295,9 +2505,9 @@
      "key": "apartment",
      "source": "statbel",
      "unit": "total",
-     "median_price": 260400.0,
+     "median_price": 260500.0,
      "ref_area": 85.0,
-     "baseline_m2": 3064.03,
+     "baseline_m2": 3064.4,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -2316,7 +2526,7 @@
      },
      "adjustment_factor": 1.0879,
      "ask_margin": 0.04,
-     "expected_sold": 300013,
+     "expected_sold": 300049,
      "asking_m2": 1667,
      "expected_m2": 3467
     }
@@ -2368,9 +2578,9 @@
    },
    "result": {
     "listing_id": "P15",
-    "expected_sold": 474556,
-    "expected_price": 503029,
-    "score": 0.1651,
+    "expected_sold": 474631,
+    "expected_price": 503109,
+    "score": 0.1652,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -2442,6 +2652,19 @@
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
        },
        {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2831,
+        "scale": "Gbis",
+        "fee": 535,
+        "admin": 855,
+        "vat": 292,
+        "mortgage_fee": 1109,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       },
+       {
         "key": "energy",
         "period": "year",
         "amount": 0,
@@ -2456,7 +2679,7 @@
         "basis": "0 kWh/m2 (middle of label A++) x 140 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 3696,
+      "once_total": 6527,
       "yearly_total": 0,
       "not_included": [
        "property_tax",
@@ -2465,8 +2688,10 @@
       ],
       "all_in": {
        "scenario": "duties_own_home",
-       "total": 435853,
-       "per_m2": 3113
+       "total": 438684,
+       "per_m2": 3133,
+       "loan": 336000,
+       "cash_needed": 102684
       }
      }
     },
@@ -2476,7 +2701,7 @@
      "unit": "total",
      "median_price": 392400.0,
      "ref_area": 145.0,
-     "baseline_m2": 2706.04,
+     "baseline_m2": 2706.47,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -2496,9 +2721,9 @@
      },
      "adjustment_factor": 1.2526,
      "ask_margin": 0.06,
-     "expected_sold": 474556,
+     "expected_sold": 474631,
      "asking_m2": 3000,
-     "expected_m2": 3593
+     "expected_m2": 3594
     }
    }
   },
@@ -2548,8 +2773,8 @@
    },
    "result": {
     "listing_id": "P16",
-    "expected_sold": 271721,
-    "expected_price": 288025,
+    "expected_sold": 271750,
+    "expected_price": 288055,
     "score": 0.4445,
     "band": "under",
     "strong": true,
@@ -2640,6 +2865,19 @@
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
        },
        {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 1950,
+        "scale": "Gbis",
+        "fee": 375,
+        "admin": 855,
+        "vat": 258,
+        "mortgage_fee": 422,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       },
+       {
         "key": "renovation",
         "period": "within_6_years",
         "amount": 5814,
@@ -2665,7 +2903,7 @@
         "basis": "550 kWh/m2 (middle of label G) x 120 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 7222,
+      "once_total": 9172,
       "yearly_total": 3524,
       "not_included": [
        "property_tax",
@@ -2674,8 +2912,10 @@
       ],
       "all_in": {
        "scenario": "duties_own_home",
-       "total": 173383,
-       "per_m2": 1445
+       "total": 175333,
+       "per_m2": 1461,
+       "loan": 128000,
+       "cash_needed": 41519
       }
      }
     },
@@ -2685,7 +2925,7 @@
      "unit": "total",
      "median_price": 390000.0,
      "ref_area": 145.0,
-     "baseline_m2": 2689.72,
+     "baseline_m2": 2690.0,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -2705,7 +2945,7 @@
      },
      "adjustment_factor": 0.8419,
      "ask_margin": 0.06,
-     "expected_sold": 271721,
+     "expected_sold": 271750,
      "asking_m2": 1333,
      "expected_m2": 2400
     }
@@ -2819,9 +3059,22 @@
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 1961,
+        "scale": "G",
+        "fee": 525,
+        "admin": 855,
+        "vat": 290,
+        "mortgage_fee": 251,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
        }
       ],
-      "once_total": 836,
+      "once_total": 2797,
       "yearly_total": 0,
       "not_included": [
        "property_tax",
@@ -2830,8 +3083,10 @@
       ],
       "all_in": {
        "scenario": "duties_standard",
-       "total": 109953,
-       "per_m2": 262
+       "total": 111914,
+       "per_m2": 266,
+       "loan": 76000,
+       "cash_needed": 35914
       }
      }
     },
@@ -2884,8 +3139,8 @@
    },
    "result": {
     "listing_id": "P18",
-    "expected_sold": 344110,
-    "expected_price": 357875,
+    "expected_sold": 344130,
+    "expected_price": 357895,
     "score": 0.4132,
     "band": "not_comparable",
     "strong": false,
@@ -2958,6 +3213,19 @@
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
        },
        {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2171,
+        "scale": "Gbis",
+        "fee": 448,
+        "admin": 855,
+        "vat": 274,
+        "mortgage_fee": 554,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       },
+       {
         "key": "energy",
         "period": "year",
         "amount": 657,
@@ -2972,7 +3240,7 @@
         "basis": "150 kWh/m2 (middle of label B) x 82 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 1848,
+      "once_total": 4019,
       "yearly_total": 657,
       "not_included": [
        "property_tax",
@@ -2981,8 +3249,10 @@
       ],
       "all_in": {
        "scenario": "duties_own_home",
-       "total": 219249,
-       "per_m2": 2674
+       "total": 221420,
+       "per_m2": 2700,
+       "loan": 168000,
+       "cash_needed": 53420
       }
      }
     },
@@ -2992,7 +3262,7 @@
      "unit": "total",
      "median_price": 312100.0,
      "ref_area": 85.0,
-     "baseline_m2": 3671.68,
+     "baseline_m2": 3671.89,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -3011,9 +3281,9 @@
      },
      "adjustment_factor": 1.1429,
      "ask_margin": 0.04,
-     "expected_sold": 344110,
+     "expected_sold": 344130,
      "asking_m2": 2561,
-     "expected_m2": 4364
+     "expected_m2": 4365
     }
    }
   },
@@ -3063,9 +3333,9 @@
    },
    "result": {
     "listing_id": "P19",
-    "expected_sold": 394441,
-    "expected_price": 418107,
-    "score": 0.3662,
+    "expected_sold": 394503,
+    "expected_price": 418174,
+    "score": 0.3663,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -3149,6 +3419,19 @@
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
        },
        {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2367,
+        "scale": "Gbis",
+        "fee": 490,
+        "admin": 855,
+        "vat": 282,
+        "mortgage_fee": 700,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       },
+       {
         "key": "renovation",
         "period": "within_6_years",
         "amount": 8445,
@@ -3174,7 +3457,7 @@
         "basis": "612 kWh/m2 (EPC figure) x 165 m2, electricity at EUR 0.359/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 10777,
+      "once_total": 13144,
       "yearly_total": 14485,
       "not_included": [
        "general_renovation",
@@ -3184,8 +3467,10 @@
       ],
       "all_in": {
        "scenario": "duties_own_home",
-       "total": 284459,
-       "per_m2": 1724
+       "total": 286826,
+       "per_m2": 1738,
+       "loan": 212000,
+       "cash_needed": 66381
       }
      }
     },
@@ -3195,7 +3480,7 @@
      "unit": "total",
      "median_price": 392400.0,
      "ref_area": 145.0,
-     "baseline_m2": 2706.04,
+     "baseline_m2": 2706.47,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -3215,7 +3500,7 @@
      },
      "adjustment_factor": 0.8834,
      "ask_margin": 0.06,
-     "expected_sold": 394441,
+     "expected_sold": 394503,
      "asking_m2": 1606,
      "expected_m2": 2534
     }
@@ -3267,8 +3552,8 @@
    },
    "result": {
     "listing_id": "P20",
-    "expected_sold": 250614,
-    "expected_price": 260639,
+    "expected_sold": 250628,
+    "expected_price": 260653,
     "score": 0.3286,
     "band": "under",
     "strong": true,
@@ -3353,6 +3638,19 @@
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
        },
        {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2017,
+        "scale": "Gbis",
+        "fee": 397,
+        "admin": 855,
+        "vat": 263,
+        "mortgage_fee": 462,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       },
+       {
         "key": "renovation",
         "period": "within_6_years",
         "amount": 16068,
@@ -3378,7 +3676,7 @@
         "basis": "456 kWh/m2 (EPC figure) x 72 m2, electricity at EUR 0.359/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 17608,
+      "once_total": 19625,
       "yearly_total": 4704,
       "not_included": [
        "property_tax",
@@ -3387,8 +3685,10 @@
       ],
       "all_in": {
        "scenario": "duties_own_home",
-       "total": 199158,
-       "per_m2": 2766
+       "total": 201175,
+       "per_m2": 2794,
+       "loan": 140000,
+       "cash_needed": 45107
       }
      }
     },
@@ -3398,7 +3698,7 @@
      "unit": "total",
      "median_price": 312100.0,
      "ref_area": 85.0,
-     "baseline_m2": 3671.68,
+     "baseline_m2": 3671.89,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -3417,7 +3717,7 @@
      },
      "adjustment_factor": 0.948,
      "ask_margin": 0.04,
-     "expected_sold": 250614,
+     "expected_sold": 250628,
      "asking_m2": 2431,
      "expected_m2": 3620
     }
@@ -3469,9 +3769,9 @@
    },
    "result": {
     "listing_id": "P21",
-    "expected_sold": 374838,
-    "expected_price": 397328,
-    "score": 0.2198,
+    "expected_sold": 374903,
+    "expected_price": 397397,
+    "score": 0.2199,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -3547,9 +3847,22 @@
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
         "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2501,
+        "scale": "Gbis",
+        "fee": 503,
+        "admin": 855,
+        "vat": 285,
+        "mortgage_fee": 818,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
        }
       ],
-      "once_total": 2728,
+      "once_total": 5229,
       "yearly_total": 0,
       "not_included": [
        "property_tax",
@@ -3558,8 +3871,10 @@
       ],
       "all_in": {
        "scenario": "duties_own_home",
-       "total": 322419,
-       "per_m2": 2480
+       "total": 324920,
+       "per_m2": 2499,
+       "loan": 248000,
+       "cash_needed": 76920
       }
      }
     },
@@ -3567,9 +3882,9 @@
      "key": "house_4",
      "source": "statbel",
      "unit": "total",
-     "median_price": 578700.0,
+     "median_price": 578800.0,
      "ref_area": 195.0,
-     "baseline_m2": 2967.52,
+     "baseline_m2": 2968.04,
      "window_end": "2026Q2",
      "periods": [
       "2025Y",
@@ -3589,9 +3904,9 @@
      },
      "adjustment_factor": 0.9716,
      "ask_margin": 0.06,
-     "expected_sold": 374838,
+     "expected_sold": 374903,
      "asking_m2": 2385,
-     "expected_m2": 3056
+     "expected_m2": 3057
     }
    }
   }

@@ -141,6 +141,13 @@ On phones the filter inputs and sort select use 16px text (no iOS zoom) and are 
 ## What changed in v15 (11 Dec 2026): Italy
 Extension 1.8 (1.8.1): Idealista.it and Immobiliare.it listings get the price per m², the ISTAT house price trend for their area (or for Rome, Milan and Turin) and the watchlist; new-build project pages with many units get the "New-build project" note (1.8.1, found in a live check). Guide, map and extension are now also in Italian. 185 Playwright tests pass.
 
+## What changed in v20 (17 Dec 2026): the full mortgage
+
+The cost estimate now covers the whole purchase with a loan (extension 1.12.0):
+- **Mortgage deed**: notary fee scale G, or G bis for the only own home, on the loan, 855 EUR admin costs, 21 % VAT, the 0.3 % mortgage fee on the inscribed sum and 40 EUR for third parties (Royal Decree 16 Dec 1950, item 53; notaris.be). Python and JS, in the parity cases.
+- **Own money at signing**: price minus the assumed 80 % loan, plus duties, notary and mortgage costs (`all_in.cash_needed`).
+- **Monthly repayment** (/api/score only): a 25-year annuity at the average Belgian mortgage rate for new loans, loaded live from the ECB Data Portal (MIR series reported by the National Bank of Belgium, worker/mortgage-rate.js, cached 7 days). No rate, no line. Plus a monthly total: repayment + the yearly costs / 12.
+
 ## What changed in v19 (16 Dec 2026): costs abroad
 
 Spanish and Italian listings get a list of the buyer's costs that apply (extension 1.11.0, spain.js costsNote), with no amounts: the rates exist only in law texts, not as a live source, and Going Rate shows no figure it cannot load live.

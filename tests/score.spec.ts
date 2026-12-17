@@ -293,3 +293,22 @@ test.describe('property tax (v18)', () => {
     expect(r.costs.extra.not_included).toContain('property_tax');
   });
 });
+
+test.describe('mortgage (v20)', () => {
+  test('deed costs, own money at signing and a monthly repayment from the live ECB rate', async ({ request }) => {
+    const r = await (await request.post('/api/score', { data: { property_type: 'house', asking_price: 300000, nis: '41002',
+      living_area: 150, epc: 'C' } })).json();
+    const x = r.costs.extra;
+    const deed = x.items.find((i: any) => i.key === 'mortgage_deed');
+    expect(deed.scale).toBe('Gbis');
+    expect(deed.amount).toBe(deed.fee + deed.admin + deed.vat + deed.mortgage_fee + deed.disbursements);
+    expect(x.all_in.loan).toBe(240000);
+    expect(x.all_in.cash_needed).toBeGreaterThan(60000);
+    const pay = x.items.find((i: any) => i.key === 'mortgage_payment');
+    test.skip(!pay, 'ECB not reachable');
+    const r12 = pay.rate_pct / 1200, n = pay.years * 12;
+    expect(Math.abs(pay.amount - 240000 * r12 / (1 - (1 + r12) ** -n))).toBeLessThanOrEqual(1);
+    expect(x.once_total).toBe(x.items.filter((i: any) => i.period !== 'year' && i.period !== 'month').reduce((a: number, i: any) => a + i.amount, 0));
+    expect(x.monthly_total).toBe(pay.amount + Math.round(x.yearly_total / 12));
+  });
+});

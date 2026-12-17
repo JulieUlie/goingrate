@@ -276,6 +276,15 @@
           const p = { kwh: int.format(i.kwh_m2), area: int.format(i.area), fuel: fuelText(i), epc: i.epc || '' };
           return row(t('x.energy'), t('x.perYear', { v: eur.format(i.amount) }), t(i.kwh_source === 'label' ? 'x.kwhLabel' : 'x.energyBasis', p));
         }
+        if (i.key === 'mortgage_deed') {
+          return row(t('x.mortgageDeed'), eur.format(i.amount),
+            t('x.mortgageDeedBasis', { notary: eur.format(i.fee + i.admin + i.vat), fee: eur.format(i.mortgage_fee) }));
+        }
+        if (i.key === 'mortgage_payment') {
+          return row(t('x.payment'), t('x.perMonth', { v: eur.format(i.amount) }), t('x.paymentBasis', {
+            loan: eur.format(i.loan), years: i.years, rate: String(i.rate_pct).replace('.', I.lang === 'en' ? '.' : ','),
+            period: i.rate_period || '', interest: eur.format(i.total_interest) }));
+        }
         if (i.key === 'property_tax') {
           return row(t('x.propertyTax'), t('x.perYear', { v: eur.format(i.amount) }),
             t('x.propertyTaxBasis', { ki: eur.format(i.cadastral_income), year: i.tax_year || '' }));
@@ -285,7 +294,11 @@
       const a = x.all_in;
       if (a && num(a.total)) {
         rows.push(row(t('x.allIn'), eur.format(a.total), num(a.per_m2) ? `${eur.format(a.per_m2)}/m²` : null, 'cost-total'));
+        if (num(a.cash_needed) && num(a.loan)) {
+          rows.push(row(t('x.cashNeeded'), eur.format(a.cash_needed), t('x.cashBasis', { loan: eur.format(a.loan) }), 'cost-total'));
+        }
       }
+      if (num(x.monthly_total)) rows.push(row(t('x.monthly'), t('x.perMonth', { v: eur.format(x.monthly_total) }), t('x.monthlyBasis'), 'cost-total'));
       const ni = Array.isArray(x.not_included) ? x.not_included.map(k => t(`x.ni.${k}`)).join(', ') : '';
       return h('section', { 'aria-labelledby': 'gr-extra' },
         h('h3', { id: 'gr-extra', text: t('x.title') }),

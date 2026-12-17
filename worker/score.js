@@ -105,12 +105,12 @@ function adjustment(ptype, area, epc, buildYear, plot, coefs, refArea, refPlot) 
 }
 
 // ---------------------------------------------------------------- costs.py
-function notaryFee(price, scale, rules) {
-  const sc = rules.notary_scale[scale];
+function notaryFee(price, scale, rules, scales = rules.notary_scale, breaks = rules.breaks) {
+  const sc = scales[scale];
   let fee = sc.fixed, lower = 0.0;
-  const n = Math.min(rules.breaks.length, sc.rates.length);
+  const n = Math.min(breaks.length, sc.rates.length);
   for (let i = 0; i < n; i++) {
-    const upper = rules.breaks[i], rate = sc.rates[i];
+    const upper = breaks[i], rate = sc.rates[i];
     const top = upper === null ? price : Math.min(price, upper);
     if (top > lower) fee += (top - lower) * rate;
     if (upper === null || price <= upper) break;
@@ -179,6 +179,16 @@ export function extraCosts(propertyType, price, livingArea, facades, epc, epcKwh
     label: 'Mortgage registration duty (1 %)',
     basis: `On a loan of ${fixed(rules.mortgage_ltv * 100, 0)} % of the price plus `
       + `${fixed(rules.mortgage_accessories * 100, 0)} % accessories. Skip it if you pay cash.` });
+  const scale = propertyType === 'land' ? 'G' : 'Gbis';
+  const fee = notaryFee(loan, scale, null, rules.credit_scale, rules.credit_breaks);
+  const admin = rules.credit_admin;
+  const parts = { fee: pyRound(fee), admin: pyRound(admin), vat: pyRound((fee + admin) * rules.vat),
+    mortgage_fee: pyRound(secured * rules.mortgage_fee), disbursements: pyRound(rules.credit_disbursements) };
+  items.push({ key: 'mortgage_deed', period: 'once',
+    amount: parts.fee + parts.admin + parts.vat + parts.mortgage_fee + parts.disbursements, scale, ...parts,
+    label: 'Mortgage deed: notary, mortgage fee (0.3 %) and VAT',
+    basis: `Notary scale ${scale.replace('bis', ' bis')} on the loan, admin EUR ${fixed(admin, 0)}, 21 % VAT, `
+      + `0.3 % mortgage fee on the inscribed sum, EUR ${fixed(rules.credit_disbursements, 0)} third parties.` });
   const area = (propertyType === 'house' || propertyType === 'apartment') && livingArea && livingArea > 0 ? livingArea : null;
   if (area && rules.renovation_labels.includes(epc)) {
     const k = propertyType === 'apartment' ? 'apartment' : (facades === 2 ? 'house_23' : 'house_4');
@@ -216,7 +226,10 @@ function allIn(costs, extra, area) {
   if (!costs.scenarios.length) return null;
   const sc = costs.scenarios.find(s => s.key === 'duties_own_home') || costs.scenarios[0];
   const total = sc.total + extra.once_total;
-  return { scenario: sc.key, total, per_m2: area ? pyRound(total / area) : null };
+  const loan = (extra.items.find(i => i.key === 'mortgage_duty') || {}).loan || 0;
+  const deed = extra.items.filter(i => i.period === 'once').reduce((a, i) => a + i.amount, 0);
+  return { scenario: sc.key, total, per_m2: area ? pyRound(total / area) : null,
+    loan, cash_needed: sc.total - loan + deed };   // own money at signing: price not borrowed + all costs
 }
 
 // ---------------------------------------------------------------- flags.py

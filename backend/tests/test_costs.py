@@ -93,3 +93,15 @@ def test_all_in_adds_one_off_costs_to_the_own_home_scenario():
     assert a["scenario"] == "duties_own_home"
     assert a["total"] == c["scenarios"][1]["total"] + x["once_total"]
     assert a["per_m2"] == round(a["total"] / 150)
+
+
+def test_mortgage_deed_scale_g_bis_and_cash_needed():
+    from goingrate.scoring.costs import all_in, extra_costs, total_cost
+    x = extra_costs("house", 300_000, 150, 3, "C", None, "gas", None)
+    deed = next(i for i in x["items"] if i["key"] == "mortgage_deed")
+    assert deed["scale"] == "Gbis" and deed["mortgage_fee"] == 792          # 0.3 % of 240k x 1.1
+    assert deed["amount"] == deed["fee"] + deed["admin"] + deed["vat"] + deed["mortgage_fee"] + deed["disbursements"]
+    a = all_in(total_cost(300_000, "house"), x, 150)
+    assert a["loan"] == 240_000 and a["cash_needed"] == a["total"] - 240_000
+    land = extra_costs("land", 300_000)
+    assert next(i for i in land["items"] if i["key"] == "mortgage_deed")["scale"] == "G"

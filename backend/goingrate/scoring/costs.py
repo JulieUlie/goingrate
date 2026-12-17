@@ -23,6 +23,12 @@ Extra costs (v17, verified 16 Dec 2026), scaled by the property's own facts (liv
   (A 0-100 ... F > 500) when the listing gives no figure; primary-energy factor 2.5 for electricity;
   VREG average yearly bills (gas EUR 1,242 for 23,260 kWh, Jan 2026; electricity EUR 1,255 for 3,500 kWh,
   Apr 2026) as an all-in price per kWh.
+
+Mortgage deed (v20, verified 17 Dec 2026):
+- Notary fee scale G, or G bis for the only own home, on the loan; admin costs 855 EUR excl. VAT
+  (Royal Decree 16 Dec 1950, art. 2 par. 2 and item 53, consolidated 9 Feb 2026, same PDF as above).
+- Mortgage fee (hypotheekrecht) 0.3 % of the inscribed sum (principal + accessories), third-party
+  disbursements 40 EUR: https://www.notaris.be/wonen/aan-en-verkoop-van-een-woning/de-koop-en-kredietkosten/de-kredietkosten
 """
 from __future__ import annotations
 
@@ -58,13 +64,23 @@ EXTRA = {
     "primary_factor": {"gas": 1.0, "electricity": 2.5},
     "renovation_source": "ING Belgium / Realo / CFP Green Buildings, March 2024",
     "energy_source": "VREG average household bills, 2026",
+    # mortgage deed (credit opening): notary scale G / G bis on the loan + admin + VAT, 0.3 % mortgage fee
+    "credit_scale": {
+        "G": {"fixed": 285.0, "rates": [0.0075, 0.0065, 0.005, 0.004, 0.004, 0.00228, 0.00046, 0.00046]},
+        "Gbis": {"fixed": 0.0, "rates": [0.01368, 0.01094, 0.0073, 0.00547, 0.00365, 0.00182, 0.00036, 0.00036]},
+    },
+    "credit_breaks": _BREAKS,
+    "credit_admin": 855.0,
+    "mortgage_fee": 0.003,
+    "credit_disbursements": 40.0,
+    "vat": 0.21,
 }
 
 
-def notary_fee(price: float, scale: str = "J") -> float:
-    sc = RULES["notary_scale"][scale]
+def notary_fee(price: float, scale: str = "J", scales: Optional[dict] = None, breaks: Optional[list] = None) -> float:
+    sc = (scales or RULES["notary_scale"])[scale]
     fee, lower = sc["fixed"], 0.0
-    for upper, rate in zip(_BREAKS, sc["rates"]):
+    for upper, rate in zip(breaks or _BREAKS, sc["rates"]):
         top = price if upper is None else min(price, upper)
         if top > lower:
             fee += (top - lower) * rate
@@ -151,6 +167,17 @@ def extra_costs(property_type: str, price: float, living_area: Optional[float] =
                   "label": "Mortgage registration duty (1 %)",
                   "basis": f"On a loan of {rules['mortgage_ltv'] * 100:.0f} % of the price plus "
                            f"{rules['mortgage_accessories'] * 100:.0f} % accessories. Skip it if you pay cash."})
+    scale = "G" if property_type == "land" else "Gbis"
+    fee = notary_fee(loan, scale, rules["credit_scale"], rules["credit_breaks"])
+    admin = rules["credit_admin"]
+    vat = (fee + admin) * rules["vat"]
+    mfee = secured * rules["mortgage_fee"]
+    parts = {"fee": round(fee), "admin": round(admin), "vat": round(vat), "mortgage_fee": round(mfee),
+             "disbursements": round(rules["credit_disbursements"])}
+    items.append({"key": "mortgage_deed", "period": "once", "amount": sum(parts.values()), "scale": scale, **parts,
+                  "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+                  "basis": f"Notary scale {scale.replace('bis', ' bis')} on the loan, admin EUR {admin:.0f}, 21 % VAT, "
+                           f"0.3 % mortgage fee on the inscribed sum, EUR {rules['credit_disbursements']:.0f} third parties."})
     area = living_area if property_type in ("house", "apartment") and living_area and living_area > 0 else None
     if area and epc in rules["renovation_labels"]:
         k = "apartment" if property_type == "apartment" else ("house_23" if facades == 2 else "house_4")
@@ -190,4 +217,8 @@ def all_in(costs: dict, extra: dict, area: Optional[float]) -> Optional[dict]:
         return None
     sc = next((s for s in costs["scenarios"] if s["key"] == "duties_own_home"), costs["scenarios"][0])
     total = sc["total"] + extra["once_total"]
-    return {"scenario": sc["key"], "total": total, "per_m2": round(total / area) if area else None}
+    loan = next((i["loan"] for i in extra["items"] if i["key"] == "mortgage_duty"), 0)
+    deed = sum(i["amount"] for i in extra["items"] if i["period"] == "once")
+    cash = sc["total"] - loan + deed           # own money at signing: price not borrowed + all costs
+    return {"scenario": sc["key"], "total": total, "per_m2": round(total / area) if area else None,
+            "loan": loan, "cash_needed": cash}
