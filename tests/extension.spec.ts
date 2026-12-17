@@ -1190,7 +1190,7 @@ test.describe('watchlist', () => {
     await expect(pop(page, 7002).locator('.wnote')).toContainText(/420\.000, now −4\.8%/);
   });
 
-  test('popup lists saved listings and removes one; the open panel follows live', async ({ context, page, open }) => {
+  test('popup lists saved listings and removes one; the open panel follows live', async ({ context, page, open, api }) => {
     await seed(context, [entry(), entry({ id: 'immoweb:5', url: 'https://www.immoweb.be/en/classified/house/for-sale/b/3999/5', title: 'House · B (3999)', saved_at: '2026-11-02T10:00:00.000Z' })]);
     await open(HOUSE_URL, listing());
     await expect(star(page)).toHaveAttribute('aria-pressed', 'true');
@@ -1248,6 +1248,44 @@ test.describe('watchlist', () => {
     await p.getByRole('button', { name: 'Clear all' }).click();
     await expect(p.locator('#empty')).toBeVisible();
     expect(await stored(context)).toEqual([]);
+  });
+
+  test('v20: saving keeps the full cost estimate; the watchlist shows it and downloads it as text', async ({ context, page, open, api }) => {
+    const extra = { items: [
+      { key: 'mortgage_duty', period: 'once', amount: 2640, loan: 240000, ltv: 0.8 },
+      { key: 'mortgage_deed', period: 'once', amount: 2472, fee: 500, admin: 855, vat: 285, mortgage_fee: 792, disbursements: 40 },
+      { key: 'energy', period: 'year', amount: 2804, kwh_m2: 350, kwh_source: 'label', epc: 'D', area: 150, fuel: 'gas' },
+      { key: 'mortgage_payment', period: 'month', amount: 1250, loan: 240000, rate_pct: 3.87, years: 25, total_interest: 135000, rate_period: '2026-10' },
+      { key: 'evil', period: 'once', amount: 1 },
+    ], once_total: 5112, yearly_total: 2804, monthly_total: 1484, not_included: ['upkeep'],
+    all_in: { scenario: 'own_home', total: 314212, per_m2: 2095, loan: 240000, cash_needed: 74212 } };
+    api.handle(route => json(route, 200, scored({ costs: { extra } })));
+    await open(HOUSE_URL, listing());
+    await expect(big(page)).toHaveText('12% under the going rate');
+    await expect(panel(page)).toContainText('Own money needed at signing');
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-panel.png', fullPage: true });
+    await star(page).click();
+    await expect(star(page)).toHaveAttribute('aria-pressed', 'true');
+    const x = (await stored(context))[0].estimate;
+    expect(x).toMatchObject({ price: 300000, duties: 6000, notary: 3100, all_in: 314212, cash_needed: 74212, loan: 240000,
+      monthly_total: 1484, rate_pct: 3.87, rate_period: '2026-10', years: 25 });
+    expect(x.items.map((i: Obj) => i.key)).toEqual(['mortgage_duty', 'mortgage_deed', 'energy', 'mortgage_payment']);
+
+    const p = await context.newPage();
+    await p.goto(`chrome-extension://${await extId(context)}/watchlist/watchlist.html`);
+    await expect(p.locator('.item .estimate')).toContainText('all-in €');
+    await expect(p.locator('.item .estimate')).toContainText('/ month');
+    if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '-watchlist.png' });
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: /Download the cost estimate for House/ }).click()]);
+    expect(dl.suggestedFilename()).toBe('going-rate-house-testdorp-2999.txt');
+    const { readFileSync } = await import('node:fs');
+    const txt = readFileSync((await dl.path())!, 'utf8');
+    for (const s of ['Going Rate · House · Testdorp (2999)', 'Registration duty (2%)', 'Mortgage deed', 'Mortgage repayment', 'Own money needed at signing',
+      'Monthly cost', 'Mortgage rate 3.87 % (2026-10', 'Not advice']) expect(txt).toContain(s);
+    const [csvDl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Export CSV' }).click()]);
+    const csv = readFileSync((await csvDl.path())!, 'utf8');
+    expect(csv).toContain('all_in,cash_needed,monthly_cost,mortgage_rate_pct');
+    expect(csv).toContain('314212,74212,1484,3.87');
   });
 
   test('stored entries are sanitised: unknown sites, bad fields and over-long notes are dropped', async ({ context }) => {
@@ -1515,7 +1553,7 @@ test.describe('guards', () => {
     expect(batch.calls).toHaveLength(0);
   });
 
-  test('a full watchlist (200) refuses one more and says so', async ({ context, page, open }) => {
+  test('a full watchlist (200) refuses one more and says so', async ({ context, page, open, api }) => {
     let [sw] = context.serviceWorkers();
     if (!sw) sw = await context.waitForEvent('serviceworker');
     await sw.evaluate(async () => {

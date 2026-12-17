@@ -147,6 +147,7 @@ The cost estimate now covers the whole purchase with a loan (extension 1.12.0):
 - **Mortgage deed**: notary fee scale G, or G bis for the only own home, on the loan, 855 EUR admin costs, 21 % VAT, the 0.3 % mortgage fee on the inscribed sum and 40 EUR for third parties (Royal Decree 16 Dec 1950, item 53; notaris.be). Python and JS, in the parity cases.
 - **Own money at signing**: price minus the assumed 80 % loan, plus duties, notary and mortgage costs (`all_in.cash_needed`).
 - **Monthly repayment** (/api/score only): a 25-year annuity at the average Belgian mortgage rate for new loans, loaded live from the ECB Data Portal (MIR series reported by the National Bank of Belgium, worker/mortgage-rate.js, cached 7 days). No rate, no line. Plus a monthly total: repayment + the yearly costs / 12.
+- **Saved estimate**: starring a listing stores this estimate with it in the watchlist (figures only, allow-listed; it keeps the rate of that day). The watchlist page shows it, downloads it as a .txt file, and the CSV export has all_in, cash_needed, monthly_cost, mortgage_rate_pct and estimate_at columns.
 
 ## What changed in v19 (16 Dec 2026): costs abroad
 

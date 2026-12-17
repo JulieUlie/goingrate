@@ -49,6 +49,36 @@
     },
   };
 
+  // The saved cost estimate as a plain-text file, in the page language.
+  const LINE = { mortgage_duty: 'x.mortgage', mortgage_deed: 'x.mortgageDeed', renovation: 'x.renovation',
+    energy: 'x.energy', property_tax: 'x.propertyTax', mortgage_payment: 'x.payment' };
+  function estimateText(e) {
+    const x = e.estimate;
+    const per = i => (i.period === 'year' ? t('x.perYear', { v: eur.format(i.amount) })
+      : i.period === 'month' ? t('x.perMonth', { v: eur.format(i.amount) }) : eur.format(i.amount));
+    const lines = [`Going Rate · ${e.title}`, e.url, t('wl.txtDate', { date: date(x.at) }), '',
+      `${t('wl.txtPrice')}: ${eur.format(x.price)}`];
+    if (x.duties !== null) lines.push(`${t('wl.txtDuties', { pct: I.pct(x.rate || 0) })}: ${eur.format(x.duties)}`);
+    if (x.notary !== null) lines.push(`${t('wl.txtNotary')}: ${eur.format(x.notary)}`);
+    for (const i of x.items) lines.push(`${t(LINE[i.key], { pct: '80 %' })}: ${per(i)}`);
+    lines.push('', `${t('x.allIn')}: ${eur.format(x.all_in)}${x.per_m2 ? ` (${eur.format(x.per_m2)}/m²)` : ''}`);
+    if (x.cash_needed !== null && x.loan) lines.push(`${t('x.cashNeeded')}: ${eur.format(x.cash_needed)} (${t('x.cashBasis', { loan: eur.format(x.loan) })})`);
+    if (x.monthly_total !== null) lines.push(`${t('x.monthly')}: ${t('x.perMonth', { v: eur.format(x.monthly_total) })} (${t('x.monthlyBasis')})`);
+    if (x.rate_pct !== null) lines.push(t('wl.txtRate', { rate: String(x.rate_pct), period: x.rate_period || '', years: String(x.years || '') }));
+    if (e.note) lines.push('', `${t('wl.txtNote')}: ${e.note}`);
+    lines.push('', t('x.note'), t('wl.txtFooter'));
+    return lines.join('\r\n');
+  }
+  function downloadEstimate(e) {
+    const url = URL.createObjectURL(new Blob(['\ufeff' + estimateText(e)], { type: 'text/plain;charset=utf-8' }));
+    const name = `going-rate-${String(e.title).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'estimate'}.txt`;
+    const a = el('a', { href: url, download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function item(e) {
     const area = e.property_type === 'land' ? e.plot_area : e.living_area;
     const facts = [area ? t(e.property_type === 'land' ? 'wl.areaPlot' : 'wl.area', { area: int.format(area) }) : null,
@@ -62,12 +92,17 @@
     const hist = e.history.length > 1 ? el('details', { class: 'history' },
       el('summary', { text: t('wl.history', { n: String(e.history.length) }) }),
       el('ol', {}, e.history.map(p => el('li', { text: t('wl.histItem', { date: date(p.at), price: eur.format(p.price) }) })))) : null;
+    const x = e.estimate;
+    const est = x ? el('p', { class: 'facts estimate', text: t('wl.estimate', { date: date(x.at), all: eur.format(x.all_in),
+      cash: x.cash_needed !== null ? eur.format(x.cash_needed) : '—',
+      month: x.monthly_total !== null ? t('x.perMonth', { v: eur.format(x.monthly_total) }) : '—' }) }) : null;
     return el('li', { class: 'item', 'data-id': e.id },
       el('div', {},
         el('h2', {}, el('a', { href: e.url, target: '_blank', rel: 'noopener noreferrer', text: e.title })),
         el('p', { class: 'facts', text: facts || '—' }),
         el('p', { class: 'facts' }, el('span', { class: `verdict ${v.cls}`, text: v.text }), going ? ` ${going}` : '',
-          e.gone ? el('span', { class: 'gone', text: t('wl.sold') }) : null)),
+          e.gone ? el('span', { class: 'gone', text: t('wl.sold') }) : null),
+        est),
       el('div', { class: 'prices' },
         el('div', { class: 'price', text: e.price ? eur.format(e.price) : '—' }),
         ch ? el('div', { class: `change ${ch.diff < 0 ? 'down' : 'up'}`, text: `${ch.diff < 0 ? '−' : '+'}${eur.format(Math.abs(ch.diff))} (${ch.diff < 0 ? '−' : '+'}${I.pct(ch.pct)})` }) : null,
@@ -76,6 +111,8 @@
       hist,
       el('div', { class: 'note' }, note),
       el('div', { class: 'actions' },
+        x ? el('button', { type: 'button', class: 'txt', text: t('wl.downloadTxt'), 'aria-label': t('wl.downloadTxtFor', { title: e.title }),
+          onclick: () => { downloadEstimate(e); say(t('wl.downloaded')); } }) : null,
         el('button', { type: 'button', text: t('wl.remove'), 'aria-label': t('popup.removeLabel', { title: e.title }),
           onclick: () => W.remove(e.id).then(() => say(t('wl.removed', { title: e.title }))) })));
   }
@@ -154,5 +191,5 @@
   $('clear').addEventListener('click', clearAll);
   W.onChange(load);
   W.list().then(load);
-  globalThis.GoingRateWatchlistPage = { load, refresh };
+  globalThis.GoingRateWatchlistPage = { load, refresh, estimateText };
 })();

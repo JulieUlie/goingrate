@@ -55,6 +55,7 @@ select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); ba
 .note { grid-column: 1 / -1; display: flex; gap: 8px; align-items: flex-start; }
 .note textarea { flex: 1; min-height: 38px; resize: vertical; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--page); font-size: 14px; }
 .actions { grid-column: 1 / -1; display: flex; gap: 14px; font-size: 14px; align-items: center; }
+.actions button.txt { color: inherit; }
 .actions button { border: 0; background: none; padding: 0; color: var(--over); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-size: 14px; }
 .empty { text-align: center; padding: 40px 10px; color: var(--ink-2); }
 .empty .big { font-size: 18px; font-weight: 600; color: var(--ink); }

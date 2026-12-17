@@ -36,6 +36,39 @@
     return { site, url: `${u.origin}${u.pathname}` };
   }
 
+  // The cost estimate as shown at the moment of saving (figures only, from the Going Rate API answer):
+  // all-in total, own money at signing, monthly cost, the mortgage rate of that day and every cost line.
+  const EST_KEYS = ['mortgage_duty', 'mortgage_deed', 'renovation', 'energy', 'property_tax', 'mortgage_payment'];
+  const EST_PERIODS = ['once', 'within_6_years', 'year', 'month'];
+  function sanitizeEstimate(x) {
+    if (!x || typeof x !== 'object') return null;
+    const items = (Array.isArray(x.items) ? x.items : [])
+      .filter(i => i && EST_KEYS.includes(i.key) && EST_PERIODS.includes(i.period) && num(i.amount) !== null)
+      .slice(0, EST_KEYS.length)
+      .map(i => ({ key: i.key, period: i.period, amount: num(i.amount) }));
+    const est = {
+      at: str(x.at, 30), price: pos(x.price), duties: num(x.duties), notary: num(x.notary), rate: num(x.rate),
+      all_in: pos(x.all_in), per_m2: pos(x.per_m2), cash_needed: num(x.cash_needed), loan: num(x.loan),
+      once_total: num(x.once_total), yearly_total: num(x.yearly_total), monthly_total: num(x.monthly_total),
+      rate_pct: num(x.rate_pct), rate_period: str(x.rate_period, 10), years: num(x.years), items,
+    };
+    return est.at && est.all_in ? est : null;
+  }
+
+  // Build that snapshot from an /api/score answer; null when it has no cost estimate.
+  function estimateFrom(d, at) {
+    const c = d && d.costs, x = c && c.extra, a = x && x.all_in;
+    if (!a || !Array.isArray(c.scenarios)) return null;
+    const sc = c.scenarios.find(s => s.key === a.scenario) || {};
+    const pay = (x.items || []).find(i => i && i.key === 'mortgage_payment') || {};
+    return sanitizeEstimate({
+      at, price: c.price, duties: sc.duties, notary: sc.notary && sc.notary.total, rate: sc.rate,
+      all_in: a.total, per_m2: a.per_m2, cash_needed: a.cash_needed, loan: a.loan,
+      once_total: x.once_total, yearly_total: x.yearly_total, monthly_total: x.monthly_total,
+      rate_pct: pay.rate_pct, rate_period: pay.rate_period, years: pay.years, items: x.items,
+    });
+  }
+
   // Keep only known fields with sane values: the storage never holds page HTML or free page text
   // beyond a short title and locality.
   function sanitize(e) {
@@ -78,6 +111,7 @@
       history,
       score,
       facts,
+      estimate: sanitizeEstimate(e.estimate),
       note: str(e.note, MAX_NOTE) || '',
     };
   }
@@ -145,6 +179,7 @@
       score: d ? { band: d.band, score: d.score, expected_price: d.expected_price,
         municipality: d.municipality && d.municipality.name, nis: d.municipality && d.municipality.nis, at } : null,
       facts: b,
+      estimate: estimateFrom(d, at),
     };
   }
 
@@ -183,6 +218,8 @@
       const d = data && typeof data === 'object' && data.covered !== false && !data.error ? data : null;
       if (d) e.score = { band: d.band, score: d.score, expected_price: d.expected_price,
         municipality: d.municipality && d.municipality.name, nis: d.municipality && d.municipality.nis, at };
+      // The saved estimate stays as it was; one is added only when the entry had none (e.g. saved from a search page).
+      if (d && !e.estimate) e.estimate = estimateFrom(d, at);
       const next = l.slice();
       next[i] = e;
       return { list: next, result: sanitize(e) };
@@ -219,7 +256,8 @@
   // CSV for spreadsheets. Cells that start with = + - @ are prefixed so a spreadsheet never runs them.
   function toCSV(entries) {
     const cols = ['title', 'locality', 'postcode', 'property_type', 'living_area', 'plot_area', 'epc',
-      'saved_price', 'price', 'change_pct', 'going_rate', 'score_band', 'under_going_rate_pct', 'saved_at', 'seen_at', 'note', 'url'];
+      'saved_price', 'price', 'change_pct', 'going_rate', 'score_band', 'under_going_rate_pct', 'saved_at', 'seen_at',
+      'all_in', 'cash_needed', 'monthly_cost', 'mortgage_rate_pct', 'estimate_at', 'note', 'url'];
     const cell = v => {
       if (v === null || v === undefined) return '';
       let s = String(v);
@@ -228,14 +266,16 @@
     };
     const rows = entries.map(e => {
       const ch = priceChange(e);
+      const x = e.estimate;
       return [e.title, e.locality, e.postcode, e.property_type, e.living_area, e.plot_area, e.epc,
         e.saved_price, e.price, ch ? (ch.pct * 100).toFixed(1) : '',
         e.score && e.score.expected_price, e.score && e.score.band,
         e.score && e.score.score != null ? (e.score.score * 100).toFixed(1) : '',
-        e.saved_at, e.seen_at, e.note, e.url].map(cell).join(',');
+        e.saved_at, e.seen_at, x && x.all_in, x && x.cash_needed, x && x.monthly_total, x && x.rate_pct, x && x.at,
+        e.note, e.url].map(cell).join(',');
     });
     return [cols.join(','), ...rows].join('\r\n');
   }
 
-  root.GoingRateWatchlist = { KEY, titleFor, idFor, MAX_ENTRIES, MAX_NOTE, cleanUrl, sanitize, entryFrom, list, get, add, remove, clear, setNote, observe, priceChange, onChange, toCSV };
+  root.GoingRateWatchlist = { KEY, titleFor, idFor, MAX_ENTRIES, MAX_NOTE, cleanUrl, sanitize, entryFrom, estimateFrom, list, get, add, remove, clear, setNote, observe, priceChange, onChange, toCSV };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
