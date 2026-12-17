@@ -360,7 +360,7 @@ async function scoreOne(raw, now, resolve, forcePrecision = null, rates = null, 
     || (address.street && address.number ? 'address' : address.street ? 'street' : 'municipality');
   const result = scoreListing({ ...listing, nis: muni.nis, lat, lon, location_precision: precision }, model, now);
   if (listing.cadastral_income && rates) addPropertyTax(result, listing.cadastral_income, muni, await rates());
-  if (mortgage) addMortgagePayment(result, await mortgage());   // single score only, not the search badges
+  if (mortgage) addMortgagePayment(result, await mortgage());
   return {
     covered: true,
     municipality: { nis: muni.nis, name: muni.name, province: muni.province },
@@ -394,7 +394,7 @@ const ITEM_FIELDS = new Set(['key', 'property_type', 'asking_price', 'nis', 'pos
   'flood_zone', 'flood_p', 'flood_g', 'sale_type', 'auction_phase', 'price_kind', 'ownership', 'status', 'on_vacancy_register',
   'deadline', 'cost_pct', 'description', 'location_precision', 'lat', 'lon']);
 
-async function handleBatch(request, rates) {
+async function handleBatch(request, rates, mortgage) {
   if (request.method !== 'POST') return fresh({ detail: 'method not allowed' }, 405, { allow: 'POST, OPTIONS' });
   try {
     const length = Number(request.headers.get('content-length') || 0);
@@ -424,7 +424,7 @@ async function handleBatch(request, rates) {
         const unknown = Object.keys(item).filter(k => !ITEM_FIELDS.has(k));
         if (unknown.length) throw new HttpError(400, `unknown field: ${unknown[0]}`);
         const { key: _k, ...raw } = item;
-        return { key, ...(await scoreOne(raw, now, resolve, 'municipality', rates)) };
+        return { key, ...(await scoreOne(raw, now, resolve, 'municipality', rates, mortgage)) };
       } catch (e) {
         if (e instanceof HttpError) return { key, error: e.message, status: e.status };
         return { key, error: 'internal error', status: 500 };
@@ -445,8 +445,10 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...CORS, 'cache-control': 'no-store' } });
     let ratesP = null;
     const rates = () => (ratesP ||= ovRates(ctx, env));   // loaded once per request, only when a KI is sent
-    if (p === '/api/score') return handleScore(request, url, rates, () => mortgageRate(ctx, env));
-    if (p === '/api/score/batch') return handleBatch(request, rates);
+    let mortgageP = null;
+    const mortgage = () => (mortgageP ||= mortgageRate(ctx, env));   // loaded once per request, cached 7 days
+    if (p === '/api/score') return handleScore(request, url, rates, mortgage);
+    if (p === '/api/score/batch') return handleBatch(request, rates, mortgage);
     if (request.method !== 'GET' && request.method !== 'HEAD') return json({ detail: 'method not allowed' }, 405);
     if (p === '/api/it/trend') {
       const d = await itTrend(ctx, env);

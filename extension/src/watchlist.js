@@ -218,8 +218,8 @@
       const d = data && typeof data === 'object' && data.covered !== false && !data.error ? data : null;
       if (d) e.score = { band: d.band, score: d.score, expected_price: d.expected_price,
         municipality: d.municipality && d.municipality.name, nis: d.municipality && d.municipality.nis, at };
-      // The saved estimate stays as it was; one is added only when the entry had none (e.g. saved from a search page).
-      if (d && !e.estimate) e.estimate = estimateFrom(d, at);
+      // The saved estimate stays as it was; it is only added, or completed when it had no monthly repayment yet.
+      if (d && (!e.estimate || e.estimate.monthly_total === null)) e.estimate = estimateFrom(d, at) || e.estimate;
       const next = l.slice();
       next[i] = e;
       return { list: next, result: sanitize(e) };

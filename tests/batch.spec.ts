@@ -18,6 +18,14 @@ test.describe('/api/score/batch', () => {
     expect(results[1].score).toBeLessThan(results[0].score);
   });
 
+  test('v20: search results get the same monthly repayment as /api/score (saved with the estimate)', async ({ request }) => {
+    const { results } = await (await request.post('/api/score/batch', { data: { items: [item({ key: 'a' })] } })).json();
+    const single = await (await request.post('/api/score', { data: item() })).json();
+    const pay = (r: any) => r.costs.extra.items.find((i: any) => i.key === 'mortgage_payment');
+    test.skip(!pay(single), 'ECB not reachable');
+    expect(pay(results[0])).toMatchObject({ amount: pay(single).amount, rate_pct: pay(single).rate_pct });
+    expect(results[0].costs.extra.monthly_total).toBe(single.costs.extra.monthly_total);
+  });
   test('bad items get a per-item error, the others are still scored', async ({ request }) => {
     const res = await request.post('/api/score/batch', { data: { items: [
       item({ key: 'ok' }), item({ key: 'price', asking_price: 'cheap' }), item({ key: 'extra', url: 'https://example.test/x' }),
