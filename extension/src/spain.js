@@ -286,11 +286,19 @@
         ? cityOf(ex.body.locality) || regionOf(texts, 'IT') || 'IT'
         : regionOf(texts, 'ES') || 'ES';
       const c = current;
+      let note = { title: t(`${P_}.title`), text: t(`${P_}.text`) };
+      const redraw = () => { if (current === c && panel && enabled) panel.basic(ex.body, { ...note, costs }); };
       loadTrend(country).then(trend => {
         if (current !== c || !panel || !enabled) return;
-        const note = trendNote(trend, region, country);
-        if (note) panel.basic(ex.body, { ...note, costs });
+        const tn = trendNote(trend, region, country);
+        if (tn) { note = tn; redraw(); }
         refreshWatch();
+      });
+      loadAbroadCosts(country).then(d => {
+        const amounts = abroadAmounts(ex.body.asking_price, d);
+        if (!amounts.length) return;
+        costs.amounts = amounts;
+        redraw();
       });
     } else panel.message(ex.status);
     refreshWatch();
@@ -299,6 +307,69 @@
   // The regional trend, live from INE (Spain) or ISTAT (Italy) through the Going Rate API (the background
   // script fetches it; one request per page, the same answer for every listing). null when it cannot be
   // loaded: then the panel keeps the plain "no going rate" note and shows no number at all.
+  // Mortgage rate (ECB), home insurance and life table (Eurostat) for the country, through the Going Rate API:
+  // a plain GET without any listing data; the amounts are computed below from the price on this page.
+  const costPromises = {};
+  function loadAbroadCosts(country) {
+    if (!costPromises[country]) {
+      const p = new Promise(resolve => {
+        try {
+          chrome.runtime.sendMessage({ type: 'goingrate:abroadCosts', country }, r => {
+            void chrome.runtime.lastError;
+            resolve(r && r.status === 200 && r.data && typeof r.data === 'object' ? r.data : null);
+          });
+        } catch { resolve(null); }
+      });
+      costPromises[country] = p;
+      p.then(d => { if (!d) delete costPromises[country]; });
+    }
+    return costPromises[country];
+  }
+  // Same formulas as the worker (mortgage-rate.js, insurance.js): annuity, and the risk premium of a debt
+  // balance cover (outstanding balance x probability of dying, per year of the loan).
+  function abroadAmounts(price, d) {
+    const out = [];
+    const ok = v => typeof v === 'number' && Number.isFinite(v);
+    if (!d || !ok(price) || price <= 0) return out;
+    const eur = I.eurFormat();
+    const years = ok(d.years) ? d.years : 25, ltv = ok(d.ltv) ? d.ltv : 0.8;
+    const loan = Math.round(price * ltv);
+    const rate = d.rate && ok(d.rate.rate) ? d.rate.rate : null;
+    let monthly = 0, yearly = 0, pay = null;
+    if (rate) {
+      const r = rate / 1200, n = years * 12;
+      pay = loan * r / (1 - (1 + r) ** -n);
+      monthly = Math.round(pay);
+      out.push({ label: t('x.payment'), value: t('x.perMonth', { v: eur.format(monthly) }),
+        sub: t('x.paymentBasisAbroad', { loan: eur.format(loan), years, rate: String(rate), period: d.rate.period || '' }) });
+    }
+    const ins = d.insurance;
+    if (ins && ins.home && ok(ins.home.amount)) {
+      yearly += ins.home.amount;
+      out.push({ label: t('x.homeInsurance'), value: t('x.perYear', { v: eur.format(ins.home.amount) }),
+        sub: t('x.homeInsuranceBasis', { year: ins.home.survey_year || '' }) });
+    }
+    if (pay && ins && ins.qx && typeof ins.qx === 'object') {
+      const r = rate / 1200, age = ok(ins.age) ? ins.age : 35;
+      let bal = loan, total = 0, complete = true;
+      for (let y = 0; y < years; y++) {
+        const q = ins.qx[age + y];
+        if (!ok(q)) { complete = false; break; }
+        total += bal * q;
+        for (let m = 0; m < 12; m++) bal = bal * (1 + r) - pay;
+      }
+      if (complete) {
+        const perYear = Math.round(total / years);
+        yearly += perYear;
+        out.push({ label: t('x.loanInsurance'), value: t('x.perYear', { v: eur.format(perYear) }),
+          sub: t('x.loanInsuranceBasis', { age, total: eur.format(Math.round(total)) }) });
+      }
+    }
+    if (monthly) out.push({ label: t('x.monthly'), value: t('x.perMonth', { v: eur.format(monthly + Math.round(yearly / 12)) }),
+      sub: t('x.monthlyBasis'), cls: 'cost-total' });
+    return out;
+  }
+
   const trendPromises = {};
   function loadTrend(country) {
     if (!trendPromises[country]) {
@@ -357,5 +428,5 @@
   function apply(s) { if (s.enabled === enabled) return; enabled = s.enabled; run(); }
   S.onChange(apply);
   S.get().then(apply);
-  globalThis.GoingRateSpain = { extract, typeOf, regionOf, cityOf, countryOf, trendNote, costsNote };
+  globalThis.GoingRateSpain = { extract, typeOf, regionOf, cityOf, countryOf, trendNote, costsNote, abroadAmounts };
 })();

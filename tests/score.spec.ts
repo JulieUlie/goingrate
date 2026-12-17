@@ -312,3 +312,34 @@ test.describe('mortgage (v20)', () => {
     expect(x.monthly_total).toBe(pay.amount + Math.round(x.yearly_total / 12));
   });
 });
+
+test.describe('insurance (v21)', () => {
+  test('Belgium: home and debt balance insurance from live Eurostat data, in the yearly and monthly totals', async ({ request }) => {
+    const r = await (await request.post('/api/score', { data: { property_type: 'house', asking_price: 300000, nis: '41002', living_area: 150, epc: 'C' } })).json();
+    const x = r.costs.extra;
+    const home = x.items.find((i: any) => i.key === 'home_insurance');
+    test.skip(!home, 'Eurostat not reachable');
+    expect(home.amount).toBeGreaterThan(100);
+    expect(home.amount).toBeLessThan(3000);
+    const loan = x.items.find((i: any) => i.key === 'loan_insurance');
+    const pay = x.items.find((i: any) => i.key === 'mortgage_payment');
+    if (pay) {
+      expect(loan.age).toBe(35);
+      expect(loan.amount).toBe(Math.round(loan.total / loan.years));
+      expect(x.monthly_total).toBe(pay.amount + Math.round(x.yearly_total / 12));
+    }
+    expect(x.yearly_total).toBe(x.items.filter((i: any) => i.period === 'year').reduce((a: number, i: any) => a + i.amount, 0));
+    expect(x.not_included).not.toContain('insurance');
+  });
+  test('abroad: country parameters only (no listing data), ES and IT', async ({ request }) => {
+    for (const c of ['ES', 'IT']) {
+      const res = await request.get(`/api/abroad/costs?country=${c}`);
+      test.skip(res.status() === 503, 'ECB/Eurostat not reachable');
+      const d = await res.json();
+      expect(d).toMatchObject({ country: c, ltv: 0.8, years: 25, age: 35 });
+      if (d.rate) expect(d.rate.rate).toBeGreaterThan(0);
+      if (d.insurance) { expect(d.insurance.home.amount).toBeGreaterThan(0); expect(Object.keys(d.insurance.qx).length).toBeGreaterThanOrEqual(25); }
+    }
+    expect((await request.get('/api/abroad/costs?country=FR')).status()).toBe(400);
+  });
+});

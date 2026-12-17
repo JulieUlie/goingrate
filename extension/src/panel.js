@@ -285,6 +285,13 @@
             loan: eur.format(i.loan), years: i.years, rate: String(i.rate_pct).replace('.', I.lang === 'en' ? '.' : ','),
             period: i.rate_period || '', interest: eur.format(i.total_interest) }));
         }
+        if (i.key === 'home_insurance') {
+          return row(t('x.homeInsurance'), t('x.perYear', { v: eur.format(i.amount) }), t('x.homeInsuranceBasis', { year: i.survey_year || '' }));
+        }
+        if (i.key === 'loan_insurance') {
+          return row(t('x.loanInsurance'), t('x.perYear', { v: eur.format(i.amount) }),
+            t('x.loanInsuranceBasis', { age: i.age, total: eur.format(i.total) }));
+        }
         if (i.key === 'property_tax') {
           return row(t('x.propertyTax'), t('x.perYear', { v: eur.format(i.amount) }),
             t('x.propertyTaxBasis', { ki: eur.format(i.cadastral_income), year: i.tax_year || '' }));
@@ -321,6 +328,9 @@
         note && note.costs ? h('section', { 'aria-labelledby': 'gr-apply' },
           h('h3', { id: 'gr-apply', text: note.costs.title }),
           h('ul', { class: 'apply' }, note.costs.items.map(x => h('li', { text: x }))),
+          Array.isArray(note.costs.amounts) && note.costs.amounts.length ? h('table', {}, h('tbody', {}, note.costs.amounts.map(r =>
+            h('tr', { class: r.cls || '' }, h('th', { scope: 'row' }, r.label, r.sub ? h('small', { class: 'x-sub', text: r.sub }) : null),
+              h('td', { text: r.value }))))) : null,
           h('p', { class: 'note', text: note.costs.text })) : null);
       announce(area ? t('basic.say', { price: eur.format(b.asking_price / area) }) : t('basic.sayNoArea'));
     }

@@ -5,13 +5,13 @@
 // fetched and cached like the property-tax rates; no rate -> no repayment line.
 import { cachedTrend } from './trend-cache.js';
 
-const SERIES = 'MIR.M.BE.B.A2C.A.R.A.2250.EUR.N';
-const SOURCE = `https://data-api.ecb.europa.eu/service/data/MIR/${SERIES.slice(4)}?lastNObservations=1&format=csvdata`;
+// Same series for Spain and Italy (MIR.M.ES... / MIR.M.IT..., reported by Banco de España / Banca d'Italia).
+const SOURCE = geo => `https://data-api.ecb.europa.eu/service/data/MIR/M.${geo}.B.A2C.A.R.A.2250.EUR.N?lastNObservations=1&format=csvdata`;
 const FRESH_S = 7 * 86400;
-const YEARS = 25;   // assumption: 25-year loan, fixed rate, monthly annuity
+export const YEARS = 25;   // assumption: 25-year loan, fixed rate, monthly annuity
 
-async function load() {
-  const res = await fetch(SOURCE, { headers: { accept: 'text/csv' } });
+async function load(geo) {
+  const res = await fetch(SOURCE(geo), { headers: { accept: 'text/csv' } });
   if (!res.ok) throw new Error(`ECB ${res.status}`);
   const [head, row] = (await res.text()).trim().split(/\r?\n/);
   const cols = head.split(','), vals = row.split(',');
@@ -20,8 +20,9 @@ async function load() {
   return { rate, period };
 }
 
-export function mortgageRate(ctx, env) {
-  return cachedTrend({ name: 'mortgage-rate', load, env, ctx, freshS: FRESH_S }).catch(() => null);
+export function mortgageRate(ctx, env, geo = 'BE') {
+  return cachedTrend({ name: geo === 'BE' ? 'mortgage-rate' : `mortgage-rate-${geo}`, load: () => load(geo), env, ctx, freshS: FRESH_S })
+    .catch(() => null);
 }
 
 // Adds the monthly repayment and a monthly total (repayment + yearly costs / 12) to result.costs.extra.

@@ -51,7 +51,8 @@
 
   // The saved cost estimate as a plain-text file, in the page language.
   const LINE = { mortgage_duty: 'x.mortgage', mortgage_deed: 'x.mortgageDeed', renovation: 'x.renovation',
-    energy: 'x.energy', property_tax: 'x.propertyTax', mortgage_payment: 'x.payment' };
+    energy: 'x.energy', property_tax: 'x.propertyTax', mortgage_payment: 'x.payment', home_insurance: 'x.homeInsurance',
+    loan_insurance: 'x.loanInsurance' };
   function estimateText(e) {
     const x = e.estimate;
     const per = i => (i.period === 'year' ? t('x.perYear', { v: eur.format(i.amount) })

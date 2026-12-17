@@ -38,7 +38,7 @@
 
   // The cost estimate as shown at the moment of saving (figures only, from the Going Rate API answer):
   // all-in total, own money at signing, monthly cost, the mortgage rate of that day and every cost line.
-  const EST_KEYS = ['mortgage_duty', 'mortgage_deed', 'renovation', 'energy', 'property_tax', 'mortgage_payment'];
+  const EST_KEYS = ['mortgage_duty', 'mortgage_deed', 'renovation', 'energy', 'property_tax', 'mortgage_payment', 'home_insurance', 'loan_insurance'];
   const EST_PERIODS = ['once', 'within_6_years', 'year', 'month'];
   function sanitizeEstimate(x) {
     if (!x || typeof x !== 'object') return null;

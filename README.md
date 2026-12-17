@@ -141,6 +141,13 @@ On phones the filter inputs and sort select use 16px text (no iOS zoom) and are 
 ## What changed in v15 (11 Dec 2026): Italy
 Extension 1.8 (1.8.1): Idealista.it and Immobiliare.it listings get the price per m², the ISTAT house price trend for their area (or for Rome, Milan and Turin) and the watchlist; new-build project pages with many units get the "New-build project" note (1.8.1, found in a live check). Guide, map and extension are now also in Italian. 185 Playwright tests pass.
 
+## What changed in v21 (17 Dec 2026): insurance, per country
+
+Home insurance and debt balance insurance are added to the estimate, computed per country (Belgium, Spain, Italy) from live Eurostat data (worker/insurance.js, cached 30 days), extension 1.13.0:
+- **Home insurance**: mean household spending on dwelling insurance (HBS, COICOP 12.5.2, PPS per household) x the PPP of household consumption of that survey year, indexed to the latest year with the HICP of the same item. An average over all households.
+- **Debt balance insurance**: the risk premium for one borrower aged 35 covering the outstanding balance of the 25-year annuity loan: sum of balance x qx from the country's latest life table (demo_mlifetable). Insurers add costs and price health and smoking.
+- Belgium: both lines in /api/score and /api/score/batch, in the yearly and monthly totals and in saved watchlist estimates. Spain/Italy: GET /api/abroad/costs?country=ES|IT returns only the country's parameters (ECB mortgage rate, home insurance, qx); the extension computes repayment and insurance from the price in the browser, so no listing data is sent. Taxes abroad stay without amounts.
+
 ## What changed in v20 (17 Dec 2026): the full mortgage
 
 The cost estimate now covers the whole purchase with a loan (extension 1.12.0, search results from 1.12.1):

@@ -15,6 +15,12 @@ const isBatch = (u: URL) => u.origin + u.pathname === BATCH;
 const TREND = 'https://goingrate.julietous.workers.dev/api/es/trend';
 const TREND_IT = 'https://goingrate.julietous.workers.dev/api/it/trend';
 const isTrend = (u: URL) => u.origin + u.pathname === TREND || u.origin + u.pathname === TREND_IT;
+// Synthetic country parameters (shape of /api/abroad/costs), not real data: 3 % rate, EUR 150 home insurance, flat qx.
+const ABROAD = 'https://goingrate.julietous.workers.dev/api/abroad/costs';
+const isAbroad = (u: URL) => u.origin + u.pathname === ABROAD;
+const ABROAD_DATA = { country: 'IT', ltv: 0.8, years: 25, age: 35, rate: { rate: 3, period: '2026-10' },
+  insurance: { country: 'IT', home: { amount: 150, survey_year: '2020' }, age: 35, qx: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [35 + i, 0.001])) } };
+const abroadCalls: string[] = [];
 // Synthetic ISTAT figures (shape of /api/it/trend), not real data.
 const TREND_IT_DATA = { period: { year: 2026, quarter: 2 }, areas: { IT: { annual: 3 }, NW: { annual: 2 }, CE: { annual: 5.5 }, ROMA: { annual: 7 } },
   source: 'ISTAT, Prezzi delle abitazioni (IPAB)', licence: 'CC BY 4.0', stale: false };
@@ -141,6 +147,7 @@ const test = base.extend<Fixtures>({
     // The extension's own pages (the toolbar popup) are not network requests and stay untouched.
     await context.route(url => url.protocol !== 'chrome-extension:' && !isApi(url) && !isBatch(url) && !isTrend(url), route => {
       const u = route.request().url();
+      if (isAbroad(new URL(u))) { abroadCalls.push(u); return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ABROAD_DATA) }); }
       if (!u.endsWith('/favicon.ico')) others.push(u);
       return route.abort();
     });
@@ -559,7 +566,7 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.12.1');
+  expect(manifest.version).toBe('1.13.0');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
   for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || /^https:\/\/www\.(idealista\.it\/(\*\/)?immobile|immobiliare\.it\/(\*\/)?annunci)\/\*$/.test(m) || m === 'https://www.zimmo.be/international/*')).toBe(true);
   expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
@@ -617,7 +624,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.12\.1$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.13\.0$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
@@ -1428,7 +1435,7 @@ test.describe('idealista spain', () => {
     await page.goto(URL_ES);
     await expect(panel(page)).toContainText('Aún no hay precio de mercado para España');
     await page.waitForTimeout(500);
-    await expect(panel(page)).not.toContainText('%');
+    await expect(panel(page).locator('.msg')).not.toContainText('%');
     trend.handle(route => json(route, 200, { ...TREND_DATA, stale: true }));
     await page.reload();
     await expect(panel(page)).toContainText('Precio de la vivienda en Andalucía: +12,5% en un año');
@@ -1462,7 +1469,14 @@ test.describe('italy', () => {
     const apply = panel(page).locator('.apply li');
     await expect(apply).toHaveCount(5);
     await expect(apply.first()).toHaveText('Registration tax, lower for a first home');
-    expect((await panel(page).locator('#gr-apply').locator('..').innerText())).not.toMatch(/\d/);
+    expect((await panel(page).locator('.apply').innerText())).not.toMatch(/\d/);
+    // v21: repayment and insurance from the country's live parameters, computed in the browser (only ?country= is sent)
+    const sec = panel(page).locator('#gr-apply').locator('..');
+    await expect(sec).toContainText('Mortgage repayment');
+    await expect(sec).toContainText('Home insurance');
+    await expect(sec).toContainText('Debt balance insurance');
+    await expect(sec).toContainText(/€\s?3[.,]035 \/ month/);   // 640,000 at 3 % over 25 years
+    expect(abroadCalls.at(-1)).toBe(ABROAD + '?country=IT');
     await star(page).click();
     const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
     const e = (await sw.evaluate(async () => ((await (globalThis as any).chrome.storage.local.get('watchlist')).watchlist) || []))[0];
@@ -1515,7 +1529,7 @@ test.describe('italy', () => {
     await page.goto(u);
     await expect(panel(page)).toContainText('No going rate for Italy');
     await page.waitForTimeout(500);
-    await expect(panel(page)).not.toContainText('%');
+    await expect(panel(page).locator('.msg')).not.toContainText('%');
   });
 
   test('Italian places: province named last wins, Rome/Milan/Turin only for the comune itself', async () => {

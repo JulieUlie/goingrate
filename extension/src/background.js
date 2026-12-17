@@ -64,6 +64,22 @@ async function trend(country) {
     return { status: res.status, data };
   } catch { return { networkError: true }; } finally { clearTimeout(timer); }
 }
+async function abroadCosts(country) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`https://goingrate.julietous.workers.dev/api/abroad/costs?country=${country === 'IT' ? 'IT' : 'ES'}`, { credentials: 'omit', signal: ctrl.signal });
+    let data = null;
+    try { data = await res.json(); } catch { data = null; }
+    return { status: res.status, data };
+  } catch { return { networkError: true }; } finally { clearTimeout(timer); }
+}
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.type !== 'goingrate:abroadCosts' || sender.id !== chrome.runtime.id) return false;
+  if (!sender.url || !ABROAD_SITES.test(sender.url)) return false;
+  abroadCosts(msg.country).then(sendResponse);
+  return true;
+});
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== 'goingrate:trend' || sender.id !== chrome.runtime.id) return false;
   if (!sender.url || !ABROAD_SITES.test(sender.url)) return false;
