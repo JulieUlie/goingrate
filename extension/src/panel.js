@@ -209,7 +209,7 @@
       if (info.subjectToVat) notes.push(t('note.vat'));
 
       setChip(shortScore(d), band);
-      show(scoreBox, ...notes.map(n => h('p', { class: 'note', text: n })), flagsSection(d.flags), costsSection(d.costs));
+      show(scoreBox, ...notes.map(n => h('p', { class: 'note', text: n })), summarySection(d.costs), flagsSection(d.flags), costsSection(d.costs));
       announce(t('announce', { text: sentence }));
     }
 
@@ -253,10 +253,41 @@
         extraSection(c.extra));
     }
 
-    // Costs beyond duties and notary, scaled by this home's living area, EPC and heating (API costs.extra).
+    const num = v => typeof v === 'number' && Number.isFinite(v);
+    // "3.87" in English, "3,87" in the other languages.
+    const rateText = v => String(v).replace('.', I.lang === 'en' ? '.' : ',');
+
+    // The three answers people look for first, right under the score: own money at signing, the monthly
+    // cost and the all-in price (API costs.extra), with the loan and duty rate they assume in one line.
+    function summarySection(c) {
+      const x = c && c.extra;
+      if (!x || typeof x !== 'object') return null;
+      const a = x.all_in && typeof x.all_in === 'object' ? x.all_in : {};
+      const tiles = [];
+      if (num(a.cash_needed) && num(a.loan)) tiles.push(['signing', t('sum.signing'), eur.format(a.cash_needed), t('sum.signingSub')]);
+      if (num(x.monthly_total)) tiles.push(['month', t('sum.month'), eur.format(x.monthly_total), t('sum.monthSub')]);
+      if (num(a.total)) tiles.push(['all-in', t('sum.allIn'), eur.format(a.total), num(a.per_m2) ? `${eur.format(a.per_m2)}/m²` : null]);
+      if (!tiles.length) return null;
+      const items = Array.isArray(x.items) ? x.items : [];
+      const pay = items.find(i => i && i.key === 'mortgage_payment' && num(i.amount) && num(i.years) && num(i.rate_pct));
+      const sc = Array.isArray(c.scenarios) ? c.scenarios.find(s => s && s.key === a.scenario && s.label) : null;
+      const parts = [
+        num(a.loan) ? (pay ? t('sum.loanRate', { loan: eur.format(a.loan), years: pay.years, rate: rateText(pay.rate_pct) }) : t('sum.loan', { loan: eur.format(a.loan) })) : null,
+        sc ? t('sum.duties', { scenario: sc.label }) : null,
+      ].filter(Boolean);
+      const basis = [parts.length ? `${parts.join('; ')}.` : null, c.basis === 'expected' ? t('costs.basisExpected') : null].filter(Boolean).join(' ');
+      return h('section', { class: 'sum', 'aria-label': t('sum.title') },
+        h('dl', {}, tiles.map(([cls, label, value, sub]) => h('div', { class: `tile ${cls}` },
+          h('dt', { text: label }), h('dd', { class: 'v', text: value }), sub ? h('dd', { class: 's', text: sub }) : null))),
+        basis ? h('p', { class: 'note', text: basis }) : null);
+    }
+
+    // Costs beyond duties and notary, scaled by this home's living area, EPC and heating (API costs.extra),
+    // grouped by when they are paid: once, every month, every year. The totals are in summarySection.
+    const GROUPS = [['once', 'x.grpOnce'], ['month', 'x.grpMonth'], ['year', 'x.grpYear']];
+    const groupOf = i => (i.period === 'year' ? 'year' : i.period === 'month' ? 'month' : 'once');
     function extraSection(x) {
       if (!x || !Array.isArray(x.items) || !x.items.length) return null;
-      const num = v => typeof v === 'number' && Number.isFinite(v);
       const fuelText = i => {
         const f = t(`x.fuel.${i.fuel === 'electricity' ? 'electricity' : 'gas'}`);
         return i.fuel_assumed ? t('x.fuelAssumed', { fuel: f }) : f;
@@ -264,7 +295,7 @@
       const row = (label, amount, sub, cls) => h('tr', { class: cls || '' },
         h('th', { scope: 'row' }, label, sub ? h('small', { class: 'x-sub', text: sub }) : null),
         h('td', { text: amount }));
-      const rows = x.items.filter(i => i && num(i.amount)).map(i => {
+      const itemRow = i => {
         if (i.key === 'mortgage_duty') {
           return row(t('x.mortgage', { pct: I.pct(num(i.ltv) ? i.ltv : 0.8) }), eur.format(i.amount));
         }
@@ -282,7 +313,7 @@
         }
         if (i.key === 'mortgage_payment') {
           return row(t('x.payment'), t('x.perMonth', { v: eur.format(i.amount) }), t('x.paymentBasis', {
-            loan: eur.format(i.loan), years: i.years, rate: String(i.rate_pct).replace('.', I.lang === 'en' ? '.' : ','),
+            loan: eur.format(i.loan), years: i.years, rate: rateText(i.rate_pct),
             period: i.rate_period || '', interest: eur.format(i.total_interest) }));
         }
         if (i.key === 'home_insurance') {
@@ -297,19 +328,24 @@
             t('x.propertyTaxBasis', { ki: eur.format(i.cadastral_income), year: i.tax_year || '' }));
         }
         return row(i.label || i.key, eur.format(i.amount));
-      });
-      const a = x.all_in;
-      if (a && num(a.total)) {
-        rows.push(row(t('x.allIn'), eur.format(a.total), num(a.per_m2) ? `${eur.format(a.per_m2)}/m²` : null, 'cost-total'));
-        if (num(a.cash_needed) && num(a.loan)) {
-          rows.push(row(t('x.cashNeeded'), eur.format(a.cash_needed), t('x.cashBasis', { loan: eur.format(a.loan) }), 'cost-total'));
-        }
-      }
-      if (num(x.monthly_total)) rows.push(row(t('x.monthly'), t('x.perMonth', { v: eur.format(x.monthly_total) }), t('x.monthlyBasis'), 'cost-total'));
+      };
+      const items = x.items.filter(i => i && typeof i === 'object' && num(i.amount));
+      // One tbody per group; a group of two or more costs shows its subtotal on its header row.
+      const groups = GROUPS.map(([g, key]) => {
+        const list = items.filter(i => groupOf(i) === g);
+        if (!list.length) return null;
+        const sum = list.reduce((s, i) => s + i.amount, 0);
+        const subtotal = list.length < 2 ? '' : g === 'year' ? t('x.perYear', { v: eur.format(sum) })
+          : g === 'month' ? t('x.perMonth', { v: eur.format(sum) }) : eur.format(sum);
+        return h('tbody', { class: `grp-${g}` },
+          h('tr', { class: 'grp' }, h('th', { scope: 'rowgroup', text: t(key) }), h('td', { text: subtotal })),
+          list.map(itemRow));
+      }).filter(Boolean);
+      if (!groups.length) return null;
       const ni = Array.isArray(x.not_included) ? x.not_included.map(k => t(`x.ni.${k}`)).join(', ') : '';
       return h('section', { 'aria-labelledby': 'gr-extra' },
         h('h3', { id: 'gr-extra', text: t('x.title') }),
-        h('table', {}, h('tbody', {}, rows)),
+        h('table', { class: 'extra' }, groups),
         h('p', { class: 'note', text: t('x.note') }),
         ni ? h('p', { class: 'note', text: t('x.notIncluded', { list: ni }) }) : null);
     }

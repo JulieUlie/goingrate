@@ -218,7 +218,8 @@ test('under: shows the discount, prices, confidence, sorted flags and two cost s
   await expect(p.getByRole('heading', { name: 'Risk flags (4)' })).toBeVisible();
   await expect(p.locator('.flag')).toHaveText([/High flag title/, /Medium flag title/, /Low flag title/, /Info flag title/]);
   await expect(p.locator('.flag').first()).toHaveClass(/high/);
-  await expect(p.getByRole('heading', { name: 'Total cost to buy' })).toBeVisible();
+  await expect(p.getByRole('heading', { name: 'Price with duties and notary' })).toBeVisible();
+  await expect(p.locator('.sum')).toHaveCount(0);   // no costs.extra in this answer: no money-at-a-glance row
   await expect(p.locator('.cost-total')).toHaveCount(2);
   await expect(p.locator('.cost-total').nth(0)).toContainText('Only home, reduced rate');
   await expect(p.locator('.cost-total').nth(0)).toContainText('€ 309.100 (+3.0%)');
@@ -566,7 +567,7 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.13.1');
+  expect(manifest.version).toBe('1.14.0');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
   for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || /^https:\/\/www\.(idealista\.it\/(\*\/)?immobile|immobiliare\.it\/(\*\/)?annunci)\/\*$/.test(m) || m === 'https://www.zimmo.be/international/*')).toBe(true);
   expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
@@ -624,7 +625,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.13\.1$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.14\.0$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
@@ -1060,10 +1061,12 @@ test.describe('1.2 refinements', () => {
       const probe = document.createElement('div');
       probe.innerHTML = ['under', 'over', 'fair', 'not_comparable'].map(b => `<div class="score ${b}"><p class="big ${b}">x</p><p class="why">x</p></div>`).join('')
         + '<ul class="flags">' + ['high', 'medium', 'low', 'info'].map(l => `<li class="flag ${l}"><b><em>${l}</em>t</b><span>d</span></li>`).join('') + '</ul>'
-        + ['under', 'over', 'fair'].map(b => `<span class="chip ${b}">x</span>`).join('') + '<p class="note">x</p><p class="none">x</p>';
+        + ['under', 'over', 'fair'].map(b => `<span class="chip ${b}">x</span>`).join('') + '<p class="note">x</p><p class="none">x</p>'
+        + '<section class="sum"><dl><div class="tile"><dt>x</dt><dd class="v">x</dd><dd class="s">x</dd></div></dl></section>'
+        + '<table class="extra"><tbody><tr class="grp"><th>x</th><td>x</td></tr></tbody></table>';
       body.prepend(probe);
     });
-    const sel = '.big, .why, .note, .none, .conf, th, td, .flag b, .flag em, .flag span, .chip, .foot a, .foot span, .title, h3';
+    const sel = '.big, .why, .note, .none, .conf, th, td, .flag b, .flag em, .flag span, .chip, .foot a, .foot span, .title, h3, .sum dt, .sum dd';
     expect(await lowContrast(host, sel)).toEqual([]);
     await page.emulateMedia({ colorScheme: 'dark' });
     expect(await lowContrast(host, sel)).toEqual([]);
@@ -1269,7 +1272,7 @@ test.describe('watchlist', () => {
     api.handle(route => json(route, 200, scored({ costs: { extra } })));
     await open(HOUSE_URL, listing());
     await expect(big(page)).toHaveText('12% under the going rate');
-    await expect(panel(page)).toContainText('Own money needed at signing');
+    await expect(panel(page).locator('.sum .tile.signing')).toContainText('At signing');
     if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '-panel.png', fullPage: true });
     await star(page).click();
     await expect(star(page)).toHaveAttribute('aria-pressed', 'true');
@@ -1281,7 +1284,7 @@ test.describe('watchlist', () => {
     const p = await context.newPage();
     await p.goto(`chrome-extension://${await extId(context)}/watchlist/watchlist.html`);
     await expect(p.locator('.item .estimate')).toContainText('all-in €');
-    await expect(p.locator('.item .estimate')).toContainText('/ month');
+    await expect(p.locator('.item .estimate')).toContainText('per month');
     if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '-watchlist.png' });
     const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: /Download the cost estimate for House/ }).click()]);
     expect(dl.suggestedFilename()).toBe('going-rate-house-testdorp-2999.txt');
@@ -1475,7 +1478,7 @@ test.describe('italy', () => {
     await expect(sec).toContainText('Mortgage repayment');
     await expect(sec).toContainText('Home insurance');
     await expect(sec).toContainText('Debt balance insurance');
-    await expect(sec).toContainText(/€\s?3[.,]035 \/ month/);   // 640,000 at 3 % over 25 years
+    await expect(sec).toContainText(/€\s?3[.,]035 per month/);   // 640,000 at 3 % over 25 years
     expect(abroadCalls.at(-1)).toBe(ABROAD + '?country=IT');
     await star(page).click();
     const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
@@ -1671,6 +1674,83 @@ test.describe('zimmo international spain', () => {
 });
 
 // ------------------------------------------------------------------ 1.6: languages (page language for content, UI language for the popup)
+// ------------------------------------------------------------------ 1.14: money at a glance, costs grouped
+test.describe('1.14 cost layout', () => {
+  // Synthetic costs.extra for a dear house, so the widest amounts are tested in the tiles.
+  const extra = { items: [
+    { key: 'mortgage_duty', period: 'once', amount: 11000, loan: 1000000, ltv: 0.8 },
+    { key: 'mortgage_deed', period: 'once', amount: 5311, fee: 1200, admin: 855, vat: 432, mortgage_fee: 3300, disbursements: 40 },
+    { key: 'renovation', period: 'within_6_years', amount: 7268, per_m2: 48.45, area: 150, epc: 'E' },
+    { key: 'energy', period: 'year', amount: 1538, kwh_m2: 90, kwh_source: 'listing', epc: 'A', area: 320, fuel: 'gas' },
+    { key: 'property_tax', period: 'year', amount: 1252, cadastral_income: 1150, tax_year: 2026 },
+    { key: 'mortgage_payment', period: 'month', amount: 5207, loan: 1000000, rate_pct: 3.87, years: 25, total_interest: 562056, rate_period: '2026-10' },
+  ], once_total: 23579, yearly_total: 2790, monthly_total: 5440, not_included: ['upkeep'],
+  all_in: { scenario: 'own_home', total: 1297077, per_m2: 4053, loan: 1000000, cash_needed: 297077 } };
+
+  test('three tiles right under the score, with the loan and duty rate they assume', async ({ page, api, open }) => {
+    api.handle(route => json(route, 200, scored({ costs: { extra } })));
+    await open(HOUSE_URL, listing());
+    await expect(big(page)).toHaveText('12% under the going rate');
+    const sum = panel(page).locator('.sum');
+    await expect(sum).toHaveAttribute('aria-label', 'What this home costs you');
+    await expect(sum.locator('dt')).toHaveText(['At signing', 'Per month', 'All-in']);
+    await expect(sum.locator('.v')).toHaveText(['€ 297.077', '€ 5.440', '€ 1.297.077']);
+    await expect(sum.locator('.s')).toHaveText(['own money', 'loan + costs', '€ 4.053/m²']);
+    await expect(sum.locator('.note')).toHaveText('Loan of € 1.000.000 over 25 years at 3.87 %; duties: Only home, reduced rate.');
+    // order: score, tiles, flags, duties, breakdown
+    const order = await panel(page).evaluate(el => [...el.shadowRoot!.querySelector('.body')!.children].map(c => c.className || c.querySelector('h3')?.id || c.tagName));
+    expect(order.indexOf('sum')).toBe(order.indexOf('score under') + 1);
+    expect(order.indexOf('sum')).toBeLessThan(order.indexOf('gr-flags'));
+    // every amount fits its tile, also the seven-figure one
+    const overflow = await sum.locator('.tile').evaluateAll(els => els.map(e => e.scrollWidth - e.clientWidth));
+    expect(overflow).toEqual([0, 0, 0]);
+  });
+
+  test('the breakdown is grouped by when it is paid, with subtotals; the totals are not repeated', async ({ page, api, open }) => {
+    api.handle(route => json(route, 200, scored({ costs: { extra } })));
+    await open(HOUSE_URL, listing());
+    const ex = panel(page).locator('table.extra');
+    await expect(ex.locator('.grp th')).toHaveText(['One-off', 'Every month', 'Every year']);
+    // one-off includes the renovation due within 6 years; a group of one has no subtotal
+    await expect(ex.locator('.grp td')).toHaveText(['€ 23.579', '', '€ 2.790 per year']);
+    await expect(ex.locator('.grp-once tr:not(.grp) th')).toHaveText([/^Mortgage duty/, /^Mortgage deed/, /^Renovation to EPC D/]);
+    await expect(ex.locator('.grp-month tr:not(.grp) td')).toHaveText(['€ 5.207 per month']);
+    await expect(ex.locator('.grp-year tr:not(.grp) th')).toHaveText([/^Energy/, /^Property tax/]);
+    await expect(ex.locator('.cost-total')).toHaveCount(0);
+    await expect(panel(page)).not.toContainText('Own money needed at signing');
+  });
+
+  test('partial answers: only the tiles the API gives; none without all_in or monthly total', async ({ page, api, open }) => {
+    const noRate = { ...extra, items: extra.items.filter(i => i.key !== 'mortgage_payment'), monthly_total: undefined };
+    api.handle(route => json(route, 200, scored({ costs: { extra: noRate } })));
+    await open(HOUSE_URL, listing());
+    const sum = panel(page).locator('.sum');
+    await expect(sum.locator('dt')).toHaveText(['At signing', 'All-in']);
+    await expect(sum.locator('.note')).toHaveText('Loan of € 1.000.000; duties: Only home, reduced rate.');
+    await expect(panel(page).locator('table.extra .grp th')).toHaveText(['One-off', 'Every year']);
+
+    const bare = { items: [{ key: 'energy', period: 'year', amount: 1538, kwh_m2: 90, kwh_source: 'listing', epc: 'A', area: 320, fuel: 'gas' }] };
+    api.handle(route => json(route, 200, scored({ costs: { extra: bare } })));
+    await open(HOUSE_URL.replace('90000001', '90000009'), listing({ id: 90000009 }));
+    await expect(big(page)).toHaveText('12% under the going rate');
+    await expect(panel(page).locator('.sum')).toHaveCount(0);
+    await expect(panel(page).locator('table.extra .grp th')).toHaveText(['Every year']);
+    await expect(panel(page).locator('table.extra .grp td')).toHaveText(['']);
+  });
+
+  test('a starting bid: the tiles say the costs use the going rate; Dutch page in Dutch', async ({ page, api, open }) => {
+    api.handle(route => json(route, 200, scored({ costs: { basis: 'expected', extra } })));
+    await open(APT_URL, listing({ id: 90000002 }));
+    await expect(big(page)).toHaveText('12% onder de marktprijs');
+    const sum = panel(page).locator('.sum');
+    await expect(sum.locator('dt')).toHaveText(['Bij de akte', 'Per maand', 'Alles samen']);
+    await expect(sum.locator('.note')).toContainText('Lening van € 1.000.000 over 25 jaar aan 3,87 %');
+    await expect(sum.locator('.note')).toContainText('Gebaseerd op de marktprijs');
+    await expect(panel(page).locator('table.extra .grp th')).toHaveText(['Eenmalig', 'Elke maand', 'Elk jaar']);
+    await expect(panel(page).locator('table.extra .grp-month td').last()).toHaveText('€ 5.207 per maand');
+  });
+});
+
 test.describe('languages', () => {
   const FR_HOUSE = 'https://www.immoweb.be/fr/annonce/maison/a-vendre/exempleville/3999/90000011';
   const NL_SEARCH = 'https://www.immoweb.be/nl/zoeken/huis/te-koop?provincie=TEST&page=1';
@@ -1716,7 +1796,7 @@ test.describe('languages', () => {
     await expect(p.locator('.conf')).toHaveText('Fiabilité moyenne · 84 ventes locales · Testdorp');
     await expect(p.getByRole('heading', { name: 'Signaux de risque (4)' })).toBeVisible();
     await expect(p.locator('.flag em').first()).toHaveText('élevé');
-    await expect(p.getByRole('heading', { name: 'Coût total d’achat' })).toBeVisible();
+    await expect(p.getByRole('heading', { name: 'Prix avec droits et notaire' })).toBeVisible();
     await expect(p.locator('.cost-total').nth(0)).toContainText(/\(\+3,0\s%\)/);
     await expect(p.locator('.cost-total').nth(0)).toContainText('Only home, reduced rate');   // API text, passed through as is
     await expect(p.getByRole('link', { name: 'Comment c’est calculé' })).toHaveAttribute('href', `${SITE}?lang=fr`);
@@ -1793,7 +1873,7 @@ test.describe('languages', () => {
     await open(APT_URL, listing({ id: 90000002 }));
     await expect(big(page)).toHaveText('12% onder de marktprijs');
     await expect(panel(page).locator('.score tbody tr').nth(0)).toContainText('Vraagprijs');
-    await expect(panel(page).getByRole('heading', { name: 'Totale aankoopkost' })).toBeVisible();
+    await expect(panel(page).getByRole('heading', { name: 'Prijs met registratierechten en notaris' })).toBeVisible();
     await expect(panel(page)).toContainText('Geen beleggingsadvies');
     expect(api.calls[0].lang).toBe('nl');
   });
@@ -1900,6 +1980,11 @@ test('guide screenshots', async ({ context, page, api, open }) => {
   test.skip(!process.env.GUIDE_SHOTS, 'only when rendering the guide images');
   const fs = await import('node:fs');
   fs.mkdirSync(resolve(EXT, '..', 'site', 'img', 'guide'), { recursive: true });
+  // Synthetic cost answer, so the guide shows the money-at-a-glance row (1.14).
+  api.handle(route => json(route, 200, scored({ costs: { extra: {
+    items: [{ key: 'mortgage_payment', period: 'month', amount: 1250, loan: 240000, rate_pct: 3.87, years: 25, total_interest: 135000, rate_period: '2026-10' }],
+    once_total: 5112, yearly_total: 2804, monthly_total: 1484,
+    all_in: { scenario: 'own_home', total: 314212, per_m2: 2095, loan: 240000, cash_needed: 74212 } } } })));
   await open(HOUSE_URL, listing());
   await expect(big(page)).toHaveText('12% under the going rate');
   await page.setViewportSize({ width: 1280, height: 800 });

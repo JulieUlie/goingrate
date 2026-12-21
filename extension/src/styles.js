@@ -101,6 +101,19 @@ h3 { font-size: 13px; font-weight: 600; margin: 12px 0 6px; text-transform: none
 .flag span { color: var(--ink-2); }
 .none { color: var(--ink-3); font-size: 13px; margin: 0; }
 .cost-total td, .cost-total th { font-weight: 600; color: var(--ink); }
+/* Money at a glance: equal tiles side by side, each as wide as its amount needs. */
+.sum { margin: 0 0 10px; }
+.sum dl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); gap: 6px; margin: 0; }
+.sum .tile { min-width: 0; padding: 6px 8px 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); }
+.sum dt { margin: 0; font-size: 12px; color: var(--ink-2); }
+.sum dd { margin: 0; }
+.sum .v { font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sum .s { font-size: 12px; line-height: 1.3; color: var(--ink-3); }
+.sum .note { margin-top: 5px; font-size: 12px; }
+.extra .grp th, .extra .grp td { padding-top: 9px; font-size: 11px; font-weight: 700; color: var(--ink-3); border-bottom: 1px solid var(--line); }
+.extra .grp th { text-transform: uppercase; letter-spacing: .04em; }
+.extra tbody:first-child .grp th, .extra tbody:first-child .grp td { padding-top: 0; }
+.extra .grp + tr th, .extra .grp + tr td { padding-top: 5px; }
 .apply { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); display: grid; gap: 2px; }
 .x-sub { display: block; font-weight: 400; font-size: 12px; color: var(--ink-3); }
 .cost-total .x-sub { font-weight: 400; }

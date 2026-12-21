@@ -40,8 +40,11 @@ Works in Chrome, Edge, Brave and other Chromium browsers (version 111 or later).
   “Not comparable” with the reason (for example an unusual property or an auction starting bid).
 - **Asking price and going rate**, in total and per m² (per m² of plot for building land).
 - **Confidence** (high, medium, low), how many local sales the going rate rests on, and the municipality.
+- **What it costs you**, right under the verdict: own money at signing, the monthly cost and the all-in
+  price, with the loan and duty rate they assume.
 - **Risk flags**, high and medium first, with a short explanation for each.
-- **Total cost to buy** for the first two scenarios (registration duty plus notary costs).
+- **Price with duties and notary** for the first two scenarios (registration duty plus notary costs).
+- **More costs for this home**, grouped by when you pay them: one-off, every month, every year.
 - A link to **how this is calculated** on the Going Rate site.
 
 It also says so when there is nothing to score: price on request, a new-build project page (open one

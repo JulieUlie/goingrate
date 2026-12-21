@@ -141,6 +141,14 @@ On phones the filter inputs and sort select use 16px text (no iOS zoom) and are 
 ## What changed in v15 (11 Dec 2026): Italy
 Extension 1.8 (1.8.1): Idealista.it and Immobiliare.it listings get the price per m², the ISTAT house price trend for their area (or for Rome, Milan and Turin) and the watchlist; new-build project pages with many units get the "New-build project" note (1.8.1, found in a live check). Guide, map and extension are now also in Italian. 185 Playwright tests pass.
 
+## What changed in v22 (21 Dec 2026): money at a glance
+
+The Immoweb panel puts the cost answers first (extension 1.14.0):
+- **Three tiles right under the score**: own money at signing, the monthly cost (repayment + the yearly costs / 12) and the all-in price with its price per m², plus one line with what they assume (the loan, its term and rate, and the duty rate used). Only the tiles the API answers are shown.
+- **The cost breakdown is grouped by when you pay**: one-off (mortgage duty, mortgage deed, the EPC renovation due within 6 years), every month (repayment) and every year (energy, property tax, insurances), with a subtotal for each group of two or more. The three totals are no longer repeated at the bottom.
+- The duty scenarios are headed **Price with duties and notary** (was "Total cost to buy", which read like a second all-in). Monthly amounts read "per month" like "per year", in the extension, the watchlist and on the map.
+- The guide shows the new panel, and its download note gives the real zip size (about 100 kB).
+
 ## What changed in v21 (17 Dec 2026): insurance, per country
 
 Home insurance and debt balance insurance are added to the estimate, computed per country (Belgium, Spain, Italy) from live Eurostat data (worker/insurance.js, cached 30 days), extension 1.13.0:
@@ -222,13 +230,13 @@ npx playwright test                                           # 199 tests (start
   - Blocked sources.
   - Every listing adapter on synthetic pages (fictitious values), the combined run (failure isolation, cross-source dedupe) and charset decoding.
   - The API, including the EPC filter.
-- **Playwright (199):**
+- **Playwright (212):**
   - API filters, validation and the flags rule.
   - Desktop map, detail, filters, deep links, About and map layers.
   - Default filters visible on entry, dark/light theme, and axe accessibility scans in both themes.
   - Tablet and phone: drawer, bottom sheet, no sideways scrolling, tap targets.
-  - Extension (90): loaded unpacked into Chromium, on synthetic pages with a mocked API. If Playwright's Chromium will not start on a machine, run them in Edge: `EXT_CHANNEL=msedge npx playwright test --project=extension` (Edge still loads unpacked extensions; branded Chrome no longer does).
-  - Screen formats (14 of the 90): the listing panel and the search badges load and stay fully on screen at the most used desktop and laptop sizes, as the page area inside the browser: Full HD, Full HD at 125% scaling, 1366×768, MacBook Air 1440×900, 1280×720 (HD at 150%), QHD 2560×1440 and a half-screen window. Short or narrow windows start collapsed; opened, the panel's last line can still be scrolled into view. Phones and tablets are not covered because mobile Chrome and Safari take no extensions.
+  - Extension (94): loaded unpacked into Chromium, on synthetic pages with a mocked API. If Playwright's Chromium will not start on a machine, run them in Edge: `EXT_CHANNEL=msedge npx playwright test --project=extension` (Edge still loads unpacked extensions; branded Chrome no longer does).
+  - Screen formats (14 of the 94): the listing panel and the search badges load and stay fully on screen at the most used desktop and laptop sizes, as the page area inside the browser: Full HD, Full HD at 125% scaling, 1366×768, MacBook Air 1440×900, 1280×720 (HD at 150%), QHD 2560×1440 and a half-screen window. Short or narrow windows start collapsed; opened, the panel's last line can still be scrolled into view. Phones and tablets are not covered because mobile Chrome and Safari take no extensions.
 - **Postman / Newman (31 requests, 164 assertions):** `postman/goingrate.postman_collection.json`, generated from readable JS by `npm run build:postman` (`scripts/build-collection.mjs`).
   - Folders: meta, listings (filters, bounding box, detail), municipalities, score, batch score, live price trends (INE, ISTAT) and errors (400, 404, 405).
   - Every response: status, JSON schema, the business rules (every result respects its filter, score = (going rate − asking price) / going rate, the cost scenarios add up, a bad batch item fails alone), the time budget and CORS.
