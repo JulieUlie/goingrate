@@ -184,6 +184,10 @@ The total cost now adds the mortgage registration duty (1 % on an assumed 80 % l
 - **Tests:** the extension tests can run in Edge with `EXT_CHANNEL=msedge` when Playwright's own Chromium will not start (see Tests). 184 Playwright tests pass; the guide-screenshot test only runs with `GUIDE_SHOTS`.
 - **Tests (16 Dec):** 14 screen-format tests for the extension (see Tests), green in Chromium and Edge. 198 Playwright tests pass.
 
+## Performance (22 Dec 2026)
+
+The guide pictures are recompressed without any pixel change, and browsers keep them for a day and the versioned Leaflet folder for a year (`site/_headers`).
+
 ## Structure
 
 ```
