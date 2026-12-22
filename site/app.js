@@ -906,7 +906,9 @@
     renderSourceChips();
     await load();
     map.invalidateSize();
-    if (state.items.length && map.getSize().x > 50) map.fitBounds(L.latLngBounds(state.items.map(it => [it.lat, it.lon])), { padding: [24, 24], maxZoom: 11 });
+    // No animation: Leaflet drops any move made while a zoom animation runs, so a shared #listing link or a quick
+    // first tap would leave the map on the overview.
+    if (state.items.length && map.getSize().x > 50) map.fitBounds(L.latLngBounds(state.items.map(it => [it.lat, it.lon])), { padding: [24, 24], maxZoom: 11, animate: false });
     route(location.hash);
   })();
   addEventListener('hashchange', () => route(location.hash));

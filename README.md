@@ -202,7 +202,7 @@ worker/index.js          The same API on Cloudflare Workers: model.json (going r
 extension/               Chrome/Edge extension: Going Rate panel on Immoweb listing pages
 site/                    Leaflet front end (responsive: desktop, tablet, phone)
 site/vendor/             Leaflet 1.9.4 (BSD-2-Clause), unchanged from npm: the map needs no outside server to start
-tests/                   Playwright: API, scoring, desktop UI, tablet, phone and extension (215 tests)
+tests/                   Playwright: API, scoring, desktop UI, tablet, phone and extension (217 tests)
 ```
 
 ## Run locally
@@ -235,7 +235,7 @@ npx playwright test                                           # 215 tests (start
   - Blocked sources.
   - Every listing adapter on synthetic pages (fictitious values), the combined run (failure isolation, cross-source dedupe) and charset decoding.
   - The API, including the EPC filter.
-- **Playwright (215):**
+- **Playwright (217):**
   - Any day's data: the same tests run on the fixture and, with `BASE_URL` set, on the live site. They compare the map with what `/api/listings` returns at that moment, never with an assumed count. When live has no listing of the kind a test needs (say, nothing under the going rate), that test is skipped with the reason (`tests/live-data.ts`); with no listings at all the run fails, because then the daily collection is broken.
   - API filters, validation and the flags rule.
   - Desktop map, detail, filters, deep links, About and map layers.

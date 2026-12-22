@@ -31,6 +31,17 @@ test('filters open in a drawer and show the result count', async ({ page }) => {
   await expect(page.locator('#sidebar')).not.toBeInViewport();
 });
 
+test('a shared link zooms the map to its listing', async ({ page, request }) => {
+  const [it] = (await (await request.get('/api/listings')).json()).items;
+  needs(it ? [it] : [], 'listing');
+  await page.goto('about:blank'); // a real page load, not only a hash change
+  await page.goto(`/map/#${it.id}`);
+  await expect(page.locator('#detail')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as any).goingRateMap.getZoom())).toBeGreaterThanOrEqual(13);
+  const inView = await page.evaluate(([lat, lon]) => (window as any).goingRateMap.getBounds().contains([lat, lon]), [it.lat, it.lon]);
+  expect(inView).toBe(true);
+});
+
 test('picking a listing from the list opens its details over the map', async ({ page, request, isMobile }) => {
   const flagged = (await (await request.get('/api/listings')).json()).items.filter((i: any) => i.flag_count);
   needs(flagged, 'listing with a flag');
