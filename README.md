@@ -62,7 +62,7 @@ There are **no invented listings** in the app: the map shows only live public-se
 ### Listings abroad: Spain and Italy
 The same extension works on Idealista, Fotocasa and Zimmo International (Spain) and on Idealista.it and Immobiliare.it (Italy), in every language version of those sites. Neither country publishes a price per m² that Going Rate may load, so these listings are **not** compared with a going rate. The panel shows:
 - the price per m², worked out in the browser from the page's price and area (no listing data is sent anywhere);
-- the regional house price trend, loaded live: `GET /api/es/trend` (INE, Índice de Precios de Vivienda, per comunidad autónoma) and `GET /api/it/trend` (ISTAT, Prezzi delle abitazioni, per macro-area and for Rome, Milan and Turin; CC BY 4.0). The worker caches the answer for 12 hours and keeps the last good copy in KV: a visitor always gets that copy at once, and when it is older than 12 hours a newer one is fetched in the background (until then it is marked stale); only with no copy at all does a request wait for INE or ISTAT, and if that fails, no number is shown;
+- the regional house price trend, loaded live: `GET /api/es/trend` (INE, Índice de Precios de Vivienda, per comunidad autónoma) and `GET /api/it/trend` (ISTAT, Prezzi delle abitazioni, per macro-area and for Rome, Milan and Turin; CC BY 4.0). The worker caches the answer for 12 hours and keeps the last good copy in KV: a visitor always gets that copy at once, and when it is older than 12 hours a newer one is fetched in the background (until then it is marked stale); only with no copy at all does a request wait for INE or ISTAT, and if that fails, no number is shown. ISTAT publishes a new quarter for Italy as a whole months before the areas and cities, so the worker uses the newest quarter that has them all;
 - the watchlist star.
 
 The region is recognised from the place names on the page (province, region, island or coast). The extension speaks English, Dutch, French, Spanish and Italian; so do the guide and the map.
@@ -197,7 +197,8 @@ backend/                 Python 3.14: ingestion, scoring, FastAPI
 worker/index.js          The same API on Cloudflare Workers: model.json (going rates) + live listings from KV + /api/score
 extension/               Chrome/Edge extension: Going Rate panel on Immoweb listing pages
 site/                    Leaflet front end (responsive: desktop, tablet, phone)
-tests/                   Playwright: API, scoring, desktop UI, tablet, phone and extension (199 tests)
+site/vendor/             Leaflet 1.9.4 (BSD-2-Clause), unchanged from npm: the map needs no outside server to start
+tests/                   Playwright: API, scoring, desktop UI, tablet, phone and extension (215 tests)
 ```
 
 ## Run locally
@@ -215,7 +216,7 @@ python -m venv .venv && .venv/Scripts/pip install fastapi uvicorn pytest numpy h
 cd ..
 npm install
 npm run dev                                                   # Worker + site on :8133
-npx playwright test                                           # 199 tests (starts wrangler on :8134)
+npx playwright test                                           # 215 tests (starts wrangler on :8134)
 ```
 
 ## Tests
@@ -230,9 +231,11 @@ npx playwright test                                           # 199 tests (start
   - Blocked sources.
   - Every listing adapter on synthetic pages (fictitious values), the combined run (failure isolation, cross-source dedupe) and charset decoding.
   - The API, including the EPC filter.
-- **Playwright (212):**
+- **Playwright (215):**
+  - Any day's data: the same tests run on the fixture and, with `BASE_URL` set, on the live site. They compare the map with what `/api/listings` returns at that moment, never with an assumed count. When live has no listing of the kind a test needs (say, nothing under the going rate), that test is skipped with the reason (`tests/live-data.ts`); with no listings at all the run fails, because then the daily collection is broken.
   - API filters, validation and the flags rule.
   - Desktop map, detail, filters, deep links, About and map layers.
+  - The map with every outside server (fonts, tiles) refusing or not answering: pins, filters and the going-rate layer still work.
   - Default filters visible on entry, dark/light theme, and axe accessibility scans in both themes.
   - Tablet and phone: drawer, bottom sheet, no sideways scrolling, tap targets.
   - Extension (94): loaded unpacked into Chromium, on synthetic pages with a mocked API. If Playwright's Chromium will not start on a machine, run them in Edge: `EXT_CHANNEL=msedge npx playwright test --project=extension` (Edge still loads unpacked extensions; branded Chrome no longer does).

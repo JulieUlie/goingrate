@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { LIVE, needs, DEFAULTS, centreOn } from './live-data';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/map/');
@@ -15,8 +16,8 @@ async function showAll(page) {
 
 test('entry applies the default filters and says so', async ({ page, request }) => {
   const all = (await (await request.get('/api/listings')).json()).count;
-  const { count } = await (await request.get('/api/listings', { params: { type: 'house', epc: 'A++,A+,A,B,none,land', min_area: 55 } })).json();
-  expect(count).toBeLessThan(all);
+  const { count } = await (await request.get('/api/listings', { params: DEFAULTS })).json();
+  if (!LIVE) expect(count).toBeLessThan(all);
   await expect(page.locator('#map .pin')).toHaveCount(count);
   const bar = page.locator('#filterbar');
   await expect(bar).toBeVisible();
@@ -33,19 +34,24 @@ test('entry applies the default filters and says so', async ({ page, request }) 
   await expect(page.locator('#map .pin')).toHaveCount(count);
 });
 
-test('removing one filter chip widens the results', async ({ page }) => {
-  const before = await page.locator('#map .pin').count();
+test('removing one filter chip widens the results', async ({ page, request }) => {
+  const { epc, ...rest } = DEFAULTS;
+  const before = (await (await request.get('/api/listings', { params: DEFAULTS })).json()).count;
+  const after = (await (await request.get('/api/listings', { params: rest })).json()).count;
+  if (!LIVE) expect(after).toBeGreaterThan(before);   // on live the label can hide nothing today
+  await expect(page.locator('#map .pin')).toHaveCount(before);
   await page.getByRole('button', { name: /Remove filter: EPC/ }).click();
-  await expect.poll(() => page.locator('#map .pin').count()).toBeGreaterThan(before);
   await expect(page.locator('#fb-title')).toHaveText('Filters on');
+  await expect(page.locator('#map .pin')).toHaveCount(after);
+  await expect(page.getByRole('button', { name: /Remove filter: EPC/ })).toHaveCount(0);
   await expect(page.locator('input[name=epc][value=E]')).toBeChecked();
 });
 
 test('real listings link to their government source', async ({ page, request }) => {
   const { items } = await (await request.get('/api/listings')).json();
-  const gov = items.find((i: any) => i.source_name && /Finimmoweb|Vastgoedtransacties/.test(i.source_name));
-  expect(gov).toBeTruthy();
-  await page.goto(`/map/#${gov.id}`);
+  const gov = items.filter((i: any) => /Finimmoweb|Vastgoedtransacties/.test(i.source_name || ''));
+  needs(gov, 'government sale');
+  await page.goto(`/map/#${gov[0].id}`);
   const detail = page.locator('#detail');
   await expect(detail.locator('.d-kicker')).toContainText('Real listing');
   const link = detail.getByRole('link', { name: /Open the listing there/ });
@@ -57,13 +63,17 @@ test('map shows the disclaimer and sources', async ({ page }) => {
   await expect(page.locator('.foot')).toContainText('Statbel (CC BY 4.0)');
 });
 
-test('opening a listing shows score, flags, costs and the going-rate breakdown', async ({ page }) => {
+test('opening a listing shows score, flags, costs and the going-rate breakdown', async ({ page, request }) => {
+  const flagged = (await (await request.get('/api/listings')).json()).items.filter((i: any) => i.flag_count);
+  needs(flagged, 'listing with a flag');
   await showAll(page);
-  await page.locator('.item').first().click();
+  await centreOn(page, flagged[0]);
+  await page.locator(`.item[data-id="${flagged[0].id}"]`).click();
   const detail = page.locator('#detail');
   await expect(detail).toBeVisible();
   await expect(detail.locator('.scorecard .big')).toHaveText(/going rate|Not comparable/);
   await expect(detail.locator('.flag').first()).toBeVisible();
+  await expect(detail.locator('.flag')).toHaveCount(flagged[0].flag_count);
   await expect(detail.getByRole('heading', { name: 'Total cost to buy' })).toBeVisible();
   await expect(page).toHaveURL(/#[\w-]+$/);
   await page.keyboard.press('Escape');
@@ -81,19 +91,23 @@ test('a low price is never shown without its flags', async ({ page }) => {
   await expect(card.locator('.warn-line')).toContainText('high-risk');
 });
 
-test('filters update the map and the list', async ({ page }) => {
+test('filters update the map and the list', async ({ page, request }) => {
+  const count = async (params = {}) => (await (await request.get('/api/listings', { params })).json()).count;
+  const all = await count(), fewer = await count({ type: 'house,other' });
+  if (!LIVE) expect(fewer).toBeLessThan(all);
   await showAll(page);
-  const before = await page.locator('#map .pin').count();
+  await expect(page.locator('#map .pin')).toHaveCount(all);
   await page.locator('label:has(input[name=type][value=apartment])').click();
   await page.locator('label:has(input[name=type][value=land])').click();
-  await expect.poll(() => page.locator('#map .pin').count()).toBeLessThan(before);
+  await expect(page.locator('#map .pin')).toHaveCount(fewer);
   await page.locator('input[name=min_discount]').fill('20');
+  await expect(page.locator('#map .pin')).toHaveCount(await count({ type: 'house,other', min_discount: 20 }));
   await expect.poll(async () => {
     const texts = await page.locator('.item .pill [aria-hidden]').allInnerTexts();
     return texts.every(t => /^−\d+%$/.test(t) && parseInt(t.slice(1)) >= 20);
   }).toBe(true);
   await page.locator('#filters-clear').click();
-  await expect.poll(() => page.locator('#map .pin').count()).toBe(before);
+  await expect(page.locator('#map .pin')).toHaveCount(all);
 });
 
 test('deep link opens the listing', async ({ page }) => {
@@ -118,8 +132,25 @@ test('map layers load the real overlays', async ({ page }) => {
   await page.getByRole('button', { name: /Map layers/ }).click();
   await page.getByLabel(/Going rate per municipality/).check();
   await expect(page.locator('#ramp')).toContainText('median house price');
-  await expect(page.locator('.leaflet-overlay-pane path').first()).toBeVisible();
+  // Where the map starts depends on the listings; municipalities outside the view are drawn empty.
+  await expect(page.locator('.leaflet-overlay-pane path').filter({ visible: true }).first()).toBeVisible();
 });
+
+// The map library and data come from our own site; fonts, tiles and overlays from others may be missing.
+for (const outage of ['refuse', 'never answer'] as const) {
+  test(`the map works when all outside servers ${outage}`, async ({ page, request, baseURL }) => {
+    const { count } = await (await request.get('/api/listings', { params: DEFAULTS })).json();
+    await page.route(url => url.host !== new URL(baseURL!).host, route => { if (outage === 'refuse') return route.abort(); });
+    await page.goto('about:blank');
+    await page.goto('/map/', { waitUntil: 'commit' });
+    await expect(page.locator('#fb-count')).toContainText('showing');
+    await expect(page.locator('#map .pin')).toHaveCount(count);
+    await page.getByRole('button', { name: /Map layers/ }).click();
+    await page.getByLabel(/Going rate per municipality/).check();
+    await expect(page.locator('.leaflet-overlay-pane path').filter({ visible: true }).first()).toBeVisible();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
+}
 
 test('no serious accessibility violations', async ({ page }) => {
   const results = await new AxeBuilder({ page }).exclude('.leaflet-container').analyze();
@@ -144,15 +175,16 @@ test('no invented listings anywhere', async ({ page, request }) => {
 });
 
 test('"no neighbours above or below" is on by default, hides apartments and can be switched off', async ({ page, request }) => {
+  const all = (await (await request.get('/api/listings')).json()).count;
   const apts = (await (await request.get('/api/listings', { params: { type: 'apartment' } })).json()).count;
-  expect(apts).toBeGreaterThan(0);
+  if (!LIVE) expect(apts).toBeGreaterThan(0);
   await expect(page.locator('input[name=no_stacked]')).toBeChecked();
   await showAll(page);
   await expect(page.locator('input[name=no_stacked]')).not.toBeChecked();
-  const all = await page.locator('#map .pin').count();
+  await expect(page.locator('#map .pin')).toHaveCount(all);
   await page.getByRole('button', { name: /Filters|Edit filters/ }).first().click().catch(() => {});
   await page.locator('label.check:has(input[name=no_stacked])').click();
-  await expect.poll(() => page.locator('#map .pin').count()).toBe(all - apts);
+  await expect(page.locator('#map .pin')).toHaveCount(all - apts);
   await expect(page.getByRole('button', { name: /Remove filter: No neighbours above or below/ })).toBeVisible();
 });
 
@@ -176,9 +208,13 @@ test('no serious accessibility violations in light mode', async ({ page }) => {
 });
 
 test('a deep link opens a listing even when the default filters hide it', async ({ page, request }) => {
-  const { items } = await (await request.get('/api/listings', { params: { epc: 'E,F' } })).json();
-  await page.goto(`/map/#${items[0].id}`);
-  await expect(page.locator('#detail .d-title')).toHaveText(items[0].title);
+  const all = (await (await request.get('/api/listings')).json()).items;
+  const shown = (await (await request.get('/api/listings', { params: DEFAULTS })).json()).items.map((i: any) => i.id);
+  const hidden = all.filter((i: any) => !shown.includes(i.id));
+  needs(hidden, 'listing hidden by the default filters');
+  await page.goto(`/map/#${hidden[0].id}`);
+  await expect(page.locator('#detail .d-title')).toHaveText(hidden[0].title);
+  await expect(page.locator('#map .pin')).toHaveCount(shown.length);
 });
 
 // ---------------------------------------------------------------- sources
@@ -302,7 +338,8 @@ test('a #m-<nis> deep link opens the municipality and "Show listings here" only 
   await expect(panel.locator('.rate[data-key=apartment]')).toContainText(new Intl.NumberFormat('nl-BE', { maximumFractionDigits: 0 }).format(m.apartment.n));
   const pins = await page.locator('#map .pin').count();
   const chips = await page.locator('#fb-chips li').count();
-  const zoom = await page.evaluate(() => (window as any).goingRateMap.getZoom());
+  // Start from all of Flanders: with one listing in Antwerp the map would already be at this zoom.
+  const zoom = await page.evaluate(() => (window as any).goingRateMap.setView([51.03, 4.45], 8, { animate: false }).getZoom());
   await panel.getByRole('button', { name: 'Show listings here' }).click();
   await expect.poll(() => page.evaluate(() => (window as any).goingRateMap.getZoom())).toBeGreaterThan(zoom);
   await expect(page.locator('#map .pin')).toHaveCount(pins);

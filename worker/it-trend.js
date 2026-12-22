@@ -32,7 +32,9 @@ async function newestFlow() {
   } catch { return FALLBACK_FLOW; }
 }
 
-// SDMX CSV -> { period, areas }. Exported for the tests.
+// SDMX CSV -> { period, areas }. Exported for the tests. ISTAT publishes a new quarter for Italy as a whole first and
+// for the macro-areas and cities months later, so the newest quarter alone can hold just "IT". The quarter with the most
+// areas is used (the newest one if they are equal): every area then compares with Italy in the same quarter.
 export function parseIpabCsv(csv) {
   const lines = String(csv || '').replace(/\r/g, '').split('\n').filter(Boolean);
   if (lines.length < 2) return null;
@@ -40,27 +42,24 @@ export function parseIpabCsv(csv) {
   const col = k => head.indexOf(k);
   const [cArea, cMeasure, cKind, cTime, cValue] = ['REF_AREA', 'MEASURE', 'PURCHASES_DWELLINGS', 'TIME_PERIOD', 'OBS_VALUE'].map(col);
   if ([cArea, cMeasure, cKind, cTime, cValue].some(i => i < 0)) return null;
-  let period = null;
-  const rows = [];
+  const quarters = new Map();   // "2026-Q2" -> { period, areas }
   for (const line of lines.slice(1)) {
     const f = line.split(',');
     if (f[cMeasure] !== YEAR_ON_YEAR || f[cKind] !== 'ALL' || !(f[cArea] in AREAS)) continue;
     const t = /^(\d{4})-Q([1-4])$/.exec(f[cTime]);
     const v = Number(f[cValue]);
     if (!t || f[cValue] === '' || !Number.isFinite(v)) continue;
-    const p = { year: Number(t[1]), quarter: Number(t[2]) };
-    if (!period || p.year > period.year || (p.year === period.year && p.quarter > period.quarter)) period = p;
-    rows.push({ code: AREAS[f[cArea]], p, v });
+    if (!quarters.has(f[cTime])) quarters.set(f[cTime], { period: { year: Number(t[1]), quarter: Number(t[2]) }, areas: {} });
+    quarters.get(f[cTime]).areas[AREAS[f[cArea]]] = { annual: v };
   }
-  if (!period) return null;
-  const areas = {};
-  for (const r of rows) if (r.p.year === period.year && r.p.quarter === period.quarter) areas[r.code] = { annual: r.v };
-  return areas.IT ? { period, areas } : null;
+  const size = q => Object.keys(q.areas).length;
+  const age = q => q.period.year * 4 + q.period.quarter;
+  return [...quarters.values()].filter(q => q.areas.IT).sort((a, b) => size(b) - size(a) || age(b) - age(a))[0] || null;
 }
 
 async function load() {
   const flow = await newestFlow();
-  const res = await fetch(`${SDMX}/data/IT1,${flow},1.0/?lastNObservations=1`, {
+  const res = await fetch(`${SDMX}/data/IT1,${flow},1.0/?lastNObservations=2`, {
     headers: { ...headers, accept: 'application/vnd.sdmx.data+csv;version=1.0.0' }, signal: AbortSignal.timeout(25000) });
   if (!res.ok) throw new Error(`ISTAT ${res.status}`);
   const parsed = parseIpabCsv(await res.text());
@@ -71,5 +70,6 @@ async function load() {
 }
 
 export function itTrend(ctx, env) {
-  return cachedTrend({ name: 'it-trend', load, env, ctx, freshS: FRESH_S });
+  // Stored under a new name since 22 Dec 2026: the older copies can hold Italy only.
+  return cachedTrend({ name: 'it-trend-2', load, env, ctx, freshS: FRESH_S });
 }

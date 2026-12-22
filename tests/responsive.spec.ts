@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { needs, centreOn } from './live-data';
 
 // Runs as "tablet" (820 px) and "phone" (Pixel 7): filters live in a drawer or sheet.
 test.beforeEach(async ({ page }) => {
@@ -30,12 +31,15 @@ test('filters open in a drawer and show the result count', async ({ page }) => {
   await expect(page.locator('#sidebar')).not.toBeInViewport();
 });
 
-test('picking a listing from the list opens its details over the map', async ({ page, isMobile }) => {
+test('picking a listing from the list opens its details over the map', async ({ page, request, isMobile }) => {
+  const flagged = (await (await request.get('/api/listings')).json()).items.filter((i: any) => i.flag_count);
+  needs(flagged, 'listing with a flag');
   await page.locator('#fb-all').click();
   await expect(page.locator('#map .pin').first()).toBeVisible();
+  await centreOn(page, flagged[0]);
   if (isMobile) await page.getByRole('button', { name: 'List', exact: true }).click();
   else await page.getByRole('button', { name: /Filters/ }).click();
-  await page.locator('.item').first().click();
+  await page.locator(`.item[data-id="${flagged[0].id}"]`).click();
   const detail = page.locator('#detail');
   await expect(detail).toBeVisible();
   await expect(page.locator('#sidebar')).not.toBeInViewport();

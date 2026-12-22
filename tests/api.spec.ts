@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { LIVE, needs, epcKey, idsOf } from './live-data';
+import { parseIpabCsv } from '../worker/it-trend.js';
 
 test('meta carries the disclaimer, coverage and licences', async ({ request }) => {
   const meta = await (await request.get('/api/meta')).json();
@@ -15,38 +17,51 @@ test('meta carries the disclaimer, coverage and licences', async ({ request }) =
 
 test('filters combine and every result respects them', async ({ request }) => {
   const all = await (await request.get('/api/listings')).json();
-  expect(all.count).toBeGreaterThan(5);
-  const res = await request.get('/api/listings', {
+  expect(all.count, 'no listings at all: the daily collection failed or expired').toBeGreaterThan(0);
+  const deals = await (await request.get('/api/listings', {
     params: { type: 'house,apartment', max_price: 600000, min_discount: 10, max_risk: 'medium' },
-  });
-  const data = await res.json();
-  expect(data.count).toBeGreaterThan(0);
-  expect(data.count).toBeLessThan(all.count);
-  for (const it of data.items) {
-    expect(['house', 'apartment']).toContain(it.property_type);
-    expect(it.asking_price).toBeLessThanOrEqual(600000);
-    expect(it.score).toBeGreaterThanOrEqual(0.10);
-    expect(it.risk_level).not.toBe('high');
+  })).json();
+  // A minimum bid (not comparable) never counts as a discount, whatever its score.
+  expect(idsOf(deals.items)).toEqual(idsOf(all.items.filter((i: any) => ['house', 'apartment'].includes(i.property_type)
+    && i.asking_price <= 600000 && i.band !== 'not_comparable' && i.score >= 0.10 && i.risk_level !== 'high')));
+  expect(deals.count).toBe(deals.items.length);
+  if (!LIVE) {
+    expect(deals.count).toBeGreaterThan(0);
+    expect(deals.count).toBeLessThan(all.count);
   }
+  // Limits taken from a listing that is there now, so this combination always finds at least one.
+  const one = all.items[0], risks = ['low', 'medium', 'high'];
+  const near = await (await request.get('/api/listings', {
+    params: { type: one.property_type, max_price: one.asking_price, max_risk: one.risk_level },
+  })).json();
+  expect(idsOf(near.items)).toContain(one.id);
+  expect(idsOf(near.items)).toEqual(idsOf(all.items.filter((i: any) => i.property_type === one.property_type
+    && i.asking_price <= one.asking_price && risks.indexOf(i.risk_level) <= risks.indexOf(one.risk_level))));
 });
 
 test('EPC filter keeps the chosen labels, land and the minimum area', async ({ request }) => {
+  const all = (await (await request.get('/api/listings')).json()).items;
   const { items } = await (await request.get('/api/listings', { params: { epc: 'A,B,land', min_area: 55 } })).json();
-  expect(items.length).toBeGreaterThan(0);
-  for (const it of items) {
-    expect(it.property_type === 'land' || ['A', 'B'].includes(it.epc)).toBe(true);
-    if (it.area != null) expect(it.area).toBeGreaterThanOrEqual(55);   // unknown area stays visible
-  }
-  const none = (await (await request.get('/api/listings', { params: { epc: 'none' } })).json()).items;
-  for (const it of none) expect(it.epc).toBeNull();
+  expect(idsOf(items)).toEqual(idsOf(all.filter((i: any) => ['A', 'B', 'land'].includes(epcKey(i))
+    && (i.area == null || i.area >= 55))));   // unknown area stays visible
+  if (!LIVE) expect(items.length).toBeGreaterThan(0);
+  // Every label in the data, one by one: together they return each listing exactly once.
+  const keys = [...new Set(all.map(epcKey))] as string[];
+  const perLabel = await Promise.all(keys.map(async epc => {
+    const found = (await (await request.get('/api/listings', { params: { epc } })).json()).items;
+    for (const it of found) expect(epcKey(it)).toBe(epc);
+    return found;
+  }));
+  expect(idsOf(perLabel.flat())).toEqual(idsOf(all));
   expect((await request.get('/api/listings?epc=H')).status()).toBe(400);
   expect((await request.get('/api/listings?epc=A%2B%2B')).status()).toBe(200);
 });
 
 test('government listings are minimum bids with a source link', async ({ request }) => {
   const { items } = await (await request.get('/api/listings')).json();
+  for (const it of items) expect(it.is_sample).toBe(false);
   const gov = items.filter((i: any) => /Finimmoweb|Vastgoedtransacties/.test(i.source_name || ''));
-  expect(gov.length).toBeGreaterThan(0);
+  needs(gov, 'government sale');
   for (const it of gov) {
     expect(it.is_sample).toBe(false);
     expect(it.price_kind).toBe('minimum_bid');
@@ -55,22 +70,26 @@ test('government listings are minimum bids with a source link', async ({ request
     expect(d.source_url).toMatch(/^https:\/\/(www\.finimmoweb\.be|vastgoedtransacties\.be)\//);
     expect(d.flags.some((f: any) => f.code === 'public_sale')).toBe(true);
   }
-  for (const it of items) expect(it.is_sample).toBe(false);
 });
 
 test('bbox limits results to the box', async ({ request }) => {
-  const box = [4.3, 51.15, 4.5, 51.3];                    // around Antwerp
-  const { items } = await (await request.get('/api/listings', { params: { bbox: box.join(',') } })).json();
-  expect(items.length).toBeGreaterThan(0);
-  for (const it of items) {
-    expect(it.lon).toBeGreaterThanOrEqual(box[0]);
-    expect(it.lat).toBeLessThanOrEqual(box[3]);
+  const all = (await (await request.get('/api/listings')).json()).items;
+  const antwerp = [4.3, 51.15, 4.5, 51.3];
+  const one = all[0], nearOne = [one.lon - 0.05, one.lat - 0.05, one.lon + 0.05, one.lat + 0.05];
+  for (const box of [antwerp, nearOne]) {
+    const { items } = await (await request.get('/api/listings', { params: { bbox: box.join(',') } })).json();
+    expect(idsOf(items)).toEqual(idsOf(all.filter((i: any) =>
+      i.lon >= box[0] && i.lat >= box[1] && i.lon <= box[2] && i.lat <= box[3])));
+    if (box === nearOne) expect(idsOf(items)).toContain(one.id);
+    else if (!LIVE) expect(items.length).toBeGreaterThan(0);
   }
 });
 
 test('no listing is shown under the going rate without flags', async ({ request }) => {
+  const all = (await (await request.get('/api/listings')).json()).items;
   const { items } = await (await request.get('/api/listings', { params: { band: 'under' } })).json();
-  expect(items.length).toBeGreaterThan(0);
+  expect(idsOf(items)).toEqual(idsOf(all.filter((i: any) => i.band === 'under')));
+  needs(items, 'listing under the going rate');
   for (const it of items) expect(it.flag_count).toBeGreaterThan(0);
 });
 
@@ -96,20 +115,22 @@ test('source filter takes a list of source ids; unknown ids match nothing', asyn
   const all = await (await request.get('/api/listings')).json();
   for (const it of all.items) expect(typeof it.source).toBe('string');
   const ids = [...new Set(all.items.map((i: any) => i.source))] as string[];
-  expect(ids).toEqual(expect.arrayContaining(['finimmoweb', 'vastgoedtransacties']));
+  if (!LIVE) expect(ids).toEqual(expect.arrayContaining(['finimmoweb', 'vastgoedtransacties']));
   const on = (i: any, ids: string[]) => ids.includes(i.source) || i.also_on_sources.some((s: string) => ids.includes(s));
-  const fi = await (await request.get('/api/listings', { params: { source: 'finimmoweb' } })).json();
-  expect(fi.count).toBe(all.items.filter((i: any) => on(i, ['finimmoweb'])).length);
-  expect(fi.count).toBeGreaterThan(0);
-  for (const it of fi.items) expect(on(it, ['finimmoweb'])).toBe(true);
-  const gov = await (await request.get('/api/listings', { params: { source: 'finimmoweb,vastgoedtransacties' } })).json();
-  expect(gov.count).toBe(all.items.filter((i: any) => on(i, ['finimmoweb', 'vastgoedtransacties'])).length);
+  // Each source that has listings now, and a list of two.
+  for (const list of [...ids.map(id => [id]), ['finimmoweb', 'vastgoedtransacties']]) {
+    const got = await (await request.get('/api/listings', { params: { source: list.join(',') } })).json();
+    expect(idsOf(got.items), list.join(',')).toEqual(idsOf(all.items.filter((i: any) => on(i, list))));
+    expect(got.count).toBe(got.items.length);
+  }
   const none = await request.get('/api/listings', { params: { source: 'no-such-source' } });
   expect(none.status()).toBe(200);
   expect((await none.json()).count).toBe(0);
-  const mixed = await (await request.get('/api/listings', { params: { source: 'no-such-source,finimmoweb', epc: 'C' } })).json();
-  expect(mixed.count).toBeGreaterThan(0);
-  for (const it of mixed.items) expect(it.source).toBe('finimmoweb');
+  // An unknown id next to a real one, combined with a label that source has.
+  const one = all.items.find((i: any) => i.source === 'finimmoweb') || all.items[0];
+  const mixed = await (await request.get('/api/listings', { params: { source: `no-such-source,${one.source}`, epc: epcKey(one) } })).json();
+  expect(idsOf(mixed.items)).toContain(one.id);
+  expect(idsOf(mixed.items)).toEqual(idsOf(all.items.filter((i: any) => on(i, [one.source]) && epcKey(i) === epcKey(one))));
 });
 
 test('meta lists the listing sources, the blocked ones and the collection report', async ({ request }) => {
@@ -185,9 +206,30 @@ test('Spanish trend: the latest INE quarter per region, with source and licence'
   expect(Object.keys(d.regions).length).toBeGreaterThanOrEqual(18);
 });
 
+// ISTAT publishes a quarter for Italy first and for the areas months later (seen on 22 Dec 2026).
+test('Italian trend keeps every area when ISTAT has only the national figure for the newest quarter', () => {
+  const areas = ['ITC', 'ITD', 'ITE', 'ITFG', 'ITE43', 'ITC45', 'ITC11'];
+  const csv = (rows: [string, string, number][]) => ['DATAFLOW,FREQ,REF_AREA,DATA_TYPE,MEASURE,PURCHASES_DWELLINGS,TIME_PERIOD,OBS_VALUE',
+    ...rows.map(([area, time, v]) => `X,Q,${area},105,7,ALL,${time},${v}`)].join('\r\n');
+  const quarter = (time: string, v: number) => areas.map(a => [a, time, v] as [string, string, number]);
+
+  const early = parseIpabCsv(csv([['IT', '2026-Q2', 2], ['IT', '2026-Q3', 3], ...quarter('2026-Q1', 1), ...quarter('2026-Q2', 5)]))!;
+  expect(early.period).toEqual({ year: 2026, quarter: 2 });
+  expect(Object.keys(early.areas).sort()).toEqual(['CE', 'IT', 'MILANO', 'NE', 'NW', 'ROMA', 'SI', 'TORINO']);
+  expect(early.areas.IT.annual).toBe(2);        // the same quarter as the areas it is compared with
+  expect(early.areas.MILANO.annual).toBe(5);
+
+  // Once the areas are out too, the newest quarter wins, also across a new year.
+  const full = parseIpabCsv(csv([['IT', '2026-Q4', 2], ['IT', '2027-Q1', 3], ...quarter('2026-Q4', 4), ...quarter('2027-Q1', 6)]))!;
+  expect(full.period).toEqual({ year: 2027, quarter: 1 });
+  expect(full.areas.ROMA.annual).toBe(6);
+  expect(parseIpabCsv(csv(quarter('2026-Q2', 5)))).toBeNull();   // no national figure to compare with
+});
+
 // Italy: the ISTAT house price index (IPAB) per macro-area and for Rome, Milan and Turin, read live.
 test('Italian trend: the latest ISTAT quarter for Italy, its macro-areas and three cities', async ({ request }) => {
-  const res = await request.get('/api/it/trend');
+  test.setTimeout(75_000);   // with no stored copy the API itself waits up to 45 s for ISTAT
+  const res = await request.get('/api/it/trend', { timeout: 60_000 });
   if (res.status() === 503) {
     expect((await res.json()).detail).toMatch(/ISTAT/);
     return;
