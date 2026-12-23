@@ -1,0 +1,50 @@
+name: tests
+
+# Every push runs the Python tests and the Playwright suite against a local copy (wrangler dev, seeded with the
+# test fixture), side by side. The Postman checks on the live API have their own workflow (api-postman.yml).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install fastapi uvicorn pytest numpy httpx
+      - run: python -m pytest -q
+        working-directory: backend
+
+  playwright:
+    name: ${{ matrix.chapter }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { chapter: site, projects: --project=api --project=score --project=desktop --project=tablet --project=phone --project=formats }
+          - { chapter: extension, projects: --project=extension }
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test ${{ matrix.projects }}
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.chapter }}
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14

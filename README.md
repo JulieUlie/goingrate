@@ -197,12 +197,12 @@ backend/                 Python 3.14: ingestion, scoring, FastAPI
   goingrate/api.py       FastAPI: /api/meta, /api/listings, /api/listings/{id}, /api/municipalities
   db/schema.sql          PostgreSQL + PostGIS schema (listings, price stats, baselines, scores, watchlists)
   data/                  Statbel extract and municipality boundaries (no listings)
-  tests/                 pytest: 181 tests
+  tests/                 pytest: 188 tests
 worker/index.js          The same API on Cloudflare Workers: model.json (going rates) + live listings from KV + /api/score
 extension/               Chrome/Edge extension: Going Rate panel on Immoweb listing pages
 site/                    Leaflet front end (responsive: desktop, tablet, phone)
 site/vendor/             Leaflet 1.9.4 (BSD-2-Clause), unchanged from npm: the map needs no outside server to start
-tests/                   Playwright: API, scoring, desktop UI, tablet, phone and extension (217 tests)
+tests/                   Playwright: API, scoring, desktop UI, tablet, phone, screen formats and extension (230 tests)
 ```
 
 ## Run locally
@@ -220,11 +220,11 @@ python -m venv .venv && .venv/Scripts/pip install fastapi uvicorn pytest numpy h
 cd ..
 npm install
 npm run dev                                                   # Worker + site on :8133
-npx playwright test                                           # 215 tests (starts wrangler on :8134)
+npx playwright test                                           # 230 tests (starts wrangler on :8134)
 ```
 
 ## Tests
-- **pytest (181):**
+- **pytest (188):**
   - Trend and shrinkage maths.
   - Quarter/half-year/year pooling, and the neighbour and province fallback.
   - The OLS fit recovers known coefficients.
@@ -235,7 +235,8 @@ npx playwright test                                           # 215 tests (start
   - Blocked sources.
   - Every listing adapter on synthetic pages (fictitious values), the combined run (failure isolation, cross-source dedupe) and charset decoding.
   - The API, including the EPC filter.
-- **Playwright (217):**
+- **Playwright (230, run on every push by `.github/workflows/tests.yml`, like pytest):**
+  - Screen formats: the home page and the map on 13 common phones, tablets and desktop screens.
   - Any day's data: the same tests run on the fixture and, with `BASE_URL` set, on the live site. They compare the map with what `/api/listings` returns at that moment, never with an assumed count. When live has no listing of the kind a test needs (say, nothing under the going rate), that test is skipped with the reason (`tests/live-data.ts`); with no listings at all the run fails, because then the daily collection is broken.
   - API filters, validation and the flags rule.
   - Desktop map, detail, filters, deep links, About and map layers.
