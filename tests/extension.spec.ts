@@ -21,6 +21,15 @@ const isAbroad = (u: URL) => u.origin + u.pathname === ABROAD;
 const ABROAD_DATA = { country: 'IT', ltv: 0.8, years: 25, age: 35, rate: { rate: 3, period: '2026-10' },
   insurance: { country: 'IT', home: { amount: 150, survey_year: '2020' }, age: 35, qx: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [35 + i, 0.001])) } };
 const abroadCalls: string[] = [];
+// Synthetic answers in the shape of /api/eu/market and /api/eu/local, not real data.
+const EU = 'https://goingrate.julietous.workers.dev/api/eu/';
+const euCalls: string[] = [];
+const euDown = { on: false };
+const EU_MARKET = { price: { annual: 2.5, period: '2026-Q2' }, price_eu: { annual: 4, period: '2026-Q2' }, rent: { annual: 3.1, period: '2026-11' }, stale: false };
+const EU_LOCAL: Obj = {
+  FR: { country: 'FR', dep: '24', rent_period: '2025', places: [{ name: 'Saint-Fictif', house: 2000, house_n: 120, flat: 1500, flat_n: 9, rent_house: 10, rent_flat: 12.5 }] },
+  PT: { country: 'PT', price_period: '2.º Trimestre de 2026', rent_period: '2.º Trimestre de 2026', places: [{ name: 'Bragança', all: 900 }, { name: 'Vila Fictícia', all: 500, rent_all: 4 }] },
+};
 // Synthetic ISTAT figures (shape of /api/it/trend), not real data.
 const TREND_IT_DATA = { period: { year: 2026, quarter: 2 }, areas: { IT: { annual: 3 }, NW: { annual: 2 }, CE: { annual: 5.5 }, ROMA: { annual: 7 } },
   source: 'ISTAT, Prezzi delle abitazioni (IPAB)', licence: 'CC BY 4.0', stale: false };
@@ -147,7 +156,13 @@ const test = base.extend<Fixtures>({
     // The extension's own pages (the toolbar popup) are not network requests and stay untouched.
     await context.route(url => url.protocol !== 'chrome-extension:' && !isApi(url) && !isBatch(url) && !isTrend(url), route => {
       const u = route.request().url();
-      if (isAbroad(new URL(u))) { abroadCalls.push(u); return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ABROAD_DATA) }); }
+      if (isAbroad(new URL(u))) { abroadCalls.push(u); return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...ABROAD_DATA, country: new URL(u).searchParams.get('country') }) }); }
+      if (u.startsWith(EU)) {
+        euCalls.push(u);
+        if (euDown.on) return route.fulfill({ status: 503, contentType: 'application/json', body: '{"detail":"down"}' });
+        const q = new URL(u).searchParams.get('country')!;
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(u.includes('/market') ? { country: q, ...EU_MARKET } : EU_LOCAL[q]) });
+      }
       if (!u.endsWith('/favicon.ico')) others.push(u);
       return route.abort();
     });
@@ -557,6 +572,10 @@ test('narrow window: starts collapsed above the bottom contact bar', async ({ pa
   await expect(big(page)).toHaveText('12% under the going rate');
 });
 
+const EU_MATCHES = ['https://www.bienici.com/annonce/*', 'https://www.imovirtual.com/*/anuncio/*', 'https://www.imovirtual.com/anuncio/*',
+  'https://www.idealista.pt/imovel/*', 'https://www.idealista.pt/*/imovel/*', 'https://www.funda.nl/detail/koop/*', 'https://www.funda.nl/en/detail/koop/*',
+  'https://www.athome.lu/*', 'https://www.daft.ie/for-sale/*', 'https://www.immobilienscout24.de/expose/*', 'https://www.immobilienscout24.at/expose/*',
+  'https://www.spitogatos.gr/en/property/*', 'https://www.spitogatos.gr/aggelia/*', 'https://www.imot.bg/obiava-*'];
 test('the manifest asks for the minimum', async () => {
   const { readFileSync } = await import('node:fs');
   const manifest = JSON.parse(readFileSync(resolve(EXT, 'manifest.json'), 'utf8'));
@@ -567,9 +586,10 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.14.0');
+  expect(manifest.version).toBe('1.15.0');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
-  for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || /^https:\/\/www\.(idealista\.it\/(\*\/)?immobile|immobiliare\.it\/(\*\/)?annunci)\/\*$/.test(m) || m === 'https://www.zimmo.be/international/*')).toBe(true);
+  for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || /^https:\/\/www\.(idealista\.it\/(\*\/)?immobile|immobiliare\.it\/(\*\/)?annunci)\/\*$/.test(m) || m === 'https://www.zimmo.be/international/*' || EU_MATCHES.includes(m))).toBe(true);
+  for (const m of EU_MATCHES) expect(manifest.content_scripts[2].matches).toContain(m);
   expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
     'https://www.immoweb.be/en/search*']);
 });
@@ -625,7 +645,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.14\.0$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.15\.0$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
@@ -1557,6 +1577,166 @@ test.describe('italy', () => {
       .map(t => Sp.typeOf(t))).toEqual(['apartment', 'apartment', 'house', 'house', 'land', 'apartment']);
     expect(Sp.countryOf('https://www.immobiliare.it/annunci/1234567/')).toBe('IT');
     expect(Sp.countryOf('https://www.idealista.com/inmueble/1234567/')).toBe('ES');
+  });
+});
+
+// The other euro countries (extension 1.15): SYNTHETIC pages with the structure of the real sites (checked live on 25 Dec 2026;
+// Idealista.pt could not be opened then and uses the page structure of Idealista in Spain and Italy).
+test.describe('europe', () => {
+  const page_ = (body: string, title = 'Synthetic', ld: Obj[] = []) => `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>
+${ld.map(j => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join('')}</head><body><main>${body}<p>SECRET-EU-DESCRIPTION</p></main></body></html>`;
+  const crumbs = (...names: string[]) => ({ '@type': 'BreadcrumbList', itemListElement: names.map((name, i) => ({ '@type': 'ListItem', position: i + 1, name })) });
+  const dl = (pairs: [string, string][]) => `<dl>${pairs.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  const serve = (context: BrowserContext, url: string, body: string) =>
+    context.route(url + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body }));
+  const saved = async (context: BrowserContext) => {
+    const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+    return (await sw.evaluate(async () => ((await (globalThis as any).chrome.storage.local.get('watchlist')).watchlist) || [])) as Obj[];
+  };
+  test.beforeEach(() => { euCalls.length = 0; abroadCalls.length = 0; euDown.on = false; });
+
+  const FR = 'https://www.bienici.com/annonce/vente/saint-fictif/maison/5pieces/agence-1-96000001';
+  const frHtml = (h1 = 'Achat maison 5 pièces 100 m²24999 Saint-Fictif (Centre-ville)', price = '150 000 €') => page_(
+    `<div class="detailedSheetFirstBlock"><div class="titleInside"><h1>${h1}</h1></div></div>
+     <div class="ad-price"><div class="ad-price__price ad-price__price--big"><span class="ad-price__the-price">${price}</span></div></div>
+     <div class="allDetails"><div class="labelInfo"><span>9 190 m² de terrain</span></div></div>`);
+
+  test('France: official median, expected rent, yield and letting rule; only the department number is sent', async ({ context, page, others, api }) => {
+    await serve(context, FR, frHtml());
+    await page.goto(FR);
+    await expect(panel(page).locator('.gr')).toHaveAttribute('lang', 'fr');
+    await expect(big(page)).toHaveText('25 % sous la médiane à Saint-Fictif');
+    await expect(panel(page).locator('.score')).toHaveClass(/under/);
+    await expect(panel(page)).toContainText('Sans correction pour la taille');     // never a bare bargain
+    await expect(panel(page)).toContainText('120 ventes');
+    const let_ = panel(page).locator('#gr-let').locator('..');
+    await expect(let_).toContainText(/1[.\s\u00a0\u202f]?000\s€ par mois/);          // 10 €/m² x 100 m²
+    await expect(let_).toContainText(/8,0\s%/);                                       // 12,000 / 150,000
+    await expect(let_).toContainText('classés G');
+    await expect(let_).toContainText('administration fiscale belge');
+    await expect(let_).toContainText('Loyer moins coût mensuel');
+    expect(euCalls.sort()).toEqual([EU + 'local?country=FR&dep=24', EU + 'market?country=FR']);
+    expect(abroadCalls).toEqual([ABROAD + '?country=FR']);
+    expect(api.calls).toHaveLength(0);
+    expect(others).toEqual([]);
+    await panel(page).getByRole('button', { name: /suivi/i }).click();
+    await expect.poll(async () => (await saved(context)).length).toBe(1);
+    const e = (await saved(context))[0];
+    expect(e).toMatchObject({ id: 'bienici:agence-1-96000001', url: FR, price: 150000, living_area: 100, plot_area: 9190 });
+    expect(e.estimate).toMatchObject({ country: 'FR', indicative: true, loan: 120000 });
+    expect(JSON.stringify(e)).not.toContain('SECRET');
+  });
+
+  test('France: too few sales or an unknown commune gives no rate, the national trend instead', async ({ context, page }) => {
+    await serve(context, FR, frHtml('Achat appartement 3 pièces 60 m²24999 Saint-Fictif'));
+    await page.goto(FR);
+    await expect(panel(page)).toContainText('Prix des logements, France : +2,5');     // 9 flats sold: below the floor of 16
+    await expect(panel(page).locator('.big')).toHaveCount(0);
+    await expect(panel(page).locator('#gr-let').locator('..')).toContainText('Loyer attendu');   // the rent is published
+    const other = FR.replace('96000001', '96000002');
+    await serve(context, other, frHtml('Achat maison 5 pièces 100 m²24998 Ailleurs'));
+    await page.goto(other);
+    await expect(panel(page)).toContainText('Prix des logements, France');
+    await expect(panel(page)).not.toContainText('Loyer attendu');
+  });
+
+  test('a page that fills in later is read once the listing is there; moving to another listing reads the new one', async ({ context, page }) => {
+    const inner = frHtml().replace(/^[\s\S]*<main>|<\/main>[\s\S]*$/g, '');
+    await serve(context, FR, `<!doctype html><html><body><main></main><script>setTimeout(() => { document.querySelector('main').innerHTML = ${JSON.stringify(inner)}; }, 1500)</script></body></html>`);
+    await page.goto(FR);
+    await expect(panel(page).locator('.chip')).toHaveText(/1[.\s\u00a0\u202f]?500/, { timeout: 8000 });
+    await page.evaluate(() => {
+      history.pushState({}, '', '/annonce/vente/saint-fictif/maison/5pieces/agence-1-96000099');
+      setTimeout(() => { document.querySelector('.ad-price__the-price')!.textContent = '300 000 €'; }, 700);
+    });
+    await expect(panel(page).locator('.chip')).toHaveText(/3[.\s\u00a0\u202f]?000/, { timeout: 8000 });
+  });
+
+  test('sources down: price per m² and the plain note, no other number', async ({ context, page }) => {
+    euDown.on = true;
+    await serve(context, FR, frHtml());
+    await page.goto(FR);
+    await expect(panel(page)).toContainText('Pas de prix du marché pour ce pays (France)');
+    await expect(panel(page).locator('.chip')).toHaveText(/1[.\s\u00a0\u202f]?500\s€\/m²/);
+    await expect(panel(page).locator('.big')).toHaveCount(0);
+  });
+
+  const PT = 'https://www.imovirtual.com/pt/anuncio/moradia-inventada-ID1zzZz';
+  const ptHtml = (title: string) => page_('<h1 data-cy="adPageAdTitle">Moradia inventada</h1><strong data-cy="adPageHeaderPrice">67 500 €</strong>', title,
+    [{ '@graph': [{ '@type': ['Product', 'House'], offers: { price: 67500 }, additionalProperty: [{ name: 'Área', value: '99 m²' }] }] }]);
+  test('Portugal: the municipality before the district is compared; rentals get no panel', async ({ context, page }) => {
+    await serve(context, PT, ptHtml('T3, moradia para comprar - Aldeia, Vila Fictícia, Bragança - 96000003 • www.imovirtual.com'));
+    await page.goto(PT);
+    await expect(big(page)).toHaveText('36% over the median in Vila Fictícia');     // 682 / 500, not Bragança's 900
+    await expect(panel(page).locator('#gr-let').locator('..')).toContainText(/€\s?396 per month/);
+    expect(euCalls).toContain(EU + 'local?country=PT');
+    const rent = PT.replace('zzZz', 'yyYy');
+    await serve(context, rent, ptHtml('T3, moradia para arrendar - Aldeia, Vila Fictícia, Bragança - 96000004 • www.imovirtual.com'));
+    await page.goto(rent);
+    await page.waitForTimeout(600);
+    await expect(panel(page)).toHaveCount(0);
+  });
+
+  // One page per other site: what is read, and that only the country code is asked for.
+  type Case = { name: string; url: string; html: string; country: string; site: string; facts: Obj; chip: RegExp };
+  const CASES: Case[] = [
+    { name: 'Idealista.pt', country: 'PT', site: 'idealistapt', url: 'https://www.idealista.pt/imovel/96000005/', chip: /1\.?000/,
+      html: page_('<h1><span class="main-info__title-main">Moradia à venda em Rua Inventada</span><span class="main-info__title-minor">Aldeia, Vila Fictícia</span></h1><span class="info-data-price">100.000 €</span><div class="info-features"><span>100 m² área bruta</span></div>'),
+      facts: { property_type: 'house', price: 100000, living_area: 100 } },
+    { name: 'Funda', country: 'NL', site: 'funda', url: 'https://www.funda.nl/en/detail/koop/fictiestad/huis-verzonnenlaan-1/96000006/', chip: /3\.?000/,
+      html: page_('<h1>Verzonnenlaan 1</h1>' + dl([['Original asking price', '€ 500,000 kosten koper'], ['Asking price', '€ 420,000 kosten koper'], ['Asking price per m²', '€ 3,000'], ['Living area', '140 m²'], ['Plot size', '248 m²'], ['Area', '211 m²']]), 'x', [{ '@type': ['House', 'Product'], address: { addressLocality: 'Fictiestad' } }]),
+      facts: { property_type: 'house', price: 420000, living_area: 140, plot_area: 248, locality: 'Fictiestad' } },
+    { name: 'atHome', country: 'LU', site: 'athome', url: 'https://www.athome.lu/en/buy/apartment/fictiveville/id-96000007.html', chip: /10\.?000/,
+      html: page_('<h1>Apartment 1 bedroom in Fictiveville</h1><span class="property-card-price"><span>€600,000</span></span>', 'x', [{ '@type': 'RealEstateListing', about: { '@type': 'Apartment', floorSize: { value: 59.63 }, address: { addressLocality: 'Fictiveville', postalCode: '9999' } } }]),
+      facts: { property_type: 'apartment', price: 600000, living_area: 60, locality: 'Fictiveville' } },
+    { name: 'Daft.ie', country: 'IE', site: 'daft', url: 'https://www.daft.ie/for-sale/1-invented-street-testtown-co-test/96000008', chip: /2\.?500/,
+      html: page_('<h1 data-testid="address">1 Invented Street, Testtown</h1><div data-testid="price"><h2>€500,000</h2></div><p data-testid="property-type">End of Terrace</p><span data-testid="floor-area"><span>200 m²</span></span>', 'x', [{ '@type': 'Residence', address: { addressLocality: 'Testtown', addressRegion: 'Test' } }]),
+      facts: { property_type: 'house', price: 500000, living_area: 200, locality: 'Testtown, Test' } },
+    { name: 'ImmoScout24.de', country: 'DE', site: 'scoutde', url: 'https://www.immobilienscout24.de/expose/960000009', chip: /825/,
+      html: page_('<h1>Erfundenes Haus</h1><span class="address-text">Weg 2, 09999 Teststadt, Test (Kreis)</span><dl><dt class="is24qa-haustyp-label">Typ</dt><dd class="is24qa-haustyp">Doppelhaushälfte</dd><dd class="is24qa-wohnflaeche-ca">120 m²</dd><dd class="is24qa-nutzflaeche-ca">230 m²</dd><dd class="is24qa-grundstueck-ca">480 m²</dd><dd class="is24qa-kaufpreis">99.000 €</dd></dl>'),
+      facts: { property_type: 'house', price: 99000, living_area: 120, plot_area: 480, locality: 'Teststadt, Test (Kreis)' } },
+    { name: 'ImmoScout24.at', country: 'AT', site: 'scoutat', url: 'https://www.immobilienscout24.at/expose/6a9e6f6eb90b0a16dd75d000', chip: /5\.?000/,
+      html: page_('<h1>Erfundenes Penthouse</h1><div data-testid="primary-price">400.000 €</div><div data-testid="costs-row">Kaufpreis400.000 €</div>', 'x', [{ '@graph': [{ '@type': 'RealEstateListing', floorSize: { value: 80 }, address: { addressLocality: 'Teststadt', addressRegion: 'Wien', postalCode: '1999' } }] }]),
+      facts: { property_type: 'apartment', price: 400000, living_area: 80, locality: 'Teststadt, Wien' } },
+    { name: 'Spitogatos', country: 'GR', site: 'spitogatos', url: 'https://www.spitogatos.gr/en/property/1196000010', chip: /3\.?800/,
+      html: page_('<h1>Maisonette, 100m²</h1>' + dl([['Price', '€380,000 Explore mortgage options'], ['Price per m²', '€3,800'], ['Surface', '100m²'], ['Plot surface', '1016m²']]), 'Sale, Maisonette, 100m² Testchori', [crumbs('Homes for sale', 'Test Prefecture', 'Testchori')]),
+      facts: { property_type: 'house', price: 380000, living_area: 100, plot_area: 1016, locality: 'Testchori, Test Prefecture' } },
+    { name: 'Imot.bg', country: 'BG', site: 'imot', url: 'https://www.imot.bg/obiava-1c960000000000011-prodava-tristaen-apartament-grad-test', chip: /2\.?000/,
+      html: page_('<h1>Продава 3-СТАЕН град Тест</h1><div class="price"><div class="cena">220 000 €</div><span>(2 000 €/m2)</span></div>', 'Продава 3-СТАЕН в град Тест - 110 кв.м / 220 000 €', [crumbs('Imot.bg', 'Продажби', 'град Тест', 'Център')]),
+      facts: { property_type: 'apartment', price: 220000, living_area: 110, locality: 'Център, град Тест' } },
+  ];
+  for (const c of CASES) {
+    test(`${c.name}: facts, national trend, letting section, watchlist; only the country code is sent`, async ({ context, page, others }) => {
+      await serve(context, c.url, c.html);
+      await page.goto(c.url);
+      await expect(panel(page).locator('.chip')).toHaveText(c.chip);
+      await expect(panel(page)).toContainText('+2.5% in a year');
+      const let_ = panel(page).locator('#gr-let').locator('..');
+      await expect(let_).toContainText('Rent that covers the monthly cost');
+      await expect(let_).toContainText('+3.1%');
+      await expect(panel(page).locator('#gr-apply').locator('..')).toContainText('Mortgage repayment');
+      for (const u of [...euCalls, ...abroadCalls]) expect(u).toMatch(new RegExp(`\\?country=${c.country}$`));
+      expect(others).toEqual([]);
+      await panel(page).getByRole('button', { name: /watchlist/i }).click();
+      await expect.poll(async () => (await saved(context)).length).toBe(1);
+      const e = (await saved(context))[0];
+      expect(e).toMatchObject({ site: c.site, url: c.url, ...c.facts });
+      expect(e.estimate.country).toBe(c.country);
+      expect(JSON.stringify(e)).not.toContain('SECRET');
+    });
+  }
+
+  test('rental pages and rental addresses get no panel', async ({ context, page }) => {
+    const de = 'https://www.immobilienscout24.de/expose/960000012';
+    await serve(context, de, page_('<h1>Erfundene Wohnung</h1><dl><dd class="is24qa-kaltmiete">900 €</dd></dl>'));
+    await page.goto(de);
+    await page.waitForTimeout(600);
+    await expect(panel(page)).toHaveCount(0);
+    const lu = 'https://www.athome.lu/en/rent/apartment/fictiveville/id-96000013.html';
+    await serve(context, lu, page_('<h1>Apartment</h1><span class="property-card-price">€2,000</span>'));
+    await page.goto(lu);
+    await page.waitForTimeout(600);
+    await expect(panel(page)).toHaveCount(0);
   });
 });
 

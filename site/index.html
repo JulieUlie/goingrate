@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Going Rate: the going rate next to the listing</title>
-<meta name="description" content="A free browser extension that shows the going rate, risk flags and the total cost to buy next to property listings on Immoweb, and the price per m², the regional price trend and a watchlist on Spanish and Italian listings. Not investment advice.">
+<meta name="description" content="A free browser extension that shows the going rate, risk flags and the total cost to buy next to property listings on Immoweb, and the price per m², the official price trend, letting figures and a watchlist on listings in 11 other euro countries. Not investment advice.">
 <meta property="og:title" content="Going Rate">
 <meta property="og:description" content="A free browser extension: the going rate, risk flags and total cost next to property listings. Not investment advice.">
 <meta property="og:type" content="website">
@@ -53,13 +53,13 @@
   <section class="hero">
     <p class="kicker" data-i18n="kicker">Browser extension · free</p>
     <h1 data-i18n="h1">See the going rate while you browse property listings</h1>
-    <p class="lead" data-i18n="lead">On Immoweb, Going Rate shows next to every Flemish listing what similar homes nearby actually sold for, the risks a low price can hide and the total cost to buy. On Spanish and Italian listings it shows the price per m² and the regional price trend, and lets you follow prices on a watchlist.</p>
+    <p class="lead" data-i18n="lead">On Immoweb, Going Rate shows next to every Flemish listing what similar homes nearby actually sold for, the risks a low price can hide and the total cost to buy. On listings in 11 other euro countries it shows the price per m², the official price trend and what letting the home could bring in, and lets you follow prices on a watchlist.</p>
     <div class="cta">
       <a class="btn" id="download" href="downloads/going-rate-immoweb.zip" download>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span data-i18n="download">Download the extension</span>
       </a>
-      <p class="cta-note"><span data-i18n="download_note">Chrome, Edge or Brave · a .zip of about 100 kB</span> · <a href="#install" data-i18n="how_install">How to install</a></p>
+      <p class="cta-note"><span data-i18n="download_note">Chrome, Edge or Brave · a .zip of about 110 kB</span> · <a href="#install" data-i18n="how_install">How to install</a></p>
     </div>
     <p class="disclaimer" data-i18n-html="disclaimer"><b>Not investment advice.</b> The going rate is a statistical estimate from past sales, not a valuation.</p>
   </section>
@@ -137,10 +137,21 @@
           <tr><th scope="row">Zimmo International</th><td data-i18n="where_zimmo_area">Spanish listings</td><td data-i18n="where_m2">Price per m², regional price trend (INE), watchlist</td></tr>
           <tr><th scope="row">Idealista.it</th><td data-i18n="where_italy">Italy</td><td data-i18n="where_m2_it">Price per m², regional price trend (ISTAT), watchlist</td></tr>
           <tr><th scope="row">Immobiliare.it</th><td data-i18n="where_italy">Italy</td><td data-i18n="where_m2_it">Price per m², regional price trend (ISTAT), watchlist</td></tr>
+          <tr><th scope="row">Bien’ici</th><td data-i18n="where_fr">France</td><td data-i18n="where_local">Official local median price per m², expected rent and yield, watchlist</td></tr>
+          <tr><th scope="row">Imovirtual</th><td data-i18n="where_pt">Portugal</td><td data-i18n="where_local">Official local median price per m², expected rent and yield, watchlist</td></tr>
+          <tr><th scope="row">Idealista.pt</th><td data-i18n="where_pt">Portugal</td><td data-i18n="where_local">Official local median price per m², expected rent and yield, watchlist</td></tr>
+          <tr><th scope="row">Funda</th><td data-i18n="where_nl">Netherlands</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
+          <tr><th scope="row">atHome</th><td data-i18n="where_lu">Luxembourg</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
+          <tr><th scope="row">Daft.ie</th><td data-i18n="where_ie">Ireland</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
+          <tr><th scope="row">ImmoScout24.de</th><td data-i18n="where_de">Germany</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
+          <tr><th scope="row">ImmoScout24.at</th><td data-i18n="where_at">Austria</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
+          <tr><th scope="row">Spitogatos</th><td data-i18n="where_gr">Greece</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
+          <tr><th scope="row">Imot.bg</th><td data-i18n="where_bg">Bulgaria</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
         </tbody>
       </table>
     </div>
     <p class="note" data-i18n="where_note">West-Vlaanderen is not covered. Spain publishes no official price per m² that Going Rate may load, so Spanish listings are not compared with a going rate. Instead the panel shows the price trend of the listing’s region from INE’s house price index, loaded live and always the latest quarter. It works on every language version of these sites. Italy is handled the same way, with ISTAT’s house price index per area (north-west, north-east, centre, south and islands) and for Rome, Milan and Turin.</p>
+    <p class="note" data-i18n="where_note_eu">In the other euro countries the panel also has a section for who wants to let the home: the rent that covers the monthly cost, how rents move and the main letting rule. France and Portugal publish official local prices and rents, so there you also see the median for the municipality, the expected rent and the gross yield. These medians are not adjusted for size or condition. Elsewhere you see the national trend from Eurostat.</p>
   </section>
 
   <section id="privacy" aria-labelledby="h-privacy">
@@ -148,7 +159,7 @@
     <ul class="ticks">
       <li data-i18n="privacy_1">It only reads the page you opened yourself. It never opens, crawls or prefetches other pages and never copies listings.</li>
       <li data-i18n="privacy_2">For a score it sends only the facts needed: type, asking price, place, areas, building year, EPC label, sale type and flood scores. No photos, description, seller details, listing number or anything about you.</li>
-      <li data-i18n="privacy_3">On Spanish and Italian websites nothing about the listing is sent: the price per m² is worked out in your browser, and the regional trend is one plain request that is the same for everyone.</li>
+      <li data-i18n="privacy_3">On websites outside Belgium nothing about the listing is sent: the price per m² is worked out in your browser, and the figures for the country are plain requests that are the same for everyone. For French listings the request also names the department.</li>
       <li data-i18n="privacy_4">It saves only its two switches and your watchlist, in your own browser.</li>
     </ul>
   </section>
@@ -169,6 +180,6 @@
   <p data-i18n-html="foot_1"><b>Not investment advice.</b> Check every detail with the seller, a notary or a surveyor before you make an offer.</p>
   <p data-i18n="foot_2">Data: Statbel (CC BY 4.0), Digitaal Vlaanderen, Vlaamse Milieumaatschappij.</p>
 </footer>
-<script src="guide.js?v=20261221-1"></script>
+<script src="guide.js?v=20261225-1"></script>
 </body>
 </html>

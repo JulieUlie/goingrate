@@ -15,6 +15,7 @@ const API = 'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data
 const FRESH_S = 30 * 86400;
 export const AGE = 35;
 const MAX_YEARS = 30;
+const MIN_PPS = 50;
 
 async function stat(path) {
   const res = await fetch(`${API}/${path}`, { headers: { accept: 'application/json' } });
@@ -30,26 +31,31 @@ function series(j, dim) {
 const latest = s => Object.keys(s).sort().pop();
 
 async function load(geo) {
-  const hbs = series(await stat(`hbs_exp_t121?geo=${geo}&coicop=CP1252&unit=PPS_HH`), 'time');
-  const year = latest(hbs);
-  const ppp = series(await stat(`prc_ppp_ind?geo=${geo}&na_item=PPP_EU27_2020&ppp_cat=A01&time=${year}`), 'time')[year];
-  const hicp = series(await stat(`prc_hicp_aind?geo=${geo}&coicop=CP1252&unit=INX_A_AVG&sinceTimePeriod=${year}`), 'time');
-  const hicpYear = latest(hicp);
   const ages = Array.from({ length: MAX_YEARS }, (_, i) => `age=Y${AGE + i}`).join('&');
-  const life = await stat(`demo_mlifetable?geo=${geo}&sex=T&indic_de=PROBDEATH&${ages}&lastTimePeriod=1`);
+  // All four at once: one after the other took longer than the extension waits.
+  const [hbs, ppps, hicp, life] = await Promise.all([
+    stat(`hbs_exp_t121?geo=${geo}&coicop=CP1252&unit=PPS_HH`).then(j => series(j, 'time')),
+    stat(`prc_ppp_ind?geo=${geo}&na_item=PPP_EU27_2020&ppp_cat=A01`).then(j => series(j, 'time')),
+    stat(`prc_hicp_aind?geo=${geo}&coicop=CP1252&unit=INX_A_AVG`).then(j => series(j, 'time')),
+    stat(`demo_mlifetable?geo=${geo}&sex=T&indic_de=PROBDEATH&${ages}&lastTimePeriod=1`),
+  ]);
+  const year = latest(hbs), hicpYear = latest(hicp), ppp = ppps[year];
   const qx = {};
   for (const [code, v] of Object.entries(series(life, 'age'))) qx[Number(code.slice(1))] = v;
   const lifeYear = Object.keys(life.dimension.time.category.index)[0];
-  if (!(hbs[year] > 0 && ppp > 0 && hicp[year] > 0 && hicp[hicpYear] > 0) || Object.keys(qx).length < MAX_YEARS) {
+  const complete = hbs[year] > 0 && ppp > 0 && hicp[year] > 0 && hicp[hicpYear] > 0;
+  if (Object.keys(qx).length < MAX_YEARS || (geo === 'BE' && !complete)) {
     throw new Error('Eurostat: incomplete answer');
   }
+  // Where most homes are not insured (Bulgaria: 2 PPS a year, Greece: 11) the average says nothing about a premium: no figure.
+  if (!complete || hbs[year] < MIN_PPS) return { country: geo, home: null, age: AGE, qx, life_year: lifeYear };
   const home = Math.round(hbs[year] * ppp * hicp[hicpYear] / hicp[year]);
   return { country: geo, home: { amount: home, pps: hbs[year], ppp, survey_year: year, hicp_year: hicpYear,
     hicp_ratio: Math.round(hicp[hicpYear] / hicp[year] * 1000) / 1000 }, age: AGE, qx, life_year: lifeYear };
 }
 
 export function insuranceData(ctx, env, geo = 'BE') {
-  return cachedTrend({ name: `insurance-${geo}`, load: () => load(geo), env, ctx, freshS: FRESH_S }).catch(() => null);
+  return cachedTrend({ name: `insurance-2-${geo}`, load: () => load(geo), env, ctx, freshS: FRESH_S }).catch(() => null);
 }
 
 // Expected claims of a debt balance cover over the loan's life (risk premium), and the yearly average.
@@ -70,7 +76,7 @@ export function loanInsurance(loan, ratePct, years, qx, age = AGE) {
 export function addInsurance(result, ins) {
   const x = result && result.costs && result.costs.extra;
   const pay = x && x.items.find(i => i.key === 'mortgage_payment');
-  if (!x || !ins) return;
+  if (!x || !ins || !ins.home) return;
   const src = `Eurostat (${ins.country})`;
   x.items.push({ key: 'home_insurance', period: 'year', amount: ins.home.amount, survey_year: ins.home.survey_year,
     hicp_year: ins.home.hicp_year, label: 'Home insurance (per year)',

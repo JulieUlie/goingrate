@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Going Rate for Immoweb",
   "short_name": "Going Rate",
-  "version": "1.14.0",
-  "description": "On Immoweb listings and search results, compare the asking price with the Statbel going rate in Flanders, with risk flags, total cost and a private watchlist. On Spanish and Italian listings (Idealista, Fotocasa, Zimmo International, Immobiliare.it, in any site language): price per m², the regional price trend (INE, ISTAT) and the watchlist.",
+  "version": "1.15.0",
+  "description": "On Immoweb: compare the asking price with the Statbel going rate in Flanders, with risk flags, total cost and a watchlist. On listings in 11 other euro countries: price per m², official prices or trends, expected rent where published.",
   "homepage_url": "https://goingrate.julietous.workers.dev/",
   "minimum_chrome_version": "111",
   "icons": {
@@ -74,7 +74,21 @@
         "https://www.idealista.it/immobile/*",
         "https://www.idealista.it/*/immobile/*",
         "https://www.immobiliare.it/annunci/*",
-        "https://www.immobiliare.it/*/annunci/*"
+        "https://www.immobiliare.it/*/annunci/*",
+        "https://www.bienici.com/annonce/*",
+        "https://www.imovirtual.com/*/anuncio/*",
+        "https://www.imovirtual.com/anuncio/*",
+        "https://www.idealista.pt/imovel/*",
+        "https://www.idealista.pt/*/imovel/*",
+        "https://www.funda.nl/detail/koop/*",
+        "https://www.funda.nl/en/detail/koop/*",
+        "https://www.athome.lu/*",
+        "https://www.daft.ie/for-sale/*",
+        "https://www.immobilienscout24.de/expose/*",
+        "https://www.immobilienscout24.at/expose/*",
+        "https://www.spitogatos.gr/en/property/*",
+        "https://www.spitogatos.gr/aggelia/*",
+        "https://www.imot.bg/obiava-*"
       ],
       "js": [
         "src/i18n.js",
@@ -83,6 +97,7 @@
         "src/watchlist.js",
         "src/styles.js",
         "src/panel.js",
+        "src/europe.js",
         "src/spain.js"
       ],
       "run_at": "document_idle"

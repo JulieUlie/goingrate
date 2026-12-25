@@ -13,6 +13,7 @@
   const P = globalThis.GoingRatePanel;
   const S = globalThis.GoingRateSettings;
   const W = globalThis.GoingRateWatchlist;
+  const E = globalThis.GoingRateEurope;   // the other euro countries (europe.js)
   const t = globalThis.GoingRateI18n.t;
   const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
 
@@ -25,12 +26,14 @@
   const IDEALISTA_IT = /^https:\/\/www\.idealista\.it\/(?:[a-z]{2}\/)?immobile\/(\d{4,12})\/?/i;
   const IMMOBILIARE = /^https:\/\/www\.immobiliare\.it\/(?:[a-z]{2}\/)?annunci\/(\d{5,12})\/?/i;
   function listingId(href) {
+    const eu = E && E.siteOf(href);
+    if (eu) return eu.id;
     const z = ZIMMO.exec(href || '');
     if (z) return z[2].toUpperCase();
     const m = IDEALISTA.exec(href || '') || FOTOCASA.exec(href || '') || IDEALISTA_IT.exec(href || '') || IMMOBILIARE.exec(href || '');
     return m ? m[1] : null;
   }
-  const countryOf = href => (IDEALISTA_IT.test(href || '') || IMMOBILIARE.test(href || '') ? 'IT' : 'ES');
+  const countryOf = href => (E && E.siteOf(href) ? E.siteOf(href).country : IDEALISTA_IT.test(href || '') || IMMOBILIARE.test(href || '') ? 'IT' : 'ES');
 
   // Zimmo International: the "main features" list of label/value pairs, in the page's language.
   const ZIMMO_TYPE = { huis: 'house', maison: 'house', house: 'house', villa: 'house', appartement: 'apartment', apartment: 'apartment',
@@ -208,6 +211,7 @@
   function extract(doc, href) {
     const id = listingId(href);
     if (!id) return { status: 'not_listing' };
+    if (E && E.siteOf(href)) return E.extract(doc, href);
     if (ZIMMO.test(href)) return zimmo(doc, id, href);
     if (IMMOBILIARE.test(href)) return immobiliare(doc, id);
     if (FOTOCASA.test(href)) return fotocasa(doc, id);
@@ -234,7 +238,7 @@
     };
   }
 
-  let panel = null, current = null, enabled = null, lastHref = null, busy = false;
+  let panel = null, current = null, enabled = null, lastHref = null, busy = false, waits = 0;
 
   async function refreshWatch() {
     const c = current;
@@ -275,11 +279,19 @@
     if (!enabled) { if (panel) panel.destroy(); panel = null; current = null; return; }
     const ex = extract(document, lastHref);
     if (ex.status === 'not_listing' || ex.status === 'not_for_sale') { if (panel) panel.destroy(); panel = null; current = null; return; }
+    // Bien'ici and others fill the page after it has loaded: look again for up to 10 seconds before saying it cannot be read.
+    if (ex.status === 'unreadable' && E && E.siteOf(lastHref) && waits < 10) {
+      waits++;
+      const href = lastHref;
+      setTimeout(() => { if (enabled && location.href === href) run(); }, 1000);
+      return;
+    }
     if (!panel || !panel.host.isConnected) panel = P.create(document, { onRetry: run, onReload: () => location.reload(), onWatch: toggleWatch });
     const loc = W && W.cleanUrl(lastHref);
     current = loc ? { wid: W.idFor(loc.site, ex.id), url: loc.url, ex, observed: false } : null;
     if (ex.status === 'ok') {
       const country = countryOf(lastHref);
+      if (country !== 'ES' && country !== 'IT') { runEurope(ex, country); refreshWatch(); return; }
       const P_ = country === 'IT' ? 'italy' : 'spain';
       const costs = costsNote(country);
       panel.basic(ex.body, { title: t(`${P_}.title`), text: t(`${P_}.text`), costs });
@@ -289,7 +301,10 @@
         : regionOf(texts, 'ES') || 'ES';
       const c = current;
       let note = { title: t(`${P_}.title`), text: t(`${P_}.text`) };
-      const redraw = () => { if (current === c && panel && enabled) panel.basic(ex.body, { ...note, costs }); };
+      let market = null;
+      const redraw = () => { if (current === c && panel && enabled) panel.basic(ex.body, { ...note, costs,
+        landlord: E ? E.landlord(ex.body, country, { market, monthly: c && c.estimate && c.estimate.monthly_total }) : null }); };
+      ask('market', { country }).then(d => { market = d; if (d) redraw(); });
       loadTrend(country).then(trend => {
         if (current !== c || !panel || !enabled) return;
         const tn = trendNote(trend, region, country);
@@ -305,6 +320,56 @@
       });
     } else panel.message(ex.status);
     refreshWatch();
+  }
+
+  // The other euro countries: the official local median and rent where the country publishes them (France, Portugal), else
+  // the national Eurostat trend; plus the letting section and the repayment and insurance for that country.
+  function runEurope(ex, country) {
+    const c = current, body = ex.body, costs = E.costsNote();
+    let note = E.baseNote(country), rate = null, market = null, fig = null, data = null;
+    const redraw = () => {
+      if (current !== c || !panel || !enabled) return;
+      panel.basic(body, { ...note, rate, costs, landlord: E.landlord(body, country, { market, fig, data, monthly: c && c.estimate && c.estimate.monthly_total }) });
+    };
+    redraw();
+    ask('market', { country }).then(d => { market = d; if (d && !rate) note = E.trendNote(d, country) || note; if (d) redraw(); });
+    const dep = country === 'FR' ? E.depOf(ex.postcode) : '';
+    if (country === 'PT' || dep) {
+      ask('local', { country, dep }).then(d => {
+        if (!d || !Array.isArray(d.places)) return;
+        data = d;
+        fig = E.localFigures(E.findPlace(d.places, ex, country), body.property_type);
+        rate = E.rateNote(body, fig, country, d);
+        if (rate) note = { title: '', text: rate.text };
+        if (fig) redraw();
+      });
+    }
+    loadAbroadCosts(country).then(d => {
+      const amounts = abroadAmounts(body.asking_price, d);
+      if (!amounts.length || !c) return;
+      costs.amounts = amounts;
+      c.estimate = amounts.estimate;
+      redraw();
+    });
+  }
+
+  // One plain GET through the background script, remembered per question; null when it cannot be answered.
+  const asked = {};
+  function ask(kind, q) {
+    const key = [kind, q.country, q.dep || ''].join(' ');
+    if (!asked[key]) {
+      const p = new Promise(resolve => {
+        try {
+          chrome.runtime.sendMessage({ type: `goingrate:${kind}`, ...q }, r => {
+            void chrome.runtime.lastError;
+            resolve(r && r.status === 200 && r.data && typeof r.data === 'object' ? r.data : null);
+          });
+        } catch { resolve(null); }
+      });
+      asked[key] = p;
+      p.then(d => { if (!d) delete asked[key]; });
+    }
+    return asked[key];
   }
 
   // The regional trend, live from INE (Spain) or ISTAT (Italy) through the Going Rate API (the background
@@ -376,7 +441,7 @@
       sub: t('x.monthlyBasis'), cls: 'cost-total' });
     out.estimate = monthly ? { at: new Date().toISOString(), price, loan, items, yearly_total: yearly,
       monthly_total: monthly + Math.round(yearly / 12), rate_pct: rate, rate_period: d.rate.period || null, years,
-      country: d.country === 'IT' ? 'IT' : 'ES', indicative: true } : null;
+      country: d.country, indicative: true } : null;
     return out;
   }
 
@@ -425,7 +490,17 @@
   }
 
   // Single-page navigation (Fotocasa): re-read on a URL change, and again once the new listing is on screen.
-  setInterval(() => { if (enabled && location.href !== lastHref) { run(); setTimeout(() => { if (enabled) run(); }, 1500); } }, 1000);
+  setInterval(() => {
+    if (!enabled || location.href === lastHref) return;
+    waits = 0;
+    if (E && E.siteOf(location.href)) {
+      // The old listing can still be on screen: read only after a pause, so its price is never saved for the new one.
+      lastHref = location.href;
+      if (panel) panel.destroy();
+      panel = null; current = null;
+    } else run();
+    setTimeout(() => { if (enabled) run(); }, 1500);
+  }, 1000);
   try {
     chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (!msg || msg.type !== 'goingrate:ping' || sender.id !== chrome.runtime.id) return false;

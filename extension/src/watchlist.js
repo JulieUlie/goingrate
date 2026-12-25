@@ -13,7 +13,13 @@
   const MAX_NOTE = 300;
   const SITES = { immoweb: /^https:\/\/www\.immoweb\.be\//i, idealista: /^https:\/\/www\.idealista\.com\/(?:[a-z]{2}\/)?inmueble\//i, fotocasa: /^https:\/\/www\.fotocasa\.es\/[a-z]{2}\/(?:comprar|buy)\//i,
     idealistait: /^https:\/\/www\.idealista\.it\/(?:[a-z]{2}\/)?immobile\//i, immobiliare: /^https:\/\/www\.immobiliare\.it\/(?:[a-z]{2}\/)?annunci\//i,
-    zimmo: /^https:\/\/www\.zimmo\.be\/international\//i };
+    zimmo: /^https:\/\/www\.zimmo\.be\/international\//i,
+    bienici: /^https:\/\/www\.bienici\.com\/annonce\/vente\//i, imovirtual: /^https:\/\/www\.imovirtual\.com\/(?:[a-z]{2}\/)?anuncio\//i,
+    idealistapt: /^https:\/\/www\.idealista\.pt\/(?:[a-z]{2}\/)?imovel\//i, funda: /^https:\/\/www\.funda\.nl\/(?:en\/)?detail\/koop\//i,
+    athome: /^https:\/\/www\.athome\.lu\/[^?#]*id-\d+\.html/i, daft: /^https:\/\/www\.daft\.ie\/for-sale\//i,
+    scoutde: /^https:\/\/www\.immobilienscout24\.de\/expose\//i, scoutat: /^https:\/\/www\.immobilienscout24\.at\/expose\//i,
+    spitogatos: /^https:\/\/www\.spitogatos\.gr\/(?:en\/property|aggelia)\//i, imot: /^https:\/\/www\.imot\.bg\/obiava-/i };
+  const COUNTRIES = ['BE', 'ES', 'IT', 'FR', 'PT', 'NL', 'LU', 'IE', 'DE', 'AT', 'GR', 'BG'];
 
   function area() {
     try { return (root.chrome && chrome.storage && chrome.storage.local) || null; } catch { return null; }
@@ -51,7 +57,7 @@
       all_in: pos(x.all_in), per_m2: pos(x.per_m2), cash_needed: num(x.cash_needed), loan: num(x.loan),
       once_total: num(x.once_total), yearly_total: num(x.yearly_total), monthly_total: num(x.monthly_total),
       rate_pct: num(x.rate_pct), rate_period: str(x.rate_period, 10), years: num(x.years), items,
-      country: ['BE', 'ES', 'IT'].includes(x.country) ? x.country : 'BE',
+      country: COUNTRIES.includes(x.country) ? x.country : 'BE',
       indicative: x.indicative === true,
     };
     // Abroad there is no all-in total (taxes without amounts): repayment and insurance only.

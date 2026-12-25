@@ -355,12 +355,20 @@
       box.removeAttribute('aria-busy');
       const area = b.property_type === 'land' ? b.plot_area : b.living_area;
       setChip(area ? `${eur.format(b.asking_price / area)}/m²` : t('short.na'));
-      show(h('table', {}, h('tbody', {},
+      show(note && note.rate ? h('div', { class: `score ${note.rate.band}` }, h('p', { class: `big ${note.rate.band}`, text: note.rate.sentence })) : null,
+        h('table', {}, h('tbody', {},
           h('tr', {}, h('th', { scope: 'row', text: t('tbl.asking') }), h('td', { text: eur.format(b.asking_price) })),
           h('tr', {}, h('th', { scope: 'row', text: b.property_type === 'land' ? t('tbl.perM2Plot') : t('tbl.perM2') }), h('td', { text: area ? `${eur.format(b.asking_price / area)}/m²` : '—' })),
+          note && note.rate ? h('tr', {}, h('th', { scope: 'row', text: t('eu.median') }), h('td', { text: `${eur.format(note.rate.m2)}/m²` })) : null,
           area ? h('tr', {}, h('th', { scope: 'row', text: t('tbl.area') }), h('td', { text: `${int.format(area)} m²` })) : null)),
-        note ? h('p', { class: 'msg-title', text: note.title }) : null,
+        note && note.title ? h('p', { class: 'msg-title', text: note.title }) : null,
         note ? h('p', { class: 'msg', text: note.text }) : null,
+        note && note.landlord ? h('section', { 'aria-labelledby': 'gr-let' },
+          h('h3', { id: 'gr-let', text: note.landlord.title }),
+          note.landlord.rows.length ? h('table', {}, h('tbody', {}, note.landlord.rows.map(r =>
+            h('tr', { class: r.cls || '' }, h('th', { scope: 'row' }, r.label, r.sub ? h('small', { class: 'x-sub', text: r.sub }) : null),
+              h('td', { text: r.value }))))) : null,
+          note.landlord.texts.map(x => h('p', { class: 'note', text: x }))) : null,
         note && note.costs ? h('section', { 'aria-labelledby': 'gr-apply' },
           h('h3', { id: 'gr-apply', text: note.costs.title }),
           h('ul', { class: 'apply' }, note.costs.items.map(x => h('li', { text: x }))),

@@ -13,6 +13,8 @@ import { ovRates, addPropertyTax } from './ov-rates.js';
 import { mortgageRate, addMortgagePayment, YEARS } from './mortgage-rate.js';
 import { insuranceData, addInsurance, AGE } from './insurance.js';
 import { itTrend } from './it-trend.js';
+import { euMarket, EU, eurostatGeo } from './eu-market.js';
+import { euLocal, isDep } from './eu-local.js';
 
 const RISK = { low: 0, medium: 1, high: 2 };
 const SUMMARY = ['id', 'lat', 'lon', 'title', 'property_type', 'facades', 'asking_price', 'expected_price',
@@ -455,14 +457,28 @@ export default {
     if (p === '/api/score/batch') return handleBatch(request, rates, mortgage, insurance);
     if (request.method !== 'GET' && request.method !== 'HEAD') return json({ detail: 'method not allowed' }, 405);
     if (p === '/api/abroad/costs') {
-      // Spain / Italy: the country's live parameters only (mortgage rate, home insurance, life table). No listing
+      // Any EU country: the country's live parameters only (mortgage rate, home insurance, life table). No listing
       // data is sent: the extension computes the repayment and the loan insurance from the price itself.
       const geo = (url.searchParams.get('country') || '').toUpperCase();
-      if (geo !== 'ES' && geo !== 'IT') return fresh({ detail: 'country must be ES or IT' }, 400);
-      const [rate, ins] = await Promise.all([mortgageRate(ctx, env, geo), insuranceData(ctx, env, geo)]);
+      if (!EU.includes(geo)) return fresh({ detail: 'country must be an EU country code, such as ES or IT' }, 400);
+      const [rate, ins] = await Promise.all([mortgageRate(ctx, env, geo), insuranceData(ctx, env, eurostatGeo(geo))]);
       if (!rate && !ins) return fresh({ detail: 'ECB and Eurostat are not reachable' }, 503, { 'retry-after': '600' });
       return fresh({ country: geo, ltv: 0.8, years: YEARS, age: AGE, rate: rate || null, insurance: ins || null }, 200,
         { 'cache-control': 'public, max-age=3600' });
+    }
+    if (p === '/api/eu/market') {
+      const geo = (url.searchParams.get('country') || '').toUpperCase();
+      if (!EU.includes(geo)) return fresh({ detail: 'country must be an EU country code, such as FR or PT' }, 400);
+      const d = await euMarket(ctx, env, geo);
+      return d ? fresh(d, 200, { 'cache-control': 'public, max-age=3600' }) : fresh({ detail: 'Eurostat is not reachable' }, 503, { 'retry-after': '600' });
+    }
+    if (p === '/api/eu/local') {
+      const geo = (url.searchParams.get('country') || '').toUpperCase(), dep = (url.searchParams.get('dep') || '').toUpperCase();
+      if (geo !== 'FR' && geo !== 'PT') return fresh({ detail: 'country must be FR or PT' }, 400);
+      if (geo === 'FR' && !isDep(dep)) return fresh({ detail: 'dep must be a French department number, such as 24 or 2A' }, 400);
+      const d = await euLocal(ctx, env, geo, dep);
+      return d ? fresh(d, 200, { 'cache-control': 'public, max-age=3600' })
+        : fresh({ detail: geo === 'FR' ? 'data.gouv.fr is not reachable' : 'INE Portugal is not reachable' }, 503, { 'retry-after': '600' });
     }
     if (p === '/api/it/trend') {
       const d = await itTrend(ctx, env);

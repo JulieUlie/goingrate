@@ -44,7 +44,8 @@ export async function cachedTrend({ name, load, env, ctx, freshS }) {
 
   try {
     return { ...(await refresh()), stale: false };
-  } catch {
+  } catch (e) {
+    console.warn(`${name}: ${e && e.message}`);   // readable with `wrangler tail`
     return null;
   }
 }

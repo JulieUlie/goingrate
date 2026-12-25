@@ -53,7 +53,8 @@ async function post(url, payload) {
 // Listings abroad: the regional house price trend (INE for Spain, ISTAT for Italy, via the Going Rate API).
 // A plain GET without any listing data; the content script picks the region itself.
 const TREND_API = { ES: 'https://goingrate.julietous.workers.dev/api/es/trend', IT: 'https://goingrate.julietous.workers.dev/api/it/trend' };
-const ABROAD_SITES = /^https:\/\/www\.(idealista\.com|fotocasa\.es|zimmo\.be|idealista\.it|immobiliare\.it)\//;
+const ABROAD_SITES = /^https:\/\/www\.(idealista\.com|fotocasa\.es|zimmo\.be|idealista\.it|immobiliare\.it|bienici\.com|imovirtual\.com|idealista\.pt|funda\.nl|athome\.lu|daft\.ie|immobilienscout24\.de|immobilienscout24\.at|spitogatos\.gr|imot\.bg)\//;
+const ABROAD = ['ES', 'IT', 'FR', 'PT', 'NL', 'LU', 'IE', 'DE', 'AT', 'GR', 'BG'];
 async function trend(country) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
@@ -64,11 +65,11 @@ async function trend(country) {
     return { status: res.status, data };
   } catch { return { networkError: true }; } finally { clearTimeout(timer); }
 }
-async function abroadCosts(country) {
+async function plainGet(path) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(`https://goingrate.julietous.workers.dev/api/abroad/costs?country=${country === 'IT' ? 'IT' : 'ES'}`, { credentials: 'omit', signal: ctrl.signal });
+    const res = await fetch(`https://goingrate.julietous.workers.dev/api/${path}`, { credentials: 'omit', signal: ctrl.signal });
     let data = null;
     try { data = await res.json(); } catch { data = null; }
     return { status: res.status, data };
@@ -77,7 +78,19 @@ async function abroadCosts(country) {
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== 'goingrate:abroadCosts' || sender.id !== chrome.runtime.id) return false;
   if (!sender.url || !ABROAD_SITES.test(sender.url)) return false;
-  abroadCosts(msg.country).then(sendResponse);
+  if (!ABROAD.includes(msg.country)) return false;
+  plainGet(`abroad/costs?country=${msg.country}`).then(sendResponse);
+  return true;
+});
+// The national market (Eurostat) and the official local prices and rents (France per department, Portugal): only a country
+// code and, for France, a department number leave the browser.
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || (msg.type !== 'goingrate:market' && msg.type !== 'goingrate:local') || sender.id !== chrome.runtime.id) return false;
+  if (!sender.url || !ABROAD_SITES.test(sender.url) || !ABROAD.includes(msg.country)) return false;
+  if (msg.type === 'goingrate:market') plainGet(`eu/market?country=${msg.country}`).then(sendResponse);
+  else if (msg.country === 'PT') plainGet('eu/local?country=PT').then(sendResponse);
+  else if (msg.country === 'FR' && /^(\d{2,3}|2[AB])$/.test(msg.dep || '')) plainGet(`eu/local?country=FR&dep=${msg.dep}`).then(sendResponse);
+  else return false;
   return true;
 });
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {

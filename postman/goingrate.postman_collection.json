@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Going Rate API",
-    "description": "REST API behind Going Rate (https://goingrate.julietous.workers.dev): the Flemish deal map and the browser extension.\n\n- **Listings and municipalities**: live public-sector sales in Flanders, filters, detail with flags and costs; Statbel going rates per municipality.\n- **Score**: `POST /api/score` scores one listing (what the extension sends from an Immoweb page); `POST /api/score/batch` scores up to 60 search results at once.\n- **Trends**: `GET /api/es/trend` (INE) and `GET /api/it/trend` (ISTAT), loaded live; 503 instead of made-up numbers when the source is down.\n\nRun it top to bottom (Collection Runner or Newman). Requests are chained through collection variables (a listing id found in the list is opened in the detail request). Every response is checked for status, headers, JSON schema and the business rules; the collection-level script checks the time budget and CORS on every call.\n\nListings change every morning, so the tests check rules (every result respects its filter), never fixed counts or prices. Not investment advice.",
+    "description": "REST API behind Going Rate (https://goingrate.julietous.workers.dev): the Flemish deal map and the browser extension.\n\n- **Listings and municipalities**: live public-sector sales in Flanders, filters, detail with flags and costs; Statbel going rates per municipality.\n- **Score**: `POST /api/score` scores one listing (what the extension sends from an Immoweb page); `POST /api/score/batch` scores up to 60 search results at once.\n- **Trends**: `GET /api/es/trend` (INE) and `GET /api/it/trend` (ISTAT), loaded live; 503 instead of made-up numbers when the source is down.\n- **Euro countries**: `GET /api/eu/market` (Eurostat prices and rents), `GET /api/eu/local` (official local medians in France and Portugal) and `GET /api/abroad/costs` (ECB mortgage rate, Eurostat insurance figures).\n\nRun it top to bottom (Collection Runner or Newman). Requests are chained through collection variables (a listing id found in the list is opened in the detail request). Every response is checked for status, headers, JSON schema and the business rules; the collection-level script checks the time budget and CORS on every call.\n\nListings change every morning, so the tests check rules (every result respects its filter), never fixed counts or prices. Not investment advice.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -27,7 +27,7 @@
           "// collection-level checks after every request",
           "pm.test('responds within the time budget', () => {",
           "  // the score requests geocode a postcode: they get the larger budget",
-          "  const slow = /\\/api\\/(score|es\\/trend|it\\/trend)/.test(pm.request.url.getPath());",
+          "  const slow = /\\/api\\/(score|es\\/trend|it\\/trend|abroad|eu)/.test(pm.request.url.getPath());",
           "  const budget = Number(pm.environment.get(slow ? 'slowBudgetMs' : 'budgetMs') || (slow ? 6000 : 2000));",
           "  pm.expect(pm.response.responseTime).to.be.below(budget);",
           "});",
@@ -1068,7 +1068,197 @@
       ]
     },
     {
-      "name": "7. Errors",
+      "name": "7. Buying and letting in the euro area (live)",
+      "item": [
+        {
+          "name": "Netherlands: national price and rent trend",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 503) {",
+                  "  pm.test('503 says when to retry', () => pm.expect(Number(pm.response.headers.get('retry-after'))).to.be.above(0));",
+                  "  return;",
+                  "}",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test('the asked country, with Eurostat named', () => {",
+                  "  pm.expect(d.country).to.eql('NL');",
+                  "  pm.expect(d.source).to.include('Eurostat');",
+                  "});",
+                  "pm.test('prices and rents are plausible yearly percentages with a period', () => {",
+                  "  [d.price, d.price_eu, d.rent].forEach((x) => {",
+                  "    pm.expect(x.annual).to.be.a('number').within(-50, 50);",
+                  "    pm.expect(x.period).to.match(/^20\\d\\d-/);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/eu/market?country=NL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "eu",
+                "market"
+              ],
+              "query": [
+                {
+                  "key": "country",
+                  "value": "NL"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "France: medians per commune in one department",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 503) {",
+                  "  pm.test('503 names the source and says when to retry', () => {",
+                  "    pm.expect(pm.response.json().detail).to.include('data.gouv.fr');",
+                  "    pm.expect(Number(pm.response.headers.get('retry-after'))).to.be.above(0);",
+                  "  });",
+                  "  return;",
+                  "}",
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const { dep, places } = pm.response.json();",
+                  "pm.test('the asked department, every commune with a name', () => {",
+                  "  pm.expect(dep).to.eql('24');",
+                  "  pm.expect(places.length).to.be.above(100);",
+                  "  places.forEach((p) => pm.expect(p.name).to.be.a('string').and.not.empty);",
+                  "});",
+                  "pm.test('every median is a positive price per m² with its number of sales', () => {",
+                  "  places.filter((p) => p.house !== undefined).forEach((p) => {",
+                  "    pm.expect(p.house).to.be.above(0);",
+                  "    pm.expect(p.house_n).to.be.above(0);",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/eu/local?country=FR&dep=24",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "eu",
+                "local"
+              ],
+              "query": [
+                {
+                  "key": "country",
+                  "value": "FR"
+                },
+                {
+                  "key": "dep",
+                  "value": "24"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Germany: mortgage rate and insurance figures",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 503) {",
+                  "  pm.test('503 says when to retry', () => pm.expect(Number(pm.response.headers.get('retry-after'))).to.be.above(0));",
+                  "  return;",
+                  "}",
+                  "pm.test('status 200 for the asked country', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().country).to.eql('DE');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/abroad/costs?country=DE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "abroad",
+                "costs"
+              ],
+              "query": [
+                {
+                  "key": "country",
+                  "value": "DE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A country without official local prices",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400 with a detail', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().detail).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/eu/local?country=DE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "eu",
+                "local"
+              ],
+              "query": [
+                {
+                  "key": "country",
+                  "value": "DE"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Errors",
       "item": [
         {
           "name": "Unknown risk level",

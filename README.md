@@ -65,6 +65,15 @@ The same extension works on Idealista, Fotocasa and Zimmo International (Spain) 
 - the regional house price trend, loaded live: `GET /api/es/trend` (INE, Índice de Precios de Vivienda, per comunidad autónoma) and `GET /api/it/trend` (ISTAT, Prezzi delle abitazioni, per macro-area and for Rome, Milan and Turin; CC BY 4.0). The worker caches the answer for 12 hours and keeps the last good copy in KV: a visitor always gets that copy at once, and when it is older than 12 hours a newer one is fetched in the background (until then it is marked stale); only with no copy at all does a request wait for INE or ISTAT, and if that fails, no number is shown. ISTAT publishes a new quarter for Italy as a whole months before the areas and cities, so the worker uses the newest quarter that has them all;
 - the watchlist star.
 
+### Listings in nine more euro countries
+Since extension 1.15 (`extension/src/europe.js`) the panel also opens on Bien'ici (France), Imovirtual and Idealista.pt (Portugal), Funda (Netherlands), atHome (Luxembourg), Daft.ie (Ireland), ImmoScout24 (Germany and Austria), Spitogatos (Greece) and Imot.bg (Bulgaria). It reads only the page the visitor opened.
+- **France and Portugal** publish official local figures, so the asking price per m² is compared with the median of the municipality: `GET /api/eu/local?country=FR&dep=24` (one department) or `?country=PT` (all municipalities). A French median needs at least 16 sales. The medians are not adjusted for size, condition or energy label, so only a difference of more than 15% is called under or over, and the panel always says so.
+- **The other countries** get the national trend: `GET /api/eu/market?country=NL` (Eurostat house price index and rents paid by tenants).
+- **If you want to let it** (every country abroad, also Spain and Italy): the rent that covers the monthly cost, how rents moved in a year, the main letting rule and the duty to report the home in Belgium. With an official local rent also the expected rent, the gross yield and the rent minus the monthly cost.
+- `GET /api/abroad/costs?country=…` now answers for every EU country. Where hardly any household insures its home (Bulgaria, Greece) no insurance amount is shown.
+- Only the country code and, for France, the department number are sent. A source that is down gives no number.
+- Not covered: countries outside the euro (Poland, Czechia, Hungary, Romania, Sweden, Denmark), because prices there need a live exchange rate first.
+
 The region is recognised from the place names on the page (province, region, island or coast). The extension speaks English, Dutch, French, Spanish and Italian; so do the guide and the map.
 
 ## Using the map
@@ -124,6 +133,10 @@ Rules and sources are in `backend/goingrate/scoring/costs.py`.
 | Digitaal Vlaanderen geolocation | Geocoding listing addresses | **used** |
 | INE, Índice de Precios de Vivienda | Spanish regional house price trend (extension) | loaded live via `/api/es/trend` |
 | ISTAT, Prezzi delle abitazioni (IPAB) | Italian house price trend per macro-area and for Rome, Milan, Turin (extension) | CC BY 4.0, loaded live via `/api/it/trend` |
+| Eurostat, house price index (prc_hpi_q) and HICP actual rents (prc_hicp_minr) | National price and rent trend per EU country (extension) | reuse with acknowledgement, loaded live via `/api/eu/market` |
+| Statistiques DVF, data.gouv.fr | French median price per m² per commune, last five years (extension) | Licence Ouverte 2.0, loaded live via `/api/eu/local` |
+| Carte des loyers, data.gouv.fr | French advertised rent per m² per commune, charges included (extension) | Licence Ouverte 2.0, loaded live via `/api/eu/local` |
+| INE Portugal, indicators 0012234 and 0014696 | Portuguese median price and rent per m² per municipality (extension) | CC BY 4.0, loaded live via `/api/eu/local` |
 | Immoweb, Zimmo, Immovlan, Biddit, immo.notaris.be, vacancy registers | Listings | **blocked**. Terms or bot protection forbid reuse. |
 
 Attribution: *Source: Statbel (Directorate-General Statistics – Statistics Belgium)*; *Bron: VMM*; *Bron: Departement Omgeving*; *Bron: GRB, Digitaal Vlaanderen*. Base map © OpenStreetMap contributors.
@@ -140,6 +153,9 @@ On phones the filter inputs and sort select use 16px text (no iOS zoom) and are 
 
 ## What changed in v15 (11 Dec 2026): Italy
 Extension 1.8 (1.8.1): Idealista.it and Immobiliare.it listings get the price per m², the ISTAT house price trend for their area (or for Rome, Milan and Turin) and the watchlist; new-build project pages with many units get the "New-build project" note (1.8.1, found in a live check). Guide, map and extension are now also in Italian. 185 Playwright tests pass.
+
+## What changed in v23 (25 Dec 2026): eleven countries abroad
+Extension 1.15.0 works on ten more websites in nine more euro countries, with official local prices and rents in France and Portugal, and a section for who wants to let the home. See "Listings in nine more euro countries". The country figures now load in parallel, so the first visitor from a country no longer waits longer than the extension does.
 
 ## What changed in v22 (21 Dec 2026): money at a glance
 
@@ -202,7 +218,7 @@ worker/index.js          The same API on Cloudflare Workers: model.json (going r
 extension/               Chrome/Edge extension: Going Rate panel on Immoweb listing pages
 site/                    Leaflet front end (responsive: desktop, tablet, phone)
 site/vendor/             Leaflet 1.9.4 (BSD-2-Clause), unchanged from npm: the map needs no outside server to start
-tests/                   Playwright: API, scoring, desktop UI, tablet, phone, screen formats and extension (230 tests)
+tests/                   Playwright: API, scoring, desktop UI, tablet, phone, screen formats and extension (249 tests)
 ```
 
 ## Run locally
@@ -220,7 +236,7 @@ python -m venv .venv && .venv/Scripts/pip install fastapi uvicorn pytest numpy h
 cd ..
 npm install
 npm run dev                                                   # Worker + site on :8133
-npx playwright test                                           # 230 tests (starts wrangler on :8134)
+npx playwright test                                           # 249 tests (starts wrangler on :8134)
 ```
 
 ## Tests
@@ -235,7 +251,7 @@ npx playwright test                                           # 230 tests (start
   - Blocked sources.
   - Every listing adapter on synthetic pages (fictitious values), the combined run (failure isolation, cross-source dedupe) and charset decoding.
   - The API, including the EPC filter.
-- **Playwright (230, run on every push by `.github/workflows/tests.yml`, like pytest):**
+- **Playwright (249, run on every push by `.github/workflows/tests.yml`, like pytest):**
   - Screen formats: the home page and the map on 13 common phones, tablets and desktop screens.
   - Any day's data: the same tests run on the fixture and, with `BASE_URL` set, on the live site. They compare the map with what `/api/listings` returns at that moment, never with an assumed count. When live has no listing of the kind a test needs (say, nothing under the going rate), that test is skipped with the reason (`tests/live-data.ts`); with no listings at all the run fails, because then the daily collection is broken.
   - API filters, validation and the flags rule.
@@ -243,10 +259,10 @@ npx playwright test                                           # 230 tests (start
   - The map with every outside server (fonts, tiles) refusing or not answering: pins, filters and the going-rate layer still work.
   - Default filters visible on entry, dark/light theme, and axe accessibility scans in both themes.
   - Tablet and phone: drawer, bottom sheet, no sideways scrolling, tap targets.
-  - Extension (94): loaded unpacked into Chromium, on synthetic pages with a mocked API. If Playwright's Chromium will not start on a machine, run them in Edge: `EXT_CHANNEL=msedge npx playwright test --project=extension` (Edge still loads unpacked extensions; branded Chrome no longer does).
-  - Screen formats (14 of the 94): the listing panel and the search badges load and stay fully on screen at the most used desktop and laptop sizes, as the page area inside the browser: Full HD, Full HD at 125% scaling, 1366×768, MacBook Air 1440×900, 1280×720 (HD at 150%), QHD 2560×1440 and a half-screen window. Short or narrow windows start collapsed; opened, the panel's last line can still be scrolled into view. Phones and tablets are not covered because mobile Chrome and Safari take no extensions.
-- **Postman / Newman (31 requests, 164 assertions):** `postman/goingrate.postman_collection.json`, generated from readable JS by `npm run build:postman` (`scripts/build-collection.mjs`).
-  - Folders: meta, listings (filters, bounding box, detail), municipalities, score, batch score, live price trends (INE, ISTAT) and errors (400, 404, 405).
+  - Extension (109): loaded unpacked into Chromium, on synthetic pages with a mocked API. If Playwright's Chromium will not start on a machine, run them in Edge: `EXT_CHANNEL=msedge npx playwright test --project=extension` (Edge still loads unpacked extensions; branded Chrome no longer does).
+  - Screen formats (14 of the 109): the listing panel and the search badges load and stay fully on screen at the most used desktop and laptop sizes, as the page area inside the browser: Full HD, Full HD at 125% scaling, 1366×768, MacBook Air 1440×900, 1280×720 (HD at 150%), QHD 2560×1440 and a half-screen window. Short or narrow windows start collapsed; opened, the panel's last line can still be scrolled into view. Phones and tablets are not covered because mobile Chrome and Safari take no extensions.
+- **Postman / Newman (35 requests, 184 assertions):** `postman/goingrate.postman_collection.json`, generated from readable JS by `npm run build:postman` (`scripts/build-collection.mjs`).
+  - Folders: meta, listings (filters, bounding box, detail), municipalities, score, batch score, live price trends (INE, ISTAT), buying and letting in the euro area and errors (400, 404, 405).
   - Every response: status, JSON schema, the business rules (every result respects its filter, score = (going rate − asking price) / going rate, the cost scenarios add up, a bad batch item fails alone), the time budget and CORS.
   - Requests are chained through collection variables: the first listing of the list is opened in the detail request, which must carry every flag the list counted.
   - Listings change every morning, so it checks rules, never fixed counts or prices. A trend source that is down must answer 503 with `Retry-After`, never made-up numbers.

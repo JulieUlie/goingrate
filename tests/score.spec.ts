@@ -340,6 +340,6 @@ test.describe('insurance (v21)', () => {
       if (d.rate) expect(d.rate.rate).toBeGreaterThan(0);
       if (d.insurance) { expect(d.insurance.home.amount).toBeGreaterThan(0); expect(Object.keys(d.insurance.qx).length).toBeGreaterThanOrEqual(25); }
     }
-    expect((await request.get('/api/abroad/costs?country=FR')).status()).toBe(400);
+    expect((await request.get('/api/abroad/costs?country=US')).status()).toBe(400);
   });
 });

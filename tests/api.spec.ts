@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { LIVE, needs, epcKey, idsOf } from './live-data';
 import { parseIpabCsv } from '../worker/it-trend.js';
+// @ts-ignore plain JS modules of the Worker
+import { parseByCountry } from '../worker/eu-market.js';
+// @ts-ignore
+import { isDep, mergeFrance, mergePortugal, parseIne } from '../worker/eu-local.js';
 
 test('meta carries the disclaimer, coverage and licences', async ({ request }) => {
   const meta = await (await request.get('/api/meta')).json();
@@ -241,4 +245,48 @@ test('Italian trend: the latest ISTAT quarter for Italy, its macro-areas and thr
   const end = new Date(Date.UTC(d.period.year, d.period.quarter * 3, 1));
   expect(Date.now() - end.getTime()).toBeLessThan(270 * 86400e3);
   for (const k of ['IT', 'NW', 'NE', 'CE', 'SI', 'ROMA', 'MILANO', 'TORINO']) expect(typeof d.areas[k].annual, k).toBe('number');
+});
+
+// The other euro countries: Eurostat per country, official local prices and rents for France and Portugal. Invented values.
+test('Eurostat answer: the newest period each country has; Greece is EL; no figure, no country', () => {
+  const j = { id: ['freq', 'geo', 'time'], size: [1, 3, 2], value: { 0: 5, 1: 4, 2: 1, 5: 7 },
+    dimension: { geo: { category: { index: { EU27_2020: 0, FR: 1, EL: 2 } } }, time: { category: { index: { '2026-Q1': 0, '2026-Q2': 1 } } } } };
+  expect(parseByCountry(j)).toEqual({ EU: { annual: 4, period: '2026-Q2' }, FR: { annual: 1, period: '2026-Q1' }, GR: { annual: 7, period: '2026-Q2' } });
+});
+
+test('France: sales and rents of a commune come together; missing medians stay missing', () => {
+  const places = mergeFrance([{ code_geo: '24999', libelle_geo: 'Saint-Fictif', med_prix_m2_whole_maison: 2000, nb_ventes_whole_maison: 20, med_prix_m2_whole_appartement: null }],
+    [{ INSEE_C: '24999', LIBGEO: 'Saint-Fictif', loypredm2: 12.46 }], [{ INSEE_C: '24998', LIBGEO: 'Ailleurs', loypredm2: 8 }]);
+  expect(places).toEqual({ 24999: { name: 'Saint-Fictif', house: 2000, house_n: 20, rent_flat: 12.5 }, 24998: { name: 'Ailleurs', rent_house: 8 } });
+  for (const d of ['01', '24', '2A', '95', '974']) expect(isDep(d), d).toBe(true);
+  for (const d of ['00', '20', '96', '99', '2C', '975', '24&x=1', '']) expect(isDep(d), d).toBe(false);
+});
+
+test('Portugal: municipalities only, all homes together; a name used twice is left out', () => {
+  const row = (geocod: string, geodsg: string, valor: string, dim_3 = 'H1') => ({ geocod, geodsg, valor, dim_3 });
+  const sales = parseIne([{ Dados: { 'P1': [row('PT', 'Portugal', '1900'), row('11D0401', 'Vila', '800'), row('11D0401', 'Vila', '700', 'H12'),
+    row('1500806', 'Lagoa', '3000'), row('2004201', 'Lagoa', '1200'), row('11D0402', 'Sem valor', '')] } }])!;
+  expect(mergePortugal(sales, { period: 'P1', rows: { '11D0401': { name: 'Vila', value: 5.04 } } })).toEqual([{ name: 'Vila', all: 800, rent_all: 5 }]);
+  expect(parseIne([{}])).toBeNull();
+});
+
+test('EU market and local routes: only known countries and departments; live figures or an honest 503', async ({ request }) => {
+  test.setTimeout(75_000);
+  for (const u of ['eu/market?country=XX', 'eu/market', 'eu/local?country=DE', 'eu/local?country=FR', 'eu/local?country=FR&dep=99', 'abroad/costs?country=US']) {
+    expect((await request.get('/api/' + u)).status(), u).toBe(400);
+  }
+  const [m, fr] = await Promise.all([request.get('/api/eu/market?country=PT', { timeout: 60_000 }), request.get('/api/eu/local?country=FR&dep=24', { timeout: 60_000 })]);
+  if (m.status() !== 503) {
+    const d = await m.json();
+    expect(typeof d.price.annual).toBe('number');
+    expect(typeof d.rent.annual).toBe('number');
+    expect(d.source).toMatch(/Eurostat/);
+  }
+  if (fr.status() !== 503) {
+    const d = await fr.json();
+    expect(d.licence).toMatch(/Licence Ouverte/);
+    const b = d.places.find((p: { name: string }) => p.name === 'Bergerac');
+    expect(b.house).toBeGreaterThan(300);
+    expect(b.rent_house).toBeGreaterThan(2);
+  }
 });
