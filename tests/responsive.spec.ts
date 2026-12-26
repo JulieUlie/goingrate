@@ -147,7 +147,7 @@ test.describe('small phone (375 px)', () => {
 test.describe('languages on a 375 px phone', () => {
   test.use({ viewport: { width: 375, height: 760 } });
   test('header and filter bar fit in every language', async ({ page }) => {
-    for (const code of ['nl', 'fr', 'es']) {
+    for (const code of ['nl', 'fr', 'es', 'it', 'de']) {
       await page.goto(`/map/?lang=${code}`);
       await expect(page.locator('html')).toHaveAttribute('lang', code);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -160,7 +160,7 @@ test.describe('languages on a 375 px phone', () => {
 
 test('no sideways scrolling in any language', async ({ page }) => {
   const select = page.locator('#lang-select');
-  for (const code of ['nl', 'fr', 'es']) {
+  for (const code of ['nl', 'fr', 'es', 'it', 'de']) {
     if (await select.isVisible()) await select.selectOption(code);
     else await page.locator(`#lang-switch button[data-lang=${code}]`).click();
     await expect(page.locator('html')).toHaveAttribute('lang', code);

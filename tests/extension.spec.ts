@@ -156,7 +156,12 @@ const test = base.extend<Fixtures>({
     // The extension's own pages (the toolbar popup) are not network requests and stay untouched.
     await context.route(url => url.protocol !== 'chrome-extension:' && !isApi(url) && !isBatch(url) && !isTrend(url), route => {
       const u = route.request().url();
-      if (isAbroad(new URL(u))) { abroadCalls.push(u); return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...ABROAD_DATA, country: new URL(u).searchParams.get('country') }) }); }
+      if (isAbroad(new URL(u))) {
+        abroadCalls.push(u);
+        const country = new URL(u).searchParams.get('country')!;
+        const none = ['HR', 'SK'].includes(country) ? { rate: null, insurance: null } : {};   // the ECB has no series for these two
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...ABROAD_DATA, country, ...none }) });
+      }
       if (u.startsWith(EU)) {
         euCalls.push(u);
         if (euDown.on) return route.fulfill({ status: 503, contentType: 'application/json', body: '{"detail":"down"}' });
@@ -575,7 +580,9 @@ test('narrow window: starts collapsed above the bottom contact bar', async ({ pa
 const EU_MATCHES = ['https://www.bienici.com/annonce/*', 'https://www.imovirtual.com/*/anuncio/*', 'https://www.imovirtual.com/anuncio/*',
   'https://www.idealista.pt/imovel/*', 'https://www.idealista.pt/*/imovel/*', 'https://www.funda.nl/detail/koop/*', 'https://www.funda.nl/en/detail/koop/*',
   'https://www.athome.lu/*', 'https://www.daft.ie/for-sale/*', 'https://www.immobilienscout24.de/expose/*', 'https://www.immobilienscout24.at/expose/*',
-  'https://www.spitogatos.gr/en/property/*', 'https://www.spitogatos.gr/aggelia/*', 'https://www.imot.bg/obiava-*'];
+  'https://www.spitogatos.gr/en/property/*', 'https://www.spitogatos.gr/aggelia/*', 'https://www.imot.bg/obiava-*',
+  'https://www.kyero.com/*/property/*', 'https://www.crozilla.com/nekretnina/*', 'https://www.crozilla.com/*/nekretnina/*', 'https://www.nehnutelnosti.sk/detail/*', 'https://www.etuovi.com/kohde/*',
+  'https://www.kv.ee/*', 'https://www.ss.com/msg/*/real-estate/*', 'https://www.buysellcyprus.com/property-for-sale/*', 'https://www.propertymarket.com.mt/view/*'];
 test('the manifest asks for the minimum', async () => {
   const { readFileSync } = await import('node:fs');
   const manifest = JSON.parse(readFileSync(resolve(EXT, 'manifest.json'), 'utf8'));
@@ -586,7 +593,7 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.15.1');
+  expect(manifest.version).toBe('1.16.0');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
   for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || /^https:\/\/www\.(idealista\.it\/(\*\/)?immobile|immobiliare\.it\/(\*\/)?annunci)\/\*$/.test(m) || m === 'https://www.zimmo.be/international/*' || EU_MATCHES.includes(m))).toBe(true);
   for (const m of EU_MATCHES) expect(manifest.content_scripts[2].matches).toContain(m);
@@ -645,7 +652,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.15\.1$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.16\.0$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
@@ -1411,12 +1418,12 @@ test.describe('idealista spain', () => {
     expect(trend.calls).toHaveLength(1);
   });
 
-  test('German and French Idealista pages: types read, German page gets an English panel; rentals in any language get none', async ({ context, page }) => {
+  test('German and French Idealista pages: types read, each gets a panel in its own language; rentals in any language get none', async ({ context, page }) => {
     const de = 'https://www.idealista.com/de/inmueble/90000012/';
     await context.route(de + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: page2('de', 'Wohnung zu verkaufen in Calle Inventada', 'Pueblo Ficticio, Mallorca', '250.000 €', '100 m²') }));
     await page.goto(de);
-    await expect(panel(page).locator('.gr')).toHaveAttribute('lang', 'en');
-    await expect(panel(page)).toContainText('House prices in Spain: +11.9% in a year');   // Mallorca: no figure in the mock, so Spain
+    await expect(panel(page).locator('.gr')).toHaveAttribute('lang', 'de');
+    await expect(panel(page)).toContainText(/Immobilienpreise, Spanien: \+11,9\s% in einem Jahr/);   // Mallorca: no figure in the mock, so Spain
     const fr = 'https://www.idealista.com/fr/inmueble/90000013/';
     await context.route(fr + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: page2('fr', 'Appartement à vendre à Calle Inventada', 'Pueblo Ficticio, Málaga', '200 000 €', '80 m²') }));
     await page.goto(fr);
@@ -1599,8 +1606,13 @@ ${ld.map(j => `<script type="application/ld+json">${JSON.stringify(j)}</script>`
     const url = 'https://www.immobilienscout24.de/expose/960000099';
     await serve(context, url, page_('<h1>Ich bin kein Roboter</h1>', 'Ich bin kein Roboter'));
     await page.goto(url);
+    await expect(panel(page)).toContainText('Angaben zum Inserat nicht gefunden', { timeout: 20_000 });
+    await expect(panel(page)).not.toContainText(/auf Anfrage|Kein Angebotspreis/);
+    const kv = 'https://www.kv.ee/9600098';   // refused visitors get a page with only a heading
+    await serve(context, kv, page_('<h1>Sorry, you have been blocked</h1>', 'Blocked'));
+    await page.goto(kv);
     await expect(panel(page)).toContainText('Listing details not found', { timeout: 20_000 });
-    await expect(panel(page)).not.toContainText('price on request');
+    await expect(panel(page)).not.toContainText('No asking price');
   });
 
   const FR = 'https://www.bienici.com/annonce/vente/saint-fictif/maison/5pieces/agence-1-96000001';
@@ -1687,7 +1699,7 @@ ${ld.map(j => `<script type="application/ld+json">${JSON.stringify(j)}</script>`
   });
 
   // One page per other site: what is read, and that only the country code is asked for.
-  type Case = { name: string; url: string; html: string; country: string; site: string; facts: Obj; chip: RegExp };
+  type Case = { name: string; url: string; html: string; country: string; site: string; facts: Obj; chip: RegExp; de?: boolean; noRate?: boolean };
   const CASES: Case[] = [
     { name: 'Idealista.pt', country: 'PT', site: 'idealistapt', url: 'https://www.idealista.pt/imovel/96000005/', chip: /1\.?000/,
       html: page_('<h1><span class="main-info__title-main">Moradia à venda em Rua Inventada</span><span class="main-info__title-minor">Aldeia, Vila Fictícia</span></h1><span class="info-data-price">100.000 €</span><div class="info-features"><span>100 m² área bruta</span></div>'),
@@ -1701,10 +1713,10 @@ ${ld.map(j => `<script type="application/ld+json">${JSON.stringify(j)}</script>`
     { name: 'Daft.ie', country: 'IE', site: 'daft', url: 'https://www.daft.ie/for-sale/1-invented-street-testtown-co-test/96000008', chip: /2\.?500/,
       html: page_('<h1 data-testid="address">1 Invented Street, Testtown</h1><div data-testid="price"><h2>€500,000</h2></div><p data-testid="property-type">End of Terrace</p><span data-testid="floor-area"><span>200 m²</span></span>', 'x', [{ '@type': 'Residence', address: { addressLocality: 'Testtown', addressRegion: 'Test' } }]),
       facts: { property_type: 'house', price: 500000, living_area: 200, locality: 'Testtown, Test' } },
-    { name: 'ImmoScout24.de', country: 'DE', site: 'scoutde', url: 'https://www.immobilienscout24.de/expose/960000009', chip: /825/,
+    { name: 'ImmoScout24.de', de: true, country: 'DE', site: 'scoutde', url: 'https://www.immobilienscout24.de/expose/960000009', chip: /825/,
       html: page_('<h1>Erfundenes Haus</h1><span class="address-text">Weg 2, 09999 Teststadt, Test (Kreis)</span><dl><dt class="is24qa-haustyp-label">Typ</dt><dd class="is24qa-haustyp">Doppelhaushälfte</dd><dd class="is24qa-wohnflaeche-ca">120 m²</dd><dd class="is24qa-nutzflaeche-ca">230 m²</dd><dd class="is24qa-grundstueck-ca">480 m²</dd><dd class="is24qa-kaufpreis">99.000 €</dd></dl>'),
       facts: { property_type: 'house', price: 99000, living_area: 120, plot_area: 480, locality: 'Teststadt, Test (Kreis)' } },
-    { name: 'ImmoScout24.at', country: 'AT', site: 'scoutat', url: 'https://www.immobilienscout24.at/expose/6a9e6f6eb90b0a16dd75d000', chip: /5\.?000/,
+    { name: 'ImmoScout24.at', de: true, country: 'AT', site: 'scoutat', url: 'https://www.immobilienscout24.at/expose/6a9e6f6eb90b0a16dd75d000', chip: /5\.?000/,
       html: page_('<h1>Erfundenes Penthouse</h1><div data-testid="primary-price">400.000 €</div><div data-testid="costs-row">Kaufpreis400.000 €</div>', 'x', [{ '@graph': [{ '@type': 'RealEstateListing', floorSize: { value: 80 }, address: { addressLocality: 'Teststadt', addressRegion: 'Wien', postalCode: '1999' } }] }]),
       facts: { property_type: 'apartment', price: 400000, living_area: 80, locality: 'Teststadt, Wien' } },
     { name: 'Spitogatos', country: 'GR', site: 'spitogatos', url: 'https://www.spitogatos.gr/en/property/1196000010', chip: /3\.?800/,
@@ -1713,27 +1725,107 @@ ${ld.map(j => `<script type="application/ld+json">${JSON.stringify(j)}</script>`
     { name: 'Imot.bg', country: 'BG', site: 'imot', url: 'https://www.imot.bg/obiava-1c960000000000011-prodava-tristaen-apartament-grad-test', chip: /2\.?000/,
       html: page_('<h1>Продава 3-СТАЕН град Тест</h1><div class="price"><div class="cena">220 000 €</div><span>(2 000 €/m2)</span></div>', 'Продава 3-СТАЕН в град Тест - 110 кв.м / 220 000 €', [crumbs('Imot.bg', 'Продажби', 'град Тест', 'Център')]),
       facts: { property_type: 'apartment', price: 220000, living_area: 110, locality: 'Център, град Тест' } },
+    { name: 'Crozilla', country: 'HR', site: 'crozilla', noRate: true, url: 'https://www.crozilla.com/nekretnina/96000021', chip: /2\.?500/,
+      html: page_('<h1 class="property__title">Kuća 500m² na prodaju</h1>' + dl([['Cijena', '€1.250.000'], ['Cijena po m²', '€2.500'], ['Površina', '500m²']]), 'x',
+        [{ '@type': 'BreadcrumbList', itemListElement: ['Kuće na prodaju', 'Izmišljena županija', 'Testgrad'].map((name, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@id': '/x', name } })) }]),
+      facts: { property_type: 'house', price: 1250000, living_area: 500, locality: 'Testgrad, Izmišljena županija' } },
+    { name: 'Nehnuteľnosti.sk', country: 'SK', site: 'nehnutelnosti', noRate: true, url: 'https://www.nehnutelnosti.sk/detail/JuTest1_AbC/vymysleny-dom', chip: /2\.?100/,
+      html: page_('<div id="main-detail-content"><h1>Vymyslený dom</h1><h2>Rodinný dom na predaj</h2><p>Plocha pozemku:</p><p>417,6 m²</p></div>', 'x', [{ '@graph': [
+        { '@type': 'Offer', '@id': 'https://x/#listing-JuOther_XyZ', priceSpecification: { price: 999999, priceCurrency: 'EUR' } },
+        { '@type': 'Offer', '@id': 'https://x/#listing-JuTest1_AbC', businessFunction: { '@id': 'http://purl.org/goodrelations/v1#Sell' }, priceSpecification: { price: 315000, priceCurrency: 'EUR' } },
+        { '@type': 'Accommodation', floorSize: { value: 150 } }, crumbs('Domy', 'Domy Testovce')] }]),
+      facts: { property_type: 'house', price: 315000, living_area: 150, plot_area: 418, locality: 'Testovce' } },
+    { name: 'Etuovi', country: 'FI', site: 'etuovi', url: 'https://www.etuovi.com/kohde/w96023', chip: /1\.?948/,
+      html: page_('<h1>Keksittykatu 1, Testilä</h1><div><h2>Hinta</h2></div><div><h3>150 000 €</h3></div><div><h2>Koko</h2></div><div><h3>76,5 m²</h3></div><p>Tontin koko</p><p>1 636 m²</p>',
+        'Keksittykatu 1 - Myydään Kerrostalo - 3 h, k - Keski-Testi, 99999 Testilä - Etuovi.com w96023'),
+      facts: { property_type: 'apartment', price: 150000, living_area: 77, plot_area: 1636, locality: 'Keski-Testi, Testilä' } },
+    { name: 'KV.ee', country: 'EE', site: 'kvee', url: 'https://www.kv.ee/valjamoeldud-maja-9600024', chip: /3\.?000/,
+      html: page_('<h1>Väljamõeldud tn 5, Testla, Harjumaa</h1><div class="price-outer"><div>432&nbsp;000&nbsp;€ <small>3&nbsp;000 €/m²</small></div><div class="label">Kuumakse 1 999 €</div></div><div class="meta-table"><table><tr><th colspan="2">Müüa maja</th></tr><tr><th>Tube</th><td>5</td></tr><tr><th>Üldpind</th><td>144.4 m²</td></tr><tr><th>Krundi pind</th><td>1489 m²</td></tr></table></div>'),
+      facts: { property_type: 'house', price: 432000, living_area: 144, plot_area: 1489, locality: 'Testla, Harjumaa' } },
+    { name: 'SS.com', country: 'LV', site: 'sscom', url: 'https://www.ss.com/msg/en/real-estate/homes-summer-residences/riga-region/testmala/aabcd.html', chip: /2\.?000/,
+      html: page_('<h2 class="headtitle">Houses, summer residences / Riga region / Testmala / Sell</h2><table><tr><td class="ads_opt_name">Area:</td><td class="ads_opt">150 m²</td></tr><tr><td class="ads_opt_name">Land area:</td><td class="ads_opt">2500 m²</td></tr><tr><td class="ads_opt_name_big">Price:</td><td class="ads_price" id="tdo_8">300 000 € (2 000 €/m²)</td></tr></table>'),
+      facts: { property_type: 'house', price: 300000, living_area: 150, plot_area: 2500, locality: 'Testmala, Riga region' } },
+    { name: 'BuySell Cyprus', country: 'CY', site: 'buysellcyprus', url: 'https://www.buysellcyprus.com/property-for-sale/test-district/testiou/3-bedroom-detached-house-9600026.html', chip: /2\.?000/,
+      html: page_('<ul><li><span>Total covered area: 138 sqm</span></li><li><span>Plot: 203 sqm</span></li></ul>', '3 Bedroom Detached house for sale in Testiou (ID:9600026) - €276,000 - BuySellCyprus.com'),
+      facts: { property_type: 'house', price: 276000, living_area: 138, plot_area: 203, locality: 'Testiou' } },
+    { name: 'PropertyMarket Malta', country: 'MT', site: 'propertymarket', url: 'https://www.propertymarket.com.mt/view/2-bedroom-apartment-for-sale-testwieni-96000027000000/', chip: /3\.?500/,
+      html: page_('<article><h1 class="entry-title">2 Bedroom Apartment For Sale in Testwieni</h1><div id="myListingDetailsPrice">€350,000</div><p><span><strong>Size:</strong> 100sqm</span></p></article><div id="mrResult">€1,500 per month*</div>'),
+      facts: { property_type: 'apartment', price: 350000, living_area: 100, locality: 'Testwieni' } },
+    { name: 'Kyero in Portugal', country: 'PT', site: 'kyero', url: 'https://www.kyero.com/en/property/96000028-villa-for-sale-testinha', chip: /2\.?500/,
+      html: page_('<h1>4 bedroom villa for sale in Testinha</h1>' + dl([['Bedrooms', '4'], ['Build size', '200 m²'], ['Plot size', '1,016 m²']]), 'Villa for sale in Testinha - € 500,000 | Ref: 123', [crumbs('Home', 'Portugal', 'Algarve', 'Testinha')]),
+      facts: { property_type: 'house', price: 500000, living_area: 200, plot_area: 1016, locality: 'Testinha, Algarve' } },
   ];
   for (const c of CASES) {
     test(`${c.name}: facts, national trend, letting section, watchlist; only the country code is sent`, async ({ context, page, others }) => {
       await serve(context, c.url, c.html);
       await page.goto(c.url);
       await expect(panel(page).locator('.chip')).toHaveText(c.chip);
-      await expect(panel(page)).toContainText('+2.5% in a year');
-      const let_ = panel(page).locator('#gr-let').locator('..');
-      await expect(let_).toContainText('Rent that covers the monthly cost');
-      await expect(let_).toContainText('+3.1%');
-      await expect(panel(page).locator('#gr-apply').locator('..')).toContainText('Mortgage repayment');
+      await expect(panel(page)).toContainText(c.de ? /\+2,5\s% in einem Jahr/ : '+2.5% in a year');
+      const let_ = panel(page).locator('#gr-let').locator('..'), costs = panel(page).locator('#gr-apply').locator('..');
+      await expect(let_).toContainText(c.de ? /\+3,1\s%/ : '+3.1%');
+      if (c.noRate) {
+        await expect(costs).toContainText('no live mortgage rate for this country');
+        await expect(costs).not.toContainText('Mortgage repayment');
+      } else {
+        await expect(let_).toContainText(c.de ? 'Miete, die die monatlichen Kosten deckt' : 'Rent that covers the monthly cost');
+        await expect(costs).toContainText(c.de ? 'Kreditrate' : 'Mortgage repayment');
+      }
       for (const u of [...euCalls, ...abroadCalls]) expect(u).toMatch(new RegExp(`\\?country=${c.country}$`));
       expect(others).toEqual([]);
-      await panel(page).getByRole('button', { name: /watchlist/i }).click();
+      await panel(page).getByRole('button', { name: /watchlist|merkliste/i }).click();
       await expect.poll(async () => (await saved(context)).length).toBe(1);
       const e = (await saved(context))[0];
       expect(e).toMatchObject({ site: c.site, url: c.url, ...c.facts });
-      expect(e.estimate.country).toBe(c.country);
+      if (c.noRate) expect(e.estimate || null).toBeNull(); else expect(e.estimate.country).toBe(c.country);
       expect(JSON.stringify(e)).not.toContain('SECRET');
     });
   }
+
+  // Kyero covers four countries: the page says which one, and each gets that country's own figures.
+  const kyero = (lang: string, slug: string, names: string[], price = '€ 200,000') => ({ url: `https://www.kyero.com/${lang}/property/${slug}`,
+    html: page_(`<h1>Invented home</h1>${dl([['a', '3'], ['b', '100 m²'], ['c', '500 m²']])}`, `Invented - ${price} | Ref: 1`, [crumbs('Home', ...names)]) });
+  test('Kyero: Spain and Italy get their regional trend, France its official median by department name', async ({ context, page, others }) => {
+    const es = kyero('en', '96000031-country-house-for-sale-pueblo-ficticio', ['Spain', 'Andalucia', 'Cordoba province', 'Pueblo Ficticio']);
+    await serve(context, es.url, es.html);
+    await page.goto(es.url);
+    await expect(panel(page).locator('.chip')).toHaveText(/2\.?000/);
+    await expect(panel(page)).toContainText('House prices in Andalusia: +12.5% in a year');
+    const it = kyero('it', '96000032-villa-in-vendita-paese-finto', ['Italia', 'Toscana', 'Lucca', 'Paese Finto'], '€ 200.000');
+    await serve(context, it.url, it.html);
+    await page.goto(it.url);
+    await expect(panel(page)).toContainText('Italia centrale');
+    const fr = kyero('fr', '96000033-maison-a-vendre-saint-fictif', ['France', 'Nouvelle-Aquitaine', 'Dordogne', 'Saint-Fictif'], '200 000 €');
+    await serve(context, fr.url, fr.html);
+    await page.goto(fr.url);
+    await expect(big(page)).toHaveText('Proche de la médiane à Saint-Fictif');     // 2,000 / 2,000
+    expect(euCalls).toContain(EU + 'local?country=FR&dep=24');
+    expect(others).toEqual([]);
+  });
+  test('Kyero: a page that names no known country, or a price in pounds, gets no figures', async ({ context, page }) => {
+    const none = kyero('en', '96000034-villa-for-sale-nowhere', ['Atlantis', 'Nowhere']);
+    await serve(context, none.url, none.html);
+    await page.goto(none.url);
+    await expect(panel(page)).toContainText('Listing details not found', { timeout: 20_000 });
+    const gbp = kyero('en', '96000035-villa-for-sale-testinha', ['Portugal', 'Testinha'], '£ 170,000');
+    await serve(context, gbp.url, gbp.html);
+    await page.goto(gbp.url);
+    await expect(panel(page)).toContainText('Listing details not found', { timeout: 20_000 });
+    await expect(panel(page)).not.toContainText('No asking price');
+  });
+  test('homes for rent on the new sites get no panel', async ({ context, page }) => {
+    const pages: [string, string][] = [
+      ['https://www.crozilla.com/nekretnina/96000041', page_('<h1>Stan 50m² za najam</h1>' + dl([['Cijena', '€900'], ['Površina', '50m²']]))],
+      ['https://www.etuovi.com/kohde/96000042', page_('<h1>Keksittykatu 2</h1><h2>Hinta</h2><h3>1 900 €</h3>', 'Keksittykatu 2 - Vuokrataan Kerrostalo - 1 h - Testi, 99999 Testilä - Etuovi.com 96000042')],
+      ['https://www.kv.ee/en/invented-flat-9600043', page_('<h1>Invented 1, Testla</h1><div class="price-outer"><div>1 200 €</div></div><div class="meta-table"><table><tr><th>Apartment for rent</th></tr></table></div>')],
+      ['https://www.ss.com/msg/en/real-estate/flats/riga/centre/aabce.html', page_('<h2 class="headtitle">Flats / Riga / Centre / Hand over for rent</h2><table><tr><td class="ads_price" id="tdo_8">1 100 €/mon. (20 €/m²)</td></tr></table>')],
+    ];
+    for (const [url, html] of pages) {
+      await serve(context, url, html);
+      await page.goto(url);
+      await page.waitForTimeout(800);
+      await expect(panel(page), url).toHaveCount(0);
+    }
+  });
 
   test('rental pages and rental addresses get no panel', async ({ context, page }) => {
     const de = 'https://www.immobilienscout24.de/expose/960000012';
@@ -1953,7 +2045,7 @@ test.describe('languages', () => {
     expect(I.lang).toBe('en');                                     // no page: English
     const keys = Object.keys(I.DICT.en).sort();
     const vars = (s: string) => (s.match(/\{\w+\}/g) || []).sort().join(',');
-    for (const l of ['nl', 'fr', 'es', 'it']) {
+    for (const l of ['nl', 'fr', 'es', 'it', 'de']) {
       expect(Object.keys(I.DICT[l]).sort()).toEqual(keys);
       for (const k of keys) expect(vars(I.DICT[l][k]), `${l} ${k}`).toBe(vars(I.DICT.en[k]));
     }
@@ -1964,6 +2056,12 @@ test.describe('languages', () => {
     expect(I.langFromUrl('https://www.fotocasa.es/ca/comprar/vivienda/x/y/123456/d')).toBe('es');
     expect(I.langFromUrl('https://www.zimmo.be/international/nl/te-koop/huis/spanje/x/ZBI-1')).toBe('nl');
     expect(I.langFromUrl('https://www.zimmo.be/international/en/for-sale/house/spain/x/ZBI-1')).toBe('en');
+    expect(I.langFromUrl('https://www.immobilienscout24.at/expose/6a9e6f6eb90b0a16dd75d000')).toBe('de');
+    expect(I.langFromUrl('https://www.athome.lu/de/kaufen/wohnung/x/id-96000007.html')).toBe('de');
+    expect(I.langFromUrl('https://www.kyero.com/nl/property/96000001-huis')).toBe('nl');
+    expect(I.langFromUrl('https://www.kyero.com/sv/property/96000001-hus')).toBe('en');
+    expect(I.langFromUrl('https://www.etuovi.com/kohde/96000001')).toBe('en');
+    expect(I.pct(0.054, false, 'de')).toMatch(/^5,4\s%$/);
     expect(I.langFromUrl('https://example.test/fr/')).toBeNull();
     expect(I.guideUrl('en')).toBe(SITE);
     expect(I.guideUrl('nl')).toBe(`${SITE}?lang=nl`);

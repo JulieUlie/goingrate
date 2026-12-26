@@ -10,7 +10,7 @@ const TIMEOUT_MS = 15000;
 const BATCH_API = API + '/batch';
 const MAX_BATCH = 60;
 // The API translates the texts it writes (flags, cost scenarios, reasons, errors): ?lang= with the
-// language of the page (or of the watchlist page). Only these four codes; anything else is English.
+// language of the page (or of the watchlist page). Only these four codes; anything else (Italian, German) is English.
 const LANGS = ['en', 'nl', 'fr', 'es'];
 const langOf = v => (LANGS.includes(v) ? v : 'en');
 
@@ -53,8 +53,8 @@ async function post(url, payload) {
 // Listings abroad: the regional house price trend (INE for Spain, ISTAT for Italy, via the Going Rate API).
 // A plain GET without any listing data; the content script picks the region itself.
 const TREND_API = { ES: 'https://goingrate.julietous.workers.dev/api/es/trend', IT: 'https://goingrate.julietous.workers.dev/api/it/trend' };
-const ABROAD_SITES = /^https:\/\/www\.(idealista\.com|fotocasa\.es|zimmo\.be|idealista\.it|immobiliare\.it|bienici\.com|imovirtual\.com|idealista\.pt|funda\.nl|athome\.lu|daft\.ie|immobilienscout24\.de|immobilienscout24\.at|spitogatos\.gr|imot\.bg)\//;
-const ABROAD = ['ES', 'IT', 'FR', 'PT', 'NL', 'LU', 'IE', 'DE', 'AT', 'GR', 'BG'];
+const ABROAD_SITES = /^https:\/\/www\.(idealista\.com|fotocasa\.es|zimmo\.be|idealista\.it|immobiliare\.it|bienici\.com|imovirtual\.com|idealista\.pt|funda\.nl|athome\.lu|daft\.ie|immobilienscout24\.de|immobilienscout24\.at|spitogatos\.gr|imot\.bg|kyero\.com|crozilla\.com|nehnutelnosti\.sk|etuovi\.com|kv\.ee|ss\.com|buysellcyprus\.com|propertymarket\.com\.mt)\//;
+const ABROAD = ['ES', 'IT', 'FR', 'PT', 'NL', 'LU', 'IE', 'DE', 'AT', 'GR', 'BG', 'HR', 'SK', 'FI', 'EE', 'LV', 'CY', 'MT'];
 async function trend(country) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);

@@ -290,14 +290,14 @@
     const loc = W && W.cleanUrl(lastHref);
     current = loc ? { wid: W.idFor(loc.site, ex.id), url: loc.url, ex, observed: false } : null;
     if (ex.status === 'ok') {
-      const country = countryOf(lastHref);
+      const country = ex.country || countryOf(lastHref);   // Kyero: the page says which country
       if (country !== 'ES' && country !== 'IT') { runEurope(ex, country); refreshWatch(); return; }
       const P_ = country === 'IT' ? 'italy' : 'spain';
       const costs = costsNote(country);
       panel.basic(ex.body, { title: t(`${P_}.title`), text: t(`${P_}.text`), costs });
       const texts = placeTexts(document, lastHref, ex);
       const region = country === 'IT'
-        ? cityOf(ex.body.locality) || regionOf(texts, 'IT') || 'IT'
+        ? cityOf(ex.body.locality) || cityOf(ex.places && ex.places[0]) || regionOf(texts, 'IT') || 'IT'
         : regionOf(texts, 'ES') || 'ES';
       const c = current;
       let note = { title: t(`${P_}.title`), text: t(`${P_}.text`) };
@@ -333,7 +333,7 @@
     };
     redraw();
     ask('market', { country }).then(d => { market = d; if (d && !rate) note = E.trendNote(d, country) || note; if (d) redraw(); });
-    const dep = country === 'FR' ? E.depOf(ex.postcode) : '';
+    const dep = country === 'FR' ? E.depOf(ex.postcode) || ex.dep : '';
     if (country === 'PT' || dep) {
       ask('local', { country, dep }).then(d => {
         if (!d || !Array.isArray(d.places)) return;
@@ -346,6 +346,7 @@
     }
     loadAbroadCosts(country).then(d => {
       const amounts = abroadAmounts(body.asking_price, d);
+      if (d && !(d.rate && d.rate.rate)) { costs.text = t('eu.costNoteNoRate'); redraw(); }   // Croatia, Slovakia
       if (!amounts.length || !c) return;
       costs.amounts = amounts;
       c.estimate = amounts.estimate;

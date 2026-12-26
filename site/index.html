@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Going Rate: the going rate next to the listing</title>
-<meta name="description" content="A free browser extension that shows the going rate, risk flags and the total cost to buy next to property listings on Immoweb, and the price per m², the official price trend, letting figures and a watchlist on listings in 11 other euro countries. Not investment advice.">
+<meta name="description" content="A free browser extension that shows the going rate, risk flags and the total cost to buy next to property listings on Immoweb, and the price per m², the official price trend, letting figures and a watchlist on listings in 18 other euro countries. Not investment advice.">
 <meta property="og:title" content="Going Rate">
 <meta property="og:description" content="A free browser extension: the going rate, risk flags and total cost next to property listings. Not investment advice.">
 <meta property="og:type" content="website">
@@ -42,6 +42,7 @@
       <button type="button" data-lang="fr" lang="fr" aria-pressed="false">FR</button>
       <button type="button" data-lang="es" lang="es" aria-pressed="false">ES</button>
       <button type="button" data-lang="it" lang="it" aria-pressed="false">IT</button>
+      <button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button>
     </div>
     <button type="button" class="theme" id="theme" aria-label="Switch to light mode" data-i18n-aria="theme_to_light">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
@@ -53,13 +54,13 @@
   <section class="hero">
     <p class="kicker" data-i18n="kicker">Browser extension · free</p>
     <h1 data-i18n="h1">See the going rate while you browse property listings</h1>
-    <p class="lead" data-i18n="lead">On Immoweb, Going Rate shows next to every Flemish listing what similar homes nearby actually sold for, the risks a low price can hide and the total cost to buy. On listings in 11 other euro countries it shows the price per m², the official price trend and what letting the home could bring in, and lets you follow prices on a watchlist.</p>
+    <p class="lead" data-i18n="lead">On Immoweb, Going Rate shows next to every Flemish listing what similar homes nearby actually sold for, the risks a low price can hide and the total cost to buy. On listings in 18 other euro countries it shows the price per m², the official price trend and what letting the home could bring in, and lets you follow prices on a watchlist.</p>
     <div class="cta">
       <a class="btn" id="download" href="downloads/going-rate-immoweb.zip" download>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span data-i18n="download">Download the extension</span>
       </a>
-      <p class="cta-note"><span data-i18n="download_note">Chrome, Edge or Brave · a .zip of about 110 kB</span> · <a href="#install" data-i18n="how_install">How to install</a></p>
+      <p class="cta-note"><span data-i18n="download_note">Chrome, Edge or Brave · a .zip of about 125 kB</span> · <a href="#install" data-i18n="how_install">How to install</a></p>
     </div>
     <p class="disclaimer" data-i18n-html="disclaimer"><b>Not investment advice.</b> The going rate is a statistical estimate from past sales, not a valuation.</p>
   </section>
@@ -147,6 +148,14 @@
           <tr><th scope="row">ImmoScout24.at</th><td data-i18n="where_at">Austria</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
           <tr><th scope="row">Spitogatos</th><td data-i18n="where_gr">Greece</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
           <tr><th scope="row">Imot.bg</th><td data-i18n="where_bg">Bulgaria</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
+          <tr><th scope="row">Crozilla</th><td data-i18n="where_hr">Croatia</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
+          <tr><th scope="row">Nehnuteľnosti.sk</th><td data-i18n="where_sk">Slovakia</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
+          <tr><th scope="row">Etuovi</th><td data-i18n="where_fi">Finland</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
+          <tr><th scope="row">KV.ee</th><td data-i18n="where_ee">Estonia</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
+          <tr><th scope="row">SS.com</th><td data-i18n="where_lv">Latvia</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
+          <tr><th scope="row">BuySell Cyprus</th><td data-i18n="where_cy">Cyprus</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
+          <tr><th scope="row">PropertyMarket</th><td data-i18n="where_mt">Malta</td><td data-i18n="where_trend">Price per m², national price and rent trend, letting section, watchlist</td></tr>
+          <tr><th scope="row">Kyero</th><td data-i18n="where_kyero_area">Spain, Portugal, France, Italy</td><td data-i18n="where_kyero">Price per m², the official figures for that country, letting section, watchlist</td></tr>
         </tbody>
       </table>
     </div>
@@ -180,6 +189,6 @@
   <p data-i18n-html="foot_1"><b>Not investment advice.</b> Check every detail with the seller, a notary or a surveyor before you make an offer.</p>
   <p data-i18n="foot_2">Data: Statbel (CC BY 4.0), Digitaal Vlaanderen, Vlaamse Milieumaatschappij.</p>
 </footer>
-<script src="guide.js?v=20261225-1"></script>
+<script src="guide.js?v=20261226-1"></script>
 </body>
 </html>

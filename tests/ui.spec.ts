@@ -462,17 +462,19 @@ test('municipal and housing sources in meta get a filter chip', async ({ page })
   await expect(page.locator('#src-list li[data-source=test-municipal]')).toContainText('Municipal property sales');
 });
 
-// ---------------------------------------------------------------- languages (EN NL FR ES)
+// ---------------------------------------------------------------- languages (EN NL FR ES IT DE)
 const LANG_TEXT: Record<string, { fType: string; fbEdit: string; sortPrice: string }> = {
   nl: { fType: 'Type woning', fbEdit: 'Filters aanpassen', sortPrice: 'Laagste prijs' },
   fr: { fType: 'Type de bien', fbEdit: 'Modifier les filtres', sortPrice: 'Prix le plus bas' },
   es: { fType: 'Tipo de inmueble', fbEdit: 'Editar filtros', sortPrice: 'Precio más bajo' },
+  it: { fType: 'Tipo di immobile', fbEdit: 'Modifica i filtri', sortPrice: 'Prezzo più basso' },
+  de: { fType: 'Art der Immobilie', fbEdit: 'Filter ändern', sortPrice: 'Niedrigster Preis' },
 };
 
 test('switching language re-renders the texts and sets html lang', async ({ page }) => {
   const html = page.locator('html');
   await expect(html).toHaveAttribute('lang', 'en');
-  for (const code of ['nl', 'fr', 'es']) {
+  for (const code of ['nl', 'fr', 'es', 'it', 'de']) {
     const want = LANG_TEXT[code];
     const button = page.locator(`#lang-switch button[data-lang=${code}]`);
     const apiLang = page.waitForRequest(r => r.url().includes('/api/') && r.url().includes(`lang=${code}`));

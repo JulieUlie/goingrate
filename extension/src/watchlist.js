@@ -18,8 +18,12 @@
     idealistapt: /^https:\/\/www\.idealista\.pt\/(?:[a-z]{2}\/)?imovel\//i, funda: /^https:\/\/www\.funda\.nl\/(?:en\/)?detail\/koop\//i,
     athome: /^https:\/\/www\.athome\.lu\/[^?#]*id-\d+\.html/i, daft: /^https:\/\/www\.daft\.ie\/for-sale\//i,
     scoutde: /^https:\/\/www\.immobilienscout24\.de\/expose\//i, scoutat: /^https:\/\/www\.immobilienscout24\.at\/expose\//i,
-    spitogatos: /^https:\/\/www\.spitogatos\.gr\/(?:en\/property|aggelia)\//i, imot: /^https:\/\/www\.imot\.bg\/obiava-/i };
-  const COUNTRIES = ['BE', 'ES', 'IT', 'FR', 'PT', 'NL', 'LU', 'IE', 'DE', 'AT', 'GR', 'BG'];
+    spitogatos: /^https:\/\/www\.spitogatos\.gr\/(?:en\/property|aggelia)\//i, imot: /^https:\/\/www\.imot\.bg\/obiava-/i,
+    kyero: /^https:\/\/www\.kyero\.com\/[a-z]{2}\/property\/\d/i, crozilla: /^https:\/\/www\.crozilla\.com\/(?:[a-z]{2}\/)?nekretnina\//i,
+    nehnutelnosti: /^https:\/\/www\.nehnutelnosti\.sk\/detail\//i, etuovi: /^https:\/\/www\.etuovi\.com\/kohde\//i,
+    kvee: /^https:\/\/www\.kv\.ee\/(?:(?:en|ru)\/)?(?:[^/?#]*-)?\d{6,8}(?:[?#]|$)/i, sscom: /^https:\/\/www\.ss\.com\/msg\/(?:en|lv|ru)\/real-estate\//i,
+    buysellcyprus: /^https:\/\/www\.buysellcyprus\.com\/property-for-sale\//i, propertymarket: /^https:\/\/www\.propertymarket\.com\.mt\/view\//i };
+  const COUNTRIES = ['BE', 'ES', 'IT', 'FR', 'PT', 'NL', 'LU', 'IE', 'DE', 'AT', 'GR', 'BG', 'HR', 'SK', 'FI', 'EE', 'LV', 'CY', 'MT'];
 
   function area() {
     try { return (root.chrome && chrome.storage && chrome.storage.local) || null; } catch { return null; }

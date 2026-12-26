@@ -1,7 +1,9 @@
 // Going Rate on listing sites in the rest of the euro area: which pages they are, how to read the ONE page the user
 // opened, and what the panel says there. spain.js runs the panel and calls this file for every site listed here.
 //   France: Bien'ici · Portugal: Imovirtual, Idealista.pt · Netherlands: Funda · Luxembourg: atHome ·
-//   Ireland: Daft.ie · Germany and Austria: ImmoScout24 · Greece: Spitogatos · Bulgaria: Imot.bg
+//   Ireland: Daft.ie · Germany and Austria: ImmoScout24 · Greece: Spitogatos · Bulgaria: Imot.bg · Croatia: Crozilla ·
+//   Slovakia: Nehnuteľnosti.sk · Finland: Etuovi · Estonia: KV.ee · Latvia: SS.com · Cyprus: BuySell Cyprus ·
+//   Malta: PropertyMarket · Kyero: Spain, Portugal, France and Italy (the page itself says which country)
 // France and Portugal publish an official median price per m² per municipality, and a local rent per m²; the others only
 // have the national trend (Eurostat). The listing itself never leaves the page: for France only the department number is
 // sent, for the others only the country code; the municipality is looked up here.
@@ -13,6 +15,9 @@
   // "249 000 €", "€ 465,000", "67.500 €", "2.990.000 €"; a separator counts only before exactly three digits.
   const amount = s => { const m = (s || '').match(/\d{1,3}(?:[.,\s\u00a0\u202f]\d{3}(?!\d))+|\d+/); return m ? Number(m[0].replace(/[.,\s\u00a0\u202f]/g, '')) : null; };
   const euro = s => (/€|EUR/.test(s || '') ? amount(s) : null);
+  // Areas with decimals or in hectares: "117,6 m²", "1 636 m²", "1,016 m²", "1.5 ha" -> whole m².
+  const sqm = s => { const m = /(\d{1,3}(?:[.,\s\u00a0\u202f]\d{3}(?!\d))+|\d+)(?:[.,](\d+))?/.exec(s || ''); if (!m) return null;
+    const v = Number(m[1].replace(/\D/g, '') + (m[2] ? `.${m[2]}` : '')); return Math.round(/\d\s*ha\b/i.test(s) ? v * 10000 : v) || null; };
   const pos = v => { const n = typeof v === 'string' ? Number(v) : v; return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : null; };
 
   const SITES = [
@@ -26,6 +31,15 @@
     { country: 'AT', re: /^https:\/\/www\.immobilienscout24\.at\/expose\/([0-9a-f]{16,32})(?:[/?#]|$)/i, read: scoutAt },
     { country: 'GR', re: /^https:\/\/www\.spitogatos\.gr\/(?:en\/property|aggelia)\/(\d{6,14})(?:[/?#]|$)/i, read: spitogatos },
     { country: 'BG', re: /^https:\/\/www\.imot\.bg\/obiava-(\w{12,24})-prodava-/i, read: imot },
+    { country: 'HR', re: /^https:\/\/www\.crozilla\.com\/(?:[a-z]{2}\/)?nekretnina\/(\d{4,12})(?:[/?#]|$)/i, read: crozilla },
+    { country: 'SK', re: /^https:\/\/www\.nehnutelnosti\.sk\/detail\/([\w-]{6,20})(?:[/?#]|$)/i, read: nehnutelnosti },
+    { country: 'FI', re: /^https:\/\/www\.etuovi\.com\/kohde\/(\w{5,12})(?:[/?#]|$)/i, read: etuovi },
+    { country: 'EE', re: /^https:\/\/www\.kv\.ee\/(?:(?:en|ru)\/)?(?:[^/?#]*-)?(\d{6,8})(?:[?#]|$)/i, read: kv },
+    { country: 'LV', re: /^https:\/\/www\.ss\.com\/msg\/(?:en|lv|ru)\/real-estate\/(?:flats|homes-summer-residences|plots-and-lands|farms-estates)\/(?:[^/?#]+\/)*([a-z]{4,10})\.html/i, read: ss },
+    { country: 'CY', re: /^https:\/\/www\.buysellcyprus\.com\/property-for-sale\/(?:[^/?#]+\/)*[^/?#]*-(\d{4,12})\.html/i, read: buysell },
+    { country: 'MT', re: /^https:\/\/www\.propertymarket\.com\.mt\/view\/[^/?#]*-for-sale-[^/?#]*-(\d{5,24})\/?(?:[?#]|$)/i, read: propertymarket },
+    // One site for four countries: `country` comes from the page (kyero()).
+    { country: null, re: /^https:\/\/www\.kyero\.com\/[a-z]{2}\/property\/(\d{4,12})-/i, read: kyero },
   ];
   function siteOf(href) {
     for (const s of SITES) { const m = s.re.exec(href || ''); if (m) return { country: s.country, id: m[1].replace(/^.*\//, ''), read: s.read }; }
@@ -52,7 +66,7 @@
     if (!f.price && !f.area && !f.plot && !(f.places || []).some(Boolean)) return { status: 'unreadable' };
     if (!f.price || f.price < 1000) return { status: 'price_on_request' };
     const type = f.type || 'other', land = type === 'land';
-    return { status: 'ok', places: (f.places || []).filter(Boolean), postcode: f.postcode || null, body: {
+    return { status: 'ok', country: f.country, dep: f.dep, places: (f.places || []).filter(Boolean), postcode: f.postcode || null, body: {
       property_type: type, asking_price: f.price, locality: (f.locality || (f.places || []).filter(Boolean).join(', ')).slice(0, 80) || null,
       living_area: land ? null : pos(f.area), plot_area: pos(f.plot) || (land ? pos(f.area) : null) } };
   }
@@ -150,6 +164,107 @@
       type: /apartament|mezonet|atelie/.test(kind) ? 'apartment' : /kashta|vila/.test(kind) ? 'house' : /parcel|zemedelska/.test(kind) ? 'land' : 'other',
       area: amount((/(\d[\d\s]*)\s*кв\.?\s*м/i.exec(doc.title || '') || [])[1]), places: names.slice(2, 4).reverse() });
   }
+  // Names in the breadcrumb, in page order. Some sites name the item inside `item`.
+  function crumbsOf(doc) {
+    const c = ldNodes(doc).find(x => isType(x, /BreadcrumbList/)) || {};
+    return (Array.isArray(c.itemListElement) ? c.itemListElement : []).filter(Boolean)
+      .map(i => ({ name: String((i.item && i.item.name) || i.name || '').trim(), url: String((i.item && i.item['@id']) || (typeof i.item === 'string' ? i.item : '')) }));
+  }
+  const typeBy = (s, flat, house, land) => (land.test(s) ? 'land' : flat.test(s) ? 'apartment' : house.test(s) ? 'house' : 'other');
+  const leaf = (doc, re) => [...doc.querySelectorAll('li, li span, p, span, div')].filter(e => e.textContent.length < 80).map(text).find(s => re.test(s)) || '';
+
+  // Crozilla: h1 "Kuća 500m² na prodaju", labelled list, breadcrumb "Kuće na prodaju > county > town > quarter".
+  function crozilla(doc) {
+    const h1 = text(doc.querySelector('h1')), p = dts(doc);
+    return answer({ title: h1, rent: /najam|for rent/i.test(h1), price: euro(pick(p, /^(cijena|price)$/)),
+      type: typeBy(h1, /stan|apartman|garsonijera|apartment|flat|studio/i, /ku[ćc]a|vila|vikendica|house|villa/i, /zemlji[šs]te|land|plot/i),
+      area: sqm(pick(p, /^(površina|area|size)$/)), plot: sqm(pick(p, /^(površina (zemljišta|okućnice)|plot size|land area)$/)),
+      places: crumbsOf(doc).slice(1).map(c => c.name).reverse() });
+  }
+  // Nehnuteľnosti.sk: the listing's own JSON-LD. The page can keep the data of the listing before it, so the number must match.
+  function nehnutelnosti(doc, href) {
+    const id = siteOf(href).id, ns = ldNodes(doc), has = n => String(n['@id'] || '').includes(id);
+    const offers = ns.filter(n => isType(n, /^Offer$/)), o = offers.find(has) || (offers.length === 1 && !/listing-/.test(offers[0]['@id'] || '') ? offers[0] : null);
+    if (!o) return { status: 'unreadable' };
+    const spec = [].concat(o.priceSpecification || [])[0] || {}, use = o.businessFunction || '';
+    const own = re => ns.find(n => isType(n, re) && has(n)) || ns.find(n => isType(n, re)) || {};
+    const acc = own(/^(Accommodation|Apartment|House|SingleFamilyResidence)$/), names = crumbsOf(doc).map(c => c.name);
+    const main = doc.querySelector('#main-detail-content') || doc.body, plot = /Plocha pozemku:?\s*([\d\s\u00a0.,]+)\s*m²/i.exec(main.textContent);
+    const kind = names.find(n => /^(domy|byty|pozemky|chaty)/i.test(n)) || String(own(/^Product$/).category || '');
+    const last = (names[names.length - 1] || '').replace(/^(domy|byty|pozemky|chaty)\s*/i, '');
+    return answer({ title: text(doc.querySelector('h1')) || last, rent: /LeaseOut/.test(typeof use === 'string' ? use : use['@id'] || ''),
+      price: !spec.priceCurrency || spec.priceCurrency === 'EUR' ? pos(spec.price || o.price) : null,
+      type: typeBy(kind, /byt|apartm|gars/i, /dom|chat|vila/i, /pozem/i),
+      area: Math.round(pos(acc.floorSize && acc.floorSize.value) || 0), plot: plot ? sqm(plot[1]) : null, places: [last] });
+  }
+  // Etuovi: the title says what it is ("… - Myydään Kerrostalo - 1 h - Keski-Lahti, 15140 Lahti - Etuovi.com 123"); the
+  // price and size are headings under the headings "Hinta" and "Koko".
+  function etuovi(doc, href) {
+    const title = doc.title || '', num = /Etuovi\.com\s+(\w+)\s*$/i.exec(title);
+    if (num && num[1].toLowerCase() !== siteOf(href).id.toLowerCase()) return { status: 'unreadable' };   // still the listing before
+    const m = /\b(Myydään|Vuokrataan)\s+(.+?)\s+-\s/i.exec(title), at = /([^,]*),\s*(\d{5})\s+(.+?)\s+-\s+Etuovi/i.exec(title) || [];
+    const heads = [...doc.querySelectorAll('h2, h3')].map(text), under = re => heads[heads.findIndex(h => re.test(h)) + 1 || heads.length] || '';
+    const body = doc.body ? doc.body.textContent : '', plot = /Tontin (?:koko|pinta-ala)\s*:?\s*([\d\s\u00a0.,]+(?:m²|ha))/i.exec(body);
+    return answer({ title: text(doc.querySelector('h1')), rent: !!m && /vuokrataan/i.test(m[1]), price: euro(under(/^(hinta|myyntihinta|velaton hinta)$/i)),
+      type: typeBy(m ? m[2] : '', /kerrostalo|luhtitalo|puutalo-osake/i, /omakotitalo|paritalo|rivitalo|erillistalo|mökki|huvila/i, /tontti/i),
+      area: sqm(under(/^koko$/i)), plot: plot ? sqm(plot[1]) : null, postcode: at[2],
+      places: [(at[1] || '').split(' - ').pop().trim(), at[3]] });
+  }
+  // KV.ee: a table whose first row says what it is ("Apartment for sale" / "Müüa maja"); h1 "street, quarter, town, county".
+  function kv(doc) {
+    const rows = [...doc.querySelectorAll('.meta-table tr')].map(r => [...r.querySelectorAll('th, td')].map(text));
+    if (!rows.length) return { status: 'unreadable' };   // a robot check has a heading too, but no table
+    const head = rows[0][0] || '', p = rows.slice(1).filter(r => r.length > 1).map(([k, v]) => [k.toLowerCase(), v]);
+    const h1 = text(doc.querySelector('h1')), parts = h1.split(',').map(s => s.trim()).filter(Boolean);
+    return answer({ title: h1, rent: !!head && !/for sale|müüa|прода/i.test(head), price: euro(text(doc.querySelector('.price-outer > div')).split('€')[0] + '€'),
+      type: typeBy(head, /apartment|flat|korter|квартир/i, /house|maja|ridaelamu|suvila|cottage|дом|дача/i, /land|plot|maatükk|krunt|\bmaa\b|участок|земл/i),
+      area: sqm(pick(p, /^(total area|üldpind|общая площадь)$/)), plot: sqm(pick(p, /^(plot|plot area|plot size|lot area|land area|krundi pind|площадь участка)$/)),
+      places: parts.length > 1 ? parts.slice(1) : parts });
+  }
+  // SS.com: heading "Flats / Riga / Centre / Sell" and rows of label and value. Only "Sell" is a home for sale.
+  function ss(doc, href) {
+    const h = text(doc.querySelector('h2.headtitle') || doc.querySelector('h2')).split('/').map(s => s.trim()).filter(Boolean);
+    const p = [...doc.querySelectorAll('.ads_opt_name')].map(e => [text(e).toLowerCase(), text(e.nextElementSibling)]);
+    const price = text(doc.querySelector('#tdo_8') || doc.querySelector('.ads_price')).split('(')[0];
+    const kind = (/\/real-estate\/([a-z-]+)\//i.exec(href) || [])[1];
+    return answer({ title: h.join(', '), rent: h.length > 1 && !/^(sell|pārdod|прода\S*)$/i.test(h[h.length - 1]) || /\/\s*(mon|mēn|мес|day|dien|день)/i.test(price), price: euro(price),
+      type: { flats: 'apartment', 'homes-summer-residences': 'house', 'plots-and-lands': 'land', 'farms-estates': 'house' }[kind] || 'other',
+      area: sqm(pick(p, /^(area|platība|площадь):?$/)), plot: sqm(pick(p, /^(land area|zemes platība|площадь земли|площадь участка):?$/)), places: h.slice(1, -1).reverse() });
+  }
+  // BuySell Cyprus: title "3 Bedroom Detached house for sale in Avgorou (ID:123) - €264,600 - BuySellCyprus.com".
+  function buysell(doc) {
+    const title = doc.title || '', m = /^(.*?\bfor sale)\s+in\s+(.+?)\s*\(ID/i.exec(title), S = root.GoingRateSpain;
+    return answer({ title: m ? m[0] : '', price: euro((/€\s*[\d.,]+/.exec(title) || [])[0]), type: S && m ? S.typeOf(m[1]) : 'other',
+      area: sqm(leaf(doc, /^(total )?covered area:/i)), plot: sqm(leaf(doc, /^plot( size| area)?:/i)), places: m ? m[2].split(',').map(s => s.trim()) : [] });
+  }
+  // PropertyMarket (Malta): h1 "3 Bedroom Town House For Sale in Balzan", the price right below it, "Size: 188sqm".
+  function propertymarket(doc) {
+    const h1 = text(doc.querySelector('h1.entry-title')), S = root.GoingRateSpain;
+    return answer({ title: h1, rent: /for rent|to let/i.test(h1), price: euro(text(doc.querySelector('#myListingDetailsPrice'))), type: S ? S.typeOf(h1) : 'other',
+      area: sqm(leaf(doc, /^size:\s*\d/i)), places: [(/for sale in\s+(.+)$/i.exec(h1) || [])[1]] });
+  }
+  // Kyero: breadcrumb "Home > Spain > Andalucia > Cordoba province > Iznajar", in the site's language. The first two areas
+  // in the labelled list are the home and its plot; the price is in the page title.
+  const KYERO = [['ES', /^(spain|espana|espagne|spanien|spanje|spagna|espanha|spania|espanja|hiszpania)$/], ['PT', /^(portugal|portogallo|portugali|portugalia)$/],
+    ['FR', /^(france|francia|frankreich|frankrijk|franca|frankrike|frankrig|ranska|francja)$/], ['IT', /^(italy|italia|italie|italien|wlochy)$/]];
+  function kyero(doc, href) {
+    const crumbs = crumbsOf(doc), n = ldNodes(doc).find(x => isType(x, /RealEstateListing/)) || {}, main = n.mainEntity || {};
+    const at = crumbs.slice(0, 3).findIndex(c => KYERO.some(([, re]) => re.test(norm(c.name)) || re.test(norm(c.url.split(/[?#]/)[0].split('/').pop()))));
+    if (at < 0) return { status: 'unreadable' };
+    const c0 = crumbs[at], country = KYERO.find(([, re]) => re.test(norm(c0.name)) || re.test(norm(c0.url.split(/[?#]/)[0].split('/').pop())))[0];
+    const names = crumbs.slice(at + 1).map(c => c.name.replace(/\s+(province|district)$/i, '')).filter(Boolean);
+    const slug = (/\/property\/\d+-([^/?#]*)/i.exec(href) || [])[1] || '', h1 = text(doc.querySelector('h1'));
+    const money = s => (/€\s*\d[\d.,\s\u00a0\u202f]*|\d{1,3}(?:[.,\s\u00a0\u202f]\d{3})*\s*€/.exec(s || '') || [])[0];
+    const price = euro(money(doc.title) || money(leaf(doc, /^€\s*\d|^\d[\d.,\s\u00a0\u202f]*€$/)));
+    const S = root.GoingRateSpain, areas = dts(doc).map(([, v]) => v).filter(v => /^\d[\d.,\s\u00a0\u202f]*m²/.test(v)).map(sqm);
+    const words = slug.replace(/-/g, ' '), byName = S ? S.typeOf(words) : 'other';
+    const type = byName !== 'other' ? byName : isType(main, /Apartment/) ? 'apartment' : isType(main, /House|Residence/) ? 'house' : 'other';
+    const land = type === 'land';
+    // Another currency chosen on the site: no euro price to work with, so nothing is said about the price.
+    return answer({ title: !price && /[£$]\s*\d/.test(doc.title || '') ? '' : h1, country, rent: /(for|to) rent|rental|alquiler|louer|zu vermieten|te huur/i.test(words), price, type,
+      area: areas[0], plot: land ? areas[0] : areas[1], places: names.reverse(), dep: country === 'FR' ? names.map(x => DEPS[norm(x)]).find(Boolean) : undefined });
+  }
+
   function extract(doc, href) {
     const s = siteOf(href);
     if (!s) return { status: 'not_listing' };
@@ -159,6 +274,9 @@
   // ---- local figures (France, Portugal)
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ')
     .replace(/\b(st|ste)\b/g, x => (x === 'st' ? 'saint' : 'sainte')).trim();
+  // French departments by name (official geographic code), for a page without a postcode.
+  const DEPS = Object.fromEntries(`01 Ain|02 Aisne|03 Allier|04 Alpes-de-Haute-Provence|05 Hautes-Alpes|06 Alpes-Maritimes|07 Ardèche|08 Ardennes|09 Ariège|10 Aube|11 Aude|12 Aveyron|13 Bouches-du-Rhône|14 Calvados|15 Cantal|16 Charente|17 Charente-Maritime|18 Cher|19 Corrèze|2A Corse-du-Sud|2B Haute-Corse|21 Côte-d'Or|22 Côtes-d'Armor|23 Creuse|24 Dordogne|25 Doubs|26 Drôme|27 Eure|28 Eure-et-Loir|29 Finistère|30 Gard|31 Haute-Garonne|32 Gers|33 Gironde|34 Hérault|35 Ille-et-Vilaine|36 Indre|37 Indre-et-Loire|38 Isère|39 Jura|40 Landes|41 Loir-et-Cher|42 Loire|43 Haute-Loire|44 Loire-Atlantique|45 Loiret|46 Lot|47 Lot-et-Garonne|48 Lozère|49 Maine-et-Loire|50 Manche|51 Marne|52 Haute-Marne|53 Mayenne|54 Meurthe-et-Moselle|55 Meuse|56 Morbihan|57 Moselle|58 Nièvre|59 Nord|60 Oise|61 Orne|62 Pas-de-Calais|63 Puy-de-Dôme|64 Pyrénées-Atlantiques|65 Hautes-Pyrénées|66 Pyrénées-Orientales|67 Bas-Rhin|68 Haut-Rhin|69 Rhône|70 Haute-Saône|71 Saône-et-Loire|72 Sarthe|73 Savoie|74 Haute-Savoie|75 Paris|76 Seine-Maritime|77 Seine-et-Marne|78 Yvelines|79 Deux-Sèvres|80 Somme|81 Tarn|82 Tarn-et-Garonne|83 Var|84 Vaucluse|85 Vendée|86 Vienne|87 Haute-Vienne|88 Vosges|89 Yonne|90 Territoire de Belfort|91 Essonne|92 Hauts-de-Seine|93 Seine-Saint-Denis|94 Val-de-Marne|95 Val-d'Oise`
+    .split('|').map(x => [norm(x.slice(3)), x.slice(0, 2)]));
   // French department from the postcode (Corsica has two; overseas three digits).
   function depOf(pc) {
     if (!/^\d{5}$/.test(pc || '')) return null;
@@ -219,7 +337,7 @@
       text: `${c === 'FR' ? t('eu.rateFR', { place: fig.name, m2: eur.format(fig.m2), sales: int.format(fig.n) })
         : t('eu.ratePT', { place: fig.name, m2: eur.format(fig.m2), period: period(data.price_period) })} ${t('eu.rateCaveat')}` };
   }
-  const RULES = ['AT', 'DE', 'ES', 'FR', 'GR', 'IE', 'IT', 'LU', 'NL', 'PT'];
+  const RULES = ['AT', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SK'];
   // For who wants to let the home: expected rent and gross yield (only with an official local rent), the rent that covers
   // the monthly cost, how rents move, and the country's main letting rule.
   function landlord(body, c, { market, fig, data, monthly } = {}) {

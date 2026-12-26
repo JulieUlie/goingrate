@@ -19,7 +19,7 @@
 <!-- Loaded without blocking: a slow font server must not hold up the map. -->
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="../vendor/leaflet-1.9.4/leaflet.css">
-<link rel="stylesheet" href="../style.css?v=20261216-1">
+<link rel="stylesheet" href="../style.css?v=20261226-1">
 </head>
 <body>
 <header class="top">
@@ -50,6 +50,7 @@
       <button type="button" data-lang="fr" lang="fr" aria-pressed="false" title="Français">FR<span class="sr"> Français</span></button>
       <button type="button" data-lang="es" lang="es" aria-pressed="false" title="Español">ES<span class="sr"> Español</span></button>
       <button type="button" data-lang="it" lang="it" aria-pressed="false" title="Italiano">IT<span class="sr"> Italiano</span></button>
+      <button type="button" data-lang="de" lang="de" aria-pressed="false" title="Deutsch">DE<span class="sr"> Deutsch</span></button>
     </div>
     <span class="lang-pick only-xs">
       <select id="lang-select" aria-label="Language" data-i18n-attr="aria-label:lang_label">
@@ -58,6 +59,7 @@
         <option value="fr" lang="fr">FR</option>
         <option value="es" lang="es">ES</option>
         <option value="it" lang="it">IT</option>
+        <option value="de" lang="de">DE</option>
       </select>
     </span>
     <button class="btn ghost hide-xs" id="btn-immoweb" aria-haspopup="dialog" aria-label="Use on Immoweb" title="Use on Immoweb" data-i18n-attr="aria-label:immoweb,title:immoweb">
@@ -299,7 +301,7 @@
 </dialog>
 
 <script src="../vendor/leaflet-1.9.4/leaflet.js"></script>
-<script src="i18n.js?v=20261225-1"></script>
+<script src="i18n.js?v=20261226-1"></script>
 <script src="../app.js?v=20261222-1"></script>
 </body>
 </html>

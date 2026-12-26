@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Going Rate for Immoweb",
   "short_name": "Going Rate",
-  "version": "1.15.1",
-  "description": "On Immoweb: compare the asking price with the Statbel going rate in Flanders, with risk flags, total cost and a watchlist. On listings in 11 other euro countries: price per m², official prices or trends, expected rent where published.",
+  "version": "1.16.0",
+  "description": "On Immoweb: compare the asking price with the Statbel going rate in Flanders, with risk flags, total cost and a watchlist. On listings in 18 other euro countries: price per m², official prices or trends, expected rent where published.",
   "homepage_url": "https://goingrate.julietous.workers.dev/",
   "minimum_chrome_version": "111",
   "icons": {
@@ -88,7 +88,16 @@
         "https://www.immobilienscout24.at/expose/*",
         "https://www.spitogatos.gr/en/property/*",
         "https://www.spitogatos.gr/aggelia/*",
-        "https://www.imot.bg/obiava-*"
+        "https://www.imot.bg/obiava-*",
+        "https://www.kyero.com/*/property/*",
+        "https://www.crozilla.com/nekretnina/*",
+        "https://www.crozilla.com/*/nekretnina/*",
+        "https://www.nehnutelnosti.sk/detail/*",
+        "https://www.etuovi.com/kohde/*",
+        "https://www.kv.ee/*",
+        "https://www.ss.com/msg/*/real-estate/*",
+        "https://www.buysellcyprus.com/property-for-sale/*",
+        "https://www.propertymarket.com.mt/view/*"
       ],
       "js": [
         "src/i18n.js",
