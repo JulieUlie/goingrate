@@ -157,6 +157,8 @@ Extension 1.8 (1.8.1): Idealista.it and Immobiliare.it listings get the price pe
 ## What changed in v23 (25 Dec 2026): eleven countries abroad
 Extension 1.15.0 works on ten more websites in nine more euro countries, with official local prices and rents in France and Portugal, and a section for who wants to let the home. See "Listings in nine more euro countries". The country figures now load in parallel, so the first visitor from a country no longer waits longer than the extension does.
 
+Extension 1.15.1 (26 Dec): tried on real listings, and the letting rules checked against official sources. Spain no longer mentions a national registration number (annulled by the Tribunal Supremo in May 2026), Italy's registration duty starts above 30 days, Luxembourg names the 5% cap, and Belgium the four-month deadline. A robot check on a listing site is no longer called "price on request".
+
 ## What changed in v22 (21 Dec 2026): money at a glance
 
 The Immoweb panel puts the cost answers first (extension 1.14.0):
@@ -218,7 +220,7 @@ worker/index.js          The same API on Cloudflare Workers: model.json (going r
 extension/               Chrome/Edge extension: Going Rate panel on Immoweb listing pages
 site/                    Leaflet front end (responsive: desktop, tablet, phone)
 site/vendor/             Leaflet 1.9.4 (BSD-2-Clause), unchanged from npm: the map needs no outside server to start
-tests/                   Playwright: API, scoring, desktop UI, tablet, phone, screen formats and extension (249 tests)
+tests/                   Playwright: API, scoring, desktop UI, tablet, phone, screen formats and extension (250 tests)
 ```
 
 ## Run locally
@@ -236,7 +238,7 @@ python -m venv .venv && .venv/Scripts/pip install fastapi uvicorn pytest numpy h
 cd ..
 npm install
 npm run dev                                                   # Worker + site on :8133
-npx playwright test                                           # 249 tests (starts wrangler on :8134)
+npx playwright test                                           # 250 tests (starts wrangler on :8134)
 ```
 
 ## Tests
@@ -251,7 +253,7 @@ npx playwright test                                           # 249 tests (start
   - Blocked sources.
   - Every listing adapter on synthetic pages (fictitious values), the combined run (failure isolation, cross-source dedupe) and charset decoding.
   - The API, including the EPC filter.
-- **Playwright (249, run on every push by `.github/workflows/tests.yml`, like pytest):**
+- **Playwright (250, run on every push by `.github/workflows/tests.yml`, like pytest):**
   - Screen formats: the home page and the map on 13 common phones, tablets and desktop screens.
   - Any day's data: the same tests run on the fixture and, with `BASE_URL` set, on the live site. They compare the map with what `/api/listings` returns at that moment, never with an assumed count. When live has no listing of the kind a test needs (say, nothing under the going rate), that test is skipped with the reason (`tests/live-data.ts`); with no listings at all the run fails, because then the daily collection is broken.
   - API filters, validation and the flags rule.
@@ -259,8 +261,8 @@ npx playwright test                                           # 249 tests (start
   - The map with every outside server (fonts, tiles) refusing or not answering: pins, filters and the going-rate layer still work.
   - Default filters visible on entry, dark/light theme, and axe accessibility scans in both themes.
   - Tablet and phone: drawer, bottom sheet, no sideways scrolling, tap targets.
-  - Extension (109): loaded unpacked into Chromium, on synthetic pages with a mocked API. If Playwright's Chromium will not start on a machine, run them in Edge: `EXT_CHANNEL=msedge npx playwright test --project=extension` (Edge still loads unpacked extensions; branded Chrome no longer does).
-  - Screen formats (14 of the 109): the listing panel and the search badges load and stay fully on screen at the most used desktop and laptop sizes, as the page area inside the browser: Full HD, Full HD at 125% scaling, 1366×768, MacBook Air 1440×900, 1280×720 (HD at 150%), QHD 2560×1440 and a half-screen window. Short or narrow windows start collapsed; opened, the panel's last line can still be scrolled into view. Phones and tablets are not covered because mobile Chrome and Safari take no extensions.
+  - Extension (110): loaded unpacked into Chromium, on synthetic pages with a mocked API. If Playwright's Chromium will not start on a machine, run them in Edge: `EXT_CHANNEL=msedge npx playwright test --project=extension` (Edge still loads unpacked extensions; branded Chrome no longer does).
+  - Screen formats (14 of the 110): the listing panel and the search badges load and stay fully on screen at the most used desktop and laptop sizes, as the page area inside the browser: Full HD, Full HD at 125% scaling, 1366×768, MacBook Air 1440×900, 1280×720 (HD at 150%), QHD 2560×1440 and a half-screen window. Short or narrow windows start collapsed; opened, the panel's last line can still be scrolled into view. Phones and tablets are not covered because mobile Chrome and Safari take no extensions.
 - **Postman / Newman (35 requests, 184 assertions):** `postman/goingrate.postman_collection.json`, generated from readable JS by `npm run build:postman` (`scripts/build-collection.mjs`).
   - Folders: meta, listings (filters, bounding box, detail), municipalities, score, batch score, live price trends (INE, ISTAT), buying and letting in the euro area and errors (400, 404, 405).
   - Every response: status, JSON schema, the business rules (every result respects its filter, score = (going rate − asking price) / going rate, the cost scenarios add up, a bad batch item fails alone), the time budget and CORS.

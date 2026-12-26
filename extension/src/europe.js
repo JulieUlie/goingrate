@@ -48,6 +48,8 @@
     if (f.rent) return { status: 'not_for_sale' };
     if (!f.title) return { status: 'unreadable' };
     if (f.project) return { status: 'project' };
+    // No price and no other fact either: not a listing (a robot check, an error page), so never call it "price on request".
+    if (!f.price && !f.area && !f.plot && !(f.places || []).some(Boolean)) return { status: 'unreadable' };
     if (!f.price || f.price < 1000) return { status: 'price_on_request' };
     const type = f.type || 'other', land = type === 'land';
     return { status: 'ok', places: (f.places || []).filter(Boolean), postcode: f.postcode || null, body: {
@@ -191,9 +193,11 @@
 
   // ---- what the panel says
   const signed = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${I.pct(v / 100, true)}`;
-  function countryName(c) { try { return new Intl.DisplayNames([I.lang], { type: 'region' }).of(c); } catch { return c; } }
+  function countryName(c) { if (c === 'NL' && I.lang === 'en') return 'the Netherlands'; try { return new Intl.DisplayNames([I.lang], { type: 'region' }).of(c); } catch { return c; } }
   function period(p) {
     const q = /^(\d{4})-Q([1-4])$/.exec(p || ''), m = /^(\d{4})-(\d{2})$/.exec(p || '');
+    const pt = /^([1-4])\.º Trimestre de (\d{4})$/.exec(p || '');   // INE Portugal
+    if (pt) return t('spain.quarter', { q: pt[1], y: pt[2] });
     return q ? t('spain.quarter', { q: q[2], y: q[1] }) : m ? `${m[2]}/${m[1]}` : p || '';
   }
   function baseNote(c) { return { title: t('eu.title', { country: countryName(c) }), text: t('eu.text') }; }
@@ -213,7 +217,7 @@
     const eur = I.eurFormat(), int = I.intFormat();
     return { band, sentence: t(`eu.rate.${band}`, { p, place: fig.name }), m2: fig.m2,
       text: `${c === 'FR' ? t('eu.rateFR', { place: fig.name, m2: eur.format(fig.m2), sales: int.format(fig.n) })
-        : t('eu.ratePT', { place: fig.name, m2: eur.format(fig.m2), period: data.price_period || '' })} ${t('eu.rateCaveat')}` };
+        : t('eu.ratePT', { place: fig.name, m2: eur.format(fig.m2), period: period(data.price_period) })} ${t('eu.rateCaveat')}` };
   }
   const RULES = ['AT', 'DE', 'ES', 'FR', 'GR', 'IE', 'IT', 'LU', 'NL', 'PT'];
   // For who wants to let the home: expected rent and gross yield (only with an official local rent), the rent that covers
@@ -224,7 +228,7 @@
     const rent = fig && fig.rent_m2 && body.living_area ? Math.round(fig.rent_m2 * body.living_area) : null;
     if (rent) {
       const m2 = new Intl.NumberFormat(I.lang === 'en' ? 'en-GB' : I.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(fig.rent_m2);
-      rows.push({ label: t('eu.rent'), value: t('x.perMonth', { v: eur.format(rent) }), sub: t(c === 'FR' ? 'eu.rentFR' : 'eu.rentPT', { place: fig.name, m2, year: (data && data.rent_period) || '' }) });
+      rows.push({ label: t('eu.rent'), value: t('x.perMonth', { v: eur.format(rent) }), sub: t(c === 'FR' ? 'eu.rentFR' : 'eu.rentPT', { place: fig.name, m2, year: period(data && data.rent_period) }) });
       rows.push({ label: t('eu.yield'), value: I.pct(rent * 12 / body.asking_price, true), sub: t('eu.yieldSub') });
     }
     if (monthly) rows.push({ label: t('eu.cover'), value: t('x.perMonth', { v: eur.format(monthly) }), sub: t('eu.coverSub') });

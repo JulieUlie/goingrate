@@ -586,7 +586,7 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.15.0');
+  expect(manifest.version).toBe('1.15.1');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
   for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || /^https:\/\/www\.(idealista\.it\/(\*\/)?immobile|immobiliare\.it\/(\*\/)?annunci)\/\*$/.test(m) || m === 'https://www.zimmo.be/international/*' || EU_MATCHES.includes(m))).toBe(true);
   for (const m of EU_MATCHES) expect(manifest.content_scripts[2].matches).toContain(m);
@@ -645,7 +645,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.15\.0$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.15\.1$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
@@ -1595,6 +1595,14 @@ ${ld.map(j => `<script type="application/ld+json">${JSON.stringify(j)}</script>`
   };
   test.beforeEach(() => { euCalls.length = 0; abroadCalls.length = 0; euDown.on = false; });
 
+  test('a robot check or error page is never called "price on request"', async ({ page, context }) => {
+    const url = 'https://www.immobilienscout24.de/expose/960000099';
+    await serve(context, url, page_('<h1>Ich bin kein Roboter</h1>', 'Ich bin kein Roboter'));
+    await page.goto(url);
+    await expect(panel(page)).toContainText('Listing details not found', { timeout: 20_000 });
+    await expect(panel(page)).not.toContainText('price on request');
+  });
+
   const FR = 'https://www.bienici.com/annonce/vente/saint-fictif/maison/5pieces/agence-1-96000001';
   const frHtml = (h1 = 'Achat maison 5 pièces 100 m²24999 Saint-Fictif (Centre-ville)', price = '150 000 €') => page_(
     `<div class="detailedSheetFirstBlock"><div class="titleInside"><h1>${h1}</h1></div></div>
@@ -1668,6 +1676,7 @@ ${ld.map(j => `<script type="application/ld+json">${JSON.stringify(j)}</script>`
     await serve(context, PT, ptHtml('T3, moradia para comprar - Aldeia, Vila Fictícia, Bragança - 96000003 • www.imovirtual.com'));
     await page.goto(PT);
     await expect(big(page)).toHaveText('36% over the median in Vila Fictícia');     // 682 / 500, not Bragança's 900
+    await expect(panel(page)).toContainText('12 months to Q2 2026');   // INE's Portuguese period, in the panel's language
     await expect(panel(page).locator('#gr-let').locator('..')).toContainText(/€\s?396 per month/);
     expect(euCalls).toContain(EU + 'local?country=PT');
     const rent = PT.replace('zzZz', 'yyYy');

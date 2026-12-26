@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Going Rate for Immoweb",
   "short_name": "Going Rate",
-  "version": "1.15.0",
+  "version": "1.15.1",
   "description": "On Immoweb: compare the asking price with the Statbel going rate in Flanders, with risk flags, total cost and a watchlist. On listings in 11 other euro countries: price per m², official prices or trends, expected rent where published.",
   "homepage_url": "https://goingrate.julietous.workers.dev/",
   "minimum_chrome_version": "111",
