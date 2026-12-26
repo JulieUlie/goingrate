@@ -18,7 +18,7 @@ const MAX_YEARS = 30;
 const MIN_PPS = 50;
 
 async function stat(path) {
-  const res = await fetch(`${API}/${path}`, { headers: { accept: 'application/json' } });
+  const res = await fetch(`${API}/${path}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
   if (!res.ok) throw new Error(`Eurostat ${res.status}`);
   return res.json();
 }

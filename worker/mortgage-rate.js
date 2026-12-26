@@ -11,7 +11,7 @@ const FRESH_S = 7 * 86400;
 export const YEARS = 25;   // assumption: 25-year loan, fixed rate, monthly annuity
 
 async function load(geo) {
-  const res = await fetch(SOURCE(geo), { headers: { accept: 'text/csv' } });
+  const res = await fetch(SOURCE(geo), { headers: { accept: 'text/csv' }, signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`ECB ${res.status}`);
   const [head, row] = (await res.text()).trim().split(/\r?\n/);
   const cols = head.split(','), vals = row.split(',');

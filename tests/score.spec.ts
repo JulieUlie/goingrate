@@ -332,8 +332,9 @@ test.describe('insurance (v21)', () => {
     expect(x.not_included).not.toContain('insurance');
   });
   test('abroad: country parameters only (no listing data), ES and IT', async ({ request }) => {
+    test.setTimeout(75_000);   // with no stored copy the API itself waits up to 20 s per country for Eurostat
     for (const c of ['ES', 'IT']) {
-      const res = await request.get(`/api/abroad/costs?country=${c}`);
+      const res = await request.get(`/api/abroad/costs?country=${c}`, { timeout: 60_000 });
       test.skip(res.status() === 503, 'ECB/Eurostat not reachable');
       const d = await res.json();
       expect(d).toMatchObject({ country: c, ltv: 0.8, years: 25, age: 35 });
