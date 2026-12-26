@@ -10,7 +10,9 @@ test('meta carries the disclaimer, coverage and licences', async ({ request }) =
   const meta = await (await request.get('/api/meta')).json();
   expect(meta.disclaimer).toContain('not investment');
   expect(meta.provinces).not.toContain('West-Vlaanderen');
-  expect(meta.provinces).toHaveLength(4);
+  expect(meta.provinces).toHaveLength(4);   // the map; the scorer covers all of Belgium
+  expect(meta.counts.municipalities).toBe(223);
+  expect((await (await request.get('/api/municipalities')).json())).toHaveLength(223);
   const statbel = meta.sources.find((s: any) => s.id === 'statbel');
   expect(statbel.access).toBe('open');
   expect(statbel.terms).toContain('CC BY 4.0');

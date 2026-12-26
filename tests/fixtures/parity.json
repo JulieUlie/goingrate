@@ -1,5 +1,5 @@
 {
- "now": "2026-12-17T07:58:18.307018+00:00",
+ "now": "2026-12-26T15:42:35.411216+00:00",
  "cases": [
   {
    "listing": {
@@ -47,9 +47,9 @@
    },
    "result": {
     "listing_id": "P1",
-    "expected_sold": 418942,
-    "expected_price": 444078,
-    "score": 0.3244,
+    "expected_sold": 415913,
+    "expected_price": 440867,
+    "score": 0.3195,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -162,17 +162,19 @@
      "key": "house_23",
      "source": "statbel",
      "unit": "total",
-     "median_price": 392400.0,
+     "median_price": 389600.0,
      "ref_area": 145.0,
-     "baseline_m2": 2706.47,
-     "window_end": "2026Q2",
+     "baseline_m2": 2686.9,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
-      "2026S1"
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
      ],
-     "quarterly_trend": 0.01453,
-     "n_local": 4093,
-     "prior_weight": 0.005,
+     "quarterly_trend": 0.01231,
+     "n_local": 4655,
+     "prior_weight": 0.004,
      "fallback": "none",
      "area": 150,
      "area_kind": "living",
@@ -184,9 +186,9 @@
      },
      "adjustment_factor": 1.032,
      "ask_margin": 0.06,
-     "expected_sold": 418942,
+     "expected_sold": 415913,
      "asking_m2": 2000,
-     "expected_m2": 2961
+     "expected_m2": 2939
     }
    }
   },
@@ -218,7 +220,7 @@
     "flood_g": "B",
     "sale_type": "public_sale",
     "auction_phase": null,
-    "deadline": "2026-12-20T07:58:18.307018+00:00",
+    "deadline": "2026-12-29T15:42:35.411216+00:00",
     "ownership": "full",
     "on_vacancy_register": false,
     "location_precision": "address",
@@ -236,9 +238,9 @@
    },
    "result": {
     "listing_id": "P2",
-    "expected_sold": 411511,
-    "expected_price": 436202,
-    "score": 0.553,
+    "expected_sold": 415096,
+    "expected_price": 440002,
+    "score": 0.5568,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Minimum bid of a government sale, not a selling price: bidding starts here and usually ends well above it.",
@@ -249,13 +251,13 @@
       "code": "public_sale",
       "level": "medium",
       "title": "Government sale, minimum bid",
-      "detail": "Sold by a public body to the highest bidder under its own procedure. The price shown is the minimum bid; the final price is usually higher. Bids are written and binding; read the sale conditions. Bids close 20 Dec 2026 (in 3 days)."
+      "detail": "Sold by a public body to the highest bidder under its own procedure. The price shown is the minimum bid; the final price is usually higher. Bids are written and binding; read the sale conditions. Bids close 29 Dec 2026 (in 3 days)."
      },
      {
       "code": "deadline",
       "level": "medium",
       "title": "Offer deadline soon",
-      "detail": "Offers close on 20 Dec 2026."
+      "detail": "Offers close on 29 Dec 2026."
      },
      {
       "code": "epc",
@@ -277,7 +279,7 @@
      }
     ],
     "costs": {
-     "price": 436202,
+     "price": 440002,
      "scenarios": [
       {
        "key": "stated",
@@ -285,40 +287,40 @@
        "rate": 0.14,
        "duties": null,
        "notary": null,
-       "total": 497270,
+       "total": 501602,
        "extra_pct": 0.14
       },
       {
        "key": "duties_standard",
        "label": "Standard rate (12 %)",
        "rate": 0.12,
-       "duties": 52344,
+       "duties": 52800,
        "notary": {
         "scale": "J",
-        "fee": 2120,
+        "fee": 2128,
         "admin": 855,
-        "vat": 625,
+        "vat": 626,
         "disbursements": 350,
-        "total": 3950
+        "total": 3959
        },
-       "total": 492496,
-       "extra_pct": 0.1291
+       "total": 496761,
+       "extra_pct": 0.129
       },
       {
        "key": "duties_own_home",
        "label": "Only own home (2 %)",
        "rate": 0.02,
-       "duties": 8724,
+       "duties": 8800,
        "notary": {
         "scale": "Jbis",
-        "fee": 1994,
+        "fee": 2001,
         "admin": 855,
-        "vat": 598,
+        "vat": 600,
         "disbursements": 350,
-        "total": 3797
+        "total": 3806
        },
-       "total": 448723,
-       "extra_pct": 0.0287
+       "total": 452608,
+       "extra_pct": 0.0286
       }
      ],
      "note": "Estimate. The 2 % rate needs conditions (only home, full ownership, live there). Sales agreements signed from 1 Jan 2027 are announced to pay 3 %. New builds pay VAT instead.",
@@ -329,8 +331,8 @@
        {
         "key": "mortgage_duty",
         "period": "once",
-        "amount": 3839,
-        "loan": 348962,
+        "amount": 3872,
+        "loan": 352002,
         "ltv": 0.8,
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
@@ -339,18 +341,18 @@
        {
         "key": "mortgage_deed",
         "period": "once",
-        "amount": 2879,
+        "amount": 2890,
         "scale": "Gbis",
-        "fee": 539,
+        "fee": 540,
         "admin": 855,
         "vat": 293,
-        "mortgage_fee": 1152,
+        "mortgage_fee": 1162,
         "disbursements": 40,
         "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
         "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
        }
       ],
-      "once_total": 6718,
+      "once_total": 6762,
       "yearly_total": 0,
       "not_included": [
        "property_tax",
@@ -359,10 +361,10 @@
       ],
       "all_in": {
        "scenario": "duties_own_home",
-       "total": 455441,
+       "total": 459370,
        "per_m2": null,
-       "loan": 348962,
-       "cash_needed": 106479
+       "loan": 352002,
+       "cash_needed": 107368
       }
      }
     },
@@ -370,17 +372,19 @@
      "key": "house",
      "source": "statbel",
      "unit": "total",
-     "median_price": 406600.0,
+     "median_price": 410200.0,
      "ref_area": 165.0,
-     "baseline_m2": 2464.44,
-     "window_end": "2026Q2",
+     "baseline_m2": 2485.91,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
-      "2026S1"
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
      ],
-     "quarterly_trend": 0.00753,
-     "n_local": 4024,
-     "prior_weight": 0.005,
+     "quarterly_trend": 0.00987,
+     "n_local": 4677,
+     "prior_weight": 0.004,
      "fallback": "none",
      "area": 165.0,
      "area_kind": "typical living area (not published)",
@@ -391,7 +395,7 @@
      },
      "adjustment_factor": 1.012,
      "ask_margin": 0.06,
-     "expected_sold": 411511,
+     "expected_sold": 415096,
      "asking_m2": null,
      "expected_m2": null
     }
@@ -443,9 +447,9 @@
    },
    "result": {
     "listing_id": "P3",
-    "expected_sold": 268853,
-    "expected_price": 279607,
-    "score": 0.3562,
+    "expected_sold": 267076,
+    "expected_price": 277759,
+    "score": 0.352,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -581,17 +585,19 @@
      "key": "apartment",
      "source": "statbel",
      "unit": "total",
-     "median_price": 312400.0,
+     "median_price": 310300.0,
      "ref_area": 85.0,
-     "baseline_m2": 3674.85,
-     "window_end": "2026Q2",
+     "baseline_m2": 3650.56,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
-      "2026S1"
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
      ],
-     "quarterly_trend": 0.0128,
-     "n_local": 1709,
-     "prior_weight": 0.012,
+     "quarterly_trend": 0.01011,
+     "n_local": 2011,
+     "prior_weight": 0.01,
      "fallback": "none",
      "area": 85,
      "area_kind": "living",
@@ -602,9 +608,9 @@
      },
      "adjustment_factor": 0.8607,
      "ask_margin": 0.04,
-     "expected_sold": 268853,
+     "expected_sold": 267076,
      "asking_m2": 2118,
-     "expected_m2": 3289
+     "expected_m2": 3268
     }
    }
   },
@@ -1102,9 +1108,9 @@
    },
    "result": {
     "listing_id": "P7",
-    "expected_sold": 190381,
-    "expected_price": 197996,
-    "score": 0.3939,
+    "expected_sold": 192639,
+    "expected_price": 200344,
+    "score": 0.401,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -1227,16 +1233,18 @@
      "key": "apartment",
      "source": "statbel",
      "unit": "total",
-     "median_price": 260500.0,
+     "median_price": 263600.0,
      "ref_area": 85.0,
-     "baseline_m2": 3064.4,
-     "window_end": "2026Q2",
+     "baseline_m2": 3100.74,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
-      "2026S1"
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
      ],
-     "quarterly_trend": 0.01101,
-     "n_local": 9807,
+     "quarterly_trend": 0.01349,
+     "n_local": 11398,
      "prior_weight": 0.002,
      "fallback": "none",
      "area": 60,
@@ -1246,9 +1254,9 @@
      },
      "adjustment_factor": 1.0354,
      "ask_margin": 0.04,
-     "expected_sold": 190381,
+     "expected_sold": 192639,
      "asking_m2": 2000,
-     "expected_m2": 3300
+     "expected_m2": 3339
     }
    }
   },
@@ -1298,9 +1306,9 @@
    },
    "result": {
     "listing_id": "P8",
-    "expected_sold": 553221,
-    "expected_price": 586414,
-    "score": -0.0914,
+    "expected_sold": 554608,
+    "expected_price": 587884,
+    "score": -0.0886,
     "band": "over",
     "strong": false,
     "comparable_reason": null,
@@ -1419,15 +1427,15 @@
      "key": "house_4",
      "source": "statbel",
      "unit": "total",
-     "median_price": 481300.0,
+     "median_price": 482500.0,
      "ref_area": 195.0,
-     "baseline_m2": 2468.32,
-     "window_end": "2026Q2",
+     "baseline_m2": 2474.51,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
       "2026S1"
      ],
-     "quarterly_trend": 0.01632,
+     "quarterly_trend": 0.01671,
      "n_local": 96,
      "prior_weight": 0.172,
      "fallback": "none",
@@ -1441,9 +1449,9 @@
      },
      "adjustment_factor": 1.1796,
      "ask_margin": 0.06,
-     "expected_sold": 553221,
+     "expected_sold": 554608,
      "asking_m2": 3368,
-     "expected_m2": 3086
+     "expected_m2": 3094
     }
    }
   },
@@ -1493,9 +1501,9 @@
    },
    "result": {
     "listing_id": "P9",
-    "expected_sold": 362951,
-    "expected_price": 377469,
-    "score": 0.6026,
+    "expected_sold": 360552,
+    "expected_price": 374974,
+    "score": 0.6,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Bare ownership only (naakte eigendom): someone else keeps the use, so the price is not a full-ownership price.",
@@ -1620,17 +1628,19 @@
      "key": "apartment",
      "source": "statbel",
      "unit": "total",
-     "median_price": 312400.0,
+     "median_price": 310300.0,
      "ref_area": 85.0,
-     "baseline_m2": 3674.85,
-     "window_end": "2026Q2",
+     "baseline_m2": 3650.56,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
-      "2026S1"
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
      ],
-     "quarterly_trend": 0.0128,
-     "n_local": 1709,
-     "prior_weight": 0.012,
+     "quarterly_trend": 0.01011,
+     "n_local": 2011,
+     "prior_weight": 0.01,
      "fallback": "none",
      "area": 95,
      "area_kind": "living",
@@ -1640,9 +1650,9 @@
      },
      "adjustment_factor": 1.0396,
      "ask_margin": 0.04,
-     "expected_sold": 362951,
+     "expected_sold": 360552,
      "asking_m2": 1579,
-     "expected_m2": 3973
+     "expected_m2": 3947
     }
    }
   },
@@ -1692,9 +1702,9 @@
    },
    "result": {
     "listing_id": "P10",
-    "expected_sold": 370236,
-    "expected_price": 392450,
-    "score": 0.4649,
+    "expected_sold": 367670,
+    "expected_price": 389731,
+    "score": 0.4612,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
@@ -1721,7 +1731,7 @@
      }
     ],
     "costs": {
-     "price": 392450,
+     "price": 389731,
      "scenarios": [
       {
        "key": "public_sale",
@@ -1729,7 +1739,7 @@
        "rate": 0.12,
        "duties": null,
        "notary": null,
-       "total": 451318,
+       "total": 448191,
        "extra_pct": 0.15
       }
      ],
@@ -1741,8 +1751,8 @@
        {
         "key": "mortgage_duty",
         "period": "once",
-        "amount": 3454,
-        "loan": 313960,
+        "amount": 3430,
+        "loan": 311784,
         "ltv": 0.8,
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
@@ -1751,12 +1761,12 @@
        {
         "key": "mortgage_deed",
         "period": "once",
-        "amount": 2748,
+        "amount": 2740,
         "scale": "Gbis",
-        "fee": 527,
+        "fee": 526,
         "admin": 855,
         "vat": 290,
-        "mortgage_fee": 1036,
+        "mortgage_fee": 1029,
         "disbursements": 40,
         "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
         "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
@@ -1776,7 +1786,7 @@
         "basis": "250 kWh/m2 (middle of label C) x 140 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 6202,
+      "once_total": 6170,
       "yearly_total": 1869,
       "not_included": [
        "property_tax",
@@ -1785,10 +1795,10 @@
       ],
       "all_in": {
        "scenario": "public_sale",
-       "total": 457520,
-       "per_m2": 3268,
-       "loan": 313960,
-       "cash_needed": 143560
+       "total": 454361,
+       "per_m2": 3245,
+       "loan": 311784,
+       "cash_needed": 142577
       }
      }
     },
@@ -1796,17 +1806,19 @@
      "key": "house_23",
      "source": "statbel",
      "unit": "total",
-     "median_price": 380800.0,
+     "median_price": 378100.0,
      "ref_area": 145.0,
-     "baseline_m2": 2626.05,
-     "window_end": "2026Q2",
+     "baseline_m2": 2607.85,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
-      "2026S1"
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
      ],
-     "quarterly_trend": 0.01453,
-     "n_local": 1176,
-     "prior_weight": 0.017,
+     "quarterly_trend": 0.01231,
+     "n_local": 1373,
+     "prior_weight": 0.014,
      "fallback": "none",
      "area": 140,
      "area_kind": "living",
@@ -1818,9 +1830,9 @@
      },
      "adjustment_factor": 1.007,
      "ask_margin": 0.06,
-     "expected_sold": 370236,
+     "expected_sold": 367670,
      "asking_m2": 1500,
-     "expected_m2": 2803
+     "expected_m2": 2784
     }
    }
   },
@@ -1870,9 +1882,9 @@
    },
    "result": {
     "listing_id": "P11",
-    "expected_sold": 289685,
-    "expected_price": 301273,
-    "score": 0.2034,
+    "expected_sold": 295686,
+    "expected_price": 307513,
+    "score": 0.2195,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
@@ -1905,7 +1917,7 @@
      }
     ],
     "costs": {
-     "price": 301273,
+     "price": 307513,
      "scenarios": [
       {
        "key": "public_sale",
@@ -1913,7 +1925,7 @@
        "rate": 0.12,
        "duties": null,
        "notary": null,
-       "total": 346464,
+       "total": 353640,
        "extra_pct": 0.15
       }
      ],
@@ -1925,8 +1937,8 @@
        {
         "key": "mortgage_duty",
         "period": "once",
-        "amount": 2651,
-        "loan": 241018,
+        "amount": 2706,
+        "loan": 246011,
         "ltv": 0.8,
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
@@ -1935,12 +1947,12 @@
        {
         "key": "mortgage_deed",
         "period": "once",
-        "amount": 2475,
+        "amount": 2494,
         "scale": "Gbis",
-        "fee": 500,
+        "fee": 502,
         "admin": 855,
         "vat": 285,
-        "mortgage_fee": 795,
+        "mortgage_fee": 812,
         "disbursements": 40,
         "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
         "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
@@ -1960,7 +1972,7 @@
         "basis": "350 kWh/m2 (middle of label D) x 80 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 5126,
+      "once_total": 5200,
       "yearly_total": 1495,
       "not_included": [
        "property_tax",
@@ -1969,10 +1981,10 @@
       ],
       "all_in": {
        "scenario": "public_sale",
-       "total": 351590,
-       "per_m2": 4395,
-       "loan": 241018,
-       "cash_needed": 110572
+       "total": 358840,
+       "per_m2": 4486,
+       "loan": 246011,
+       "cash_needed": 112829
       }
      }
     },
@@ -1980,16 +1992,18 @@
      "key": "apartment",
      "source": "statbel",
      "unit": "total",
-     "median_price": 312100.0,
+     "median_price": 318600.0,
      "ref_area": 85.0,
-     "baseline_m2": 3671.89,
-     "window_end": "2026Q2",
+     "baseline_m2": 3747.95,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
-      "2026S1"
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
      ],
-     "quarterly_trend": 0.00528,
-     "n_local": 3133,
+     "quarterly_trend": 0.00929,
+     "n_local": 3587,
      "prior_weight": 0.006,
      "fallback": "none",
      "area": 80,
@@ -2001,9 +2015,9 @@
      },
      "adjustment_factor": 0.9862,
      "ask_margin": 0.04,
-     "expected_sold": 289685,
+     "expected_sold": 295686,
      "asking_m2": 3000,
-     "expected_m2": 3766
+     "expected_m2": 3844
     }
    }
   },
@@ -2035,7 +2049,7 @@
     "flood_g": null,
     "sale_type": "auction",
     "auction_phase": null,
-    "deadline": "2026-12-21T09:58:18.307018+00:00",
+    "deadline": "2026-12-30T17:42:35.411216+00:00",
     "ownership": "full",
     "on_vacancy_register": false,
     "location_precision": "address",
@@ -2053,9 +2067,9 @@
    },
    "result": {
     "listing_id": "P12",
-    "expected_sold": 314619,
-    "expected_price": 333496,
-    "score": 0.4603,
+    "expected_sold": 318147,
+    "expected_price": 337236,
+    "score": 0.4662,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
@@ -2066,7 +2080,7 @@
       "code": "auction",
       "level": "medium",
       "title": "Public sale",
-      "detail": "Sold at a public sale (notary or online auction). The price shown is a starting price; the final price is usually higher. Read the sale conditions: bids are binding and costs are higher than for a private sale. Bidding ends 21 Dec 2026 09:58 (in 4 days)."
+      "detail": "Sold at a public sale (notary or online auction). The price shown is a starting price; the final price is usually higher. Read the sale conditions: bids are binding and costs are higher than for a private sale. Bidding ends 30 Dec 2026 17:42 (in 4 days)."
      },
      {
       "code": "flood",
@@ -2082,7 +2096,7 @@
      }
     ],
     "costs": {
-     "price": 333496,
+     "price": 337236,
      "scenarios": [
       {
        "key": "public_sale",
@@ -2090,7 +2104,7 @@
        "rate": 0.12,
        "duties": null,
        "notary": null,
-       "total": 383520,
+       "total": 387821,
        "extra_pct": 0.15
       }
      ],
@@ -2102,8 +2116,8 @@
        {
         "key": "mortgage_duty",
         "period": "once",
-        "amount": 2935,
-        "loan": 266797,
+        "amount": 2968,
+        "loan": 269788,
         "ltv": 0.8,
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
@@ -2112,12 +2126,12 @@
        {
         "key": "mortgage_deed",
         "period": "once",
-        "amount": 2572,
+        "amount": 2583,
         "scale": "Gbis",
-        "fee": 510,
+        "fee": 511,
         "admin": 855,
         "vat": 287,
-        "mortgage_fee": 880,
+        "mortgage_fee": 890,
         "disbursements": 40,
         "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
         "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
@@ -2137,7 +2151,7 @@
         "basis": "350 kWh/m2 (middle of label D) x 160 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 5507,
+      "once_total": 5551,
       "yearly_total": 2990,
       "not_included": [
        "property_tax",
@@ -2146,10 +2160,10 @@
       ],
       "all_in": {
        "scenario": "public_sale",
-       "total": 389027,
-       "per_m2": 2431,
-       "loan": 266797,
-       "cash_needed": 122230
+       "total": 393372,
+       "per_m2": 2459,
+       "loan": 269788,
+       "cash_needed": 123584
       }
      }
     },
@@ -2157,17 +2171,19 @@
      "key": "house_23",
      "source": "statbel",
      "unit": "total",
-     "median_price": 283000.0,
+     "median_price": 286200.0,
      "ref_area": 145.0,
-     "baseline_m2": 1952.04,
-     "window_end": "2026Q2",
+     "baseline_m2": 1973.93,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
-      "2026S1"
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
      ],
-     "quarterly_trend": 0.01134,
-     "n_local": 441,
-     "prior_weight": 0.043,
+     "quarterly_trend": 0.01371,
+     "n_local": 493,
+     "prior_weight": 0.039,
      "fallback": "none",
      "area": 160,
      "area_kind": "living",
@@ -2179,9 +2195,9 @@
      },
      "adjustment_factor": 1.0073,
      "ask_margin": 0.06,
-     "expected_sold": 314619,
+     "expected_sold": 318147,
      "asking_m2": 1125,
-     "expected_m2": 2084
+     "expected_m2": 2108
     }
    }
   },
@@ -2213,7 +2229,7 @@
     "flood_g": "A",
     "sale_type": "auction",
     "auction_phase": "bidding",
-    "deadline": "2026-12-23T07:58:18.307018+00:00",
+    "deadline": "2027-01-01T15:42:35.411216+00:00",
     "ownership": "full",
     "on_vacancy_register": false,
     "location_precision": "address",
@@ -2231,9 +2247,9 @@
    },
    "result": {
     "listing_id": "P13",
-    "expected_sold": 485309,
-    "expected_price": 514428,
-    "score": 0.514,
+    "expected_sold": 488507,
+    "expected_price": 517817,
+    "score": 0.5172,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
@@ -2244,11 +2260,11 @@
       "code": "auction",
       "level": "medium",
       "title": "Online auction (bidding)",
-      "detail": "Notarial online auction: the price shown is the starting bid. Bidding runs 8 days, a late bid extends it by 5 minutes, bids are binding, there is no loan condition and the price is due within about 6 weeks. Bidding ends 23 Dec 2026 07:58 (in 6 days)."
+      "detail": "Notarial online auction: the price shown is the starting bid. Bidding runs 8 days, a late bid extends it by 5 minutes, bids are binding, there is no loan condition and the price is due within about 6 weeks. Bidding ends 01 Jan 2027 15:42 (in 6 days)."
      }
     ],
     "costs": {
-     "price": 514428,
+     "price": 517817,
      "scenarios": [
       {
        "key": "public_sale",
@@ -2256,7 +2272,7 @@
        "rate": 0.12,
        "duties": null,
        "notary": null,
-       "total": 591592,
+       "total": 595490,
        "extra_pct": 0.15
       }
      ],
@@ -2268,8 +2284,8 @@
        {
         "key": "mortgage_duty",
         "period": "once",
-        "amount": 4527,
-        "loan": 411542,
+        "amount": 4557,
+        "loan": 414254,
         "ltv": 0.8,
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
@@ -2278,12 +2294,12 @@
        {
         "key": "mortgage_deed",
         "period": "once",
-        "amount": 3113,
+        "amount": 3123,
         "scale": "Gbis",
-        "fee": 562,
+        "fee": 563,
         "admin": 855,
         "vat": 298,
-        "mortgage_fee": 1358,
+        "mortgage_fee": 1367,
         "disbursements": 40,
         "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
         "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
@@ -2303,7 +2319,7 @@
         "basis": "250 kWh/m2 (middle of label C) x 150 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 7640,
+      "once_total": 7680,
       "yearly_total": 2002,
       "not_included": [
        "property_tax",
@@ -2312,10 +2328,10 @@
       ],
       "all_in": {
        "scenario": "public_sale",
-       "total": 599232,
-       "per_m2": 3995,
-       "loan": 411542,
-       "cash_needed": 187690
+       "total": 603170,
+       "per_m2": 4021,
+       "loan": 414254,
+       "cash_needed": 188916
       }
      }
     },
@@ -2323,15 +2339,15 @@
      "key": "house_23",
      "source": "statbel",
      "unit": "total",
-     "median_price": 447700.0,
+     "median_price": 450600.0,
      "ref_area": 145.0,
-     "baseline_m2": 3087.26,
-     "window_end": "2026Q2",
+     "baseline_m2": 3107.6,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
       "2026S1"
      ],
-     "quarterly_trend": 0.00992,
+     "quarterly_trend": 0.01104,
      "n_local": 97,
      "prior_weight": 0.171,
      "fallback": "none",
@@ -2345,9 +2361,9 @@
      },
      "adjustment_factor": 1.048,
      "ask_margin": 0.06,
-     "expected_sold": 485309,
+     "expected_sold": 488507,
      "asking_m2": 1667,
-     "expected_m2": 3430
+     "expected_m2": 3452
     }
    }
   },
@@ -2397,9 +2413,9 @@
    },
    "result": {
     "listing_id": "P14",
-    "expected_sold": 300049,
-    "expected_price": 312051,
-    "score": 0.5193,
+    "expected_sold": 303607,
+    "expected_price": 315751,
+    "score": 0.5249,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
@@ -2407,39 +2423,39 @@
     "risk_level": "low",
     "flags": [],
     "costs": {
-     "price": 312051,
+     "price": 315751,
      "scenarios": [
       {
        "key": "duties_standard",
        "label": "Standard rate (12 %)",
        "rate": 0.12,
-       "duties": 37446,
+       "duties": 37890,
        "notary": {
         "scale": "J",
-        "fee": 1872,
+        "fee": 1879,
         "admin": 855,
-        "vat": 573,
+        "vat": 574,
         "disbursements": 350,
-        "total": 3650
+        "total": 3658
        },
-       "total": 353147,
-       "extra_pct": 0.1317
+       "total": 357299,
+       "extra_pct": 0.1316
       },
       {
        "key": "duties_own_home",
        "label": "Only own home (2 %)",
        "rate": 0.02,
-       "duties": 6241,
+       "duties": 6315,
        "notary": {
         "scale": "Jbis",
-        "fee": 1745,
+        "fee": 1753,
         "admin": 855,
-        "vat": 546,
+        "vat": 548,
         "disbursements": 350,
-        "total": 3496
+        "total": 3506
        },
-       "total": 321788,
-       "extra_pct": 0.0312
+       "total": 325572,
+       "extra_pct": 0.0311
       }
      ],
      "note": "Estimate. The 2 % rate needs conditions (only home, full ownership, live there). Sales agreements signed from 1 Jan 2027 are announced to pay 3 %. New builds pay VAT instead.",
@@ -2450,8 +2466,8 @@
        {
         "key": "mortgage_duty",
         "period": "once",
-        "amount": 2746,
-        "loan": 249641,
+        "amount": 2779,
+        "loan": 252601,
         "ltv": 0.8,
         "rate": 0.01,
         "label": "Mortgage registration duty (1 %)",
@@ -2460,12 +2476,12 @@
        {
         "key": "mortgage_deed",
         "period": "once",
-        "amount": 2507,
+        "amount": 2520,
         "scale": "Gbis",
-        "fee": 503,
+        "fee": 505,
         "admin": 855,
-        "vat": 285,
-        "mortgage_fee": 824,
+        "vat": 286,
+        "mortgage_fee": 834,
         "disbursements": 40,
         "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
         "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
@@ -2485,7 +2501,7 @@
         "basis": "150 kWh/m2 (middle of label B) x 90 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
        }
       ],
-      "once_total": 5253,
+      "once_total": 5299,
       "yearly_total": 721,
       "not_included": [
        "property_tax",
@@ -2494,10 +2510,10 @@
       ],
       "all_in": {
        "scenario": "duties_own_home",
-       "total": 327041,
-       "per_m2": 3634,
-       "loan": 249641,
-       "cash_needed": 77400
+       "total": 330871,
+       "per_m2": 3676,
+       "loan": 252601,
+       "cash_needed": 78270
       }
      }
     },
@@ -2505,16 +2521,18 @@
      "key": "apartment",
      "source": "statbel",
      "unit": "total",
-     "median_price": 260500.0,
+     "median_price": 263600.0,
      "ref_area": 85.0,
-     "baseline_m2": 3064.4,
-     "window_end": "2026Q2",
+     "baseline_m2": 3100.74,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
-      "2026S1"
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
      ],
-     "quarterly_trend": 0.01101,
-     "n_local": 9807,
+     "quarterly_trend": 0.01349,
+     "n_local": 11398,
      "prior_weight": 0.002,
      "fallback": "none",
      "area": 90,
@@ -2526,9 +2544,9 @@
      },
      "adjustment_factor": 1.0879,
      "ask_margin": 0.04,
-     "expected_sold": 300049,
+     "expected_sold": 303607,
      "asking_m2": 1667,
-     "expected_m2": 3467
+     "expected_m2": 3508
     }
    }
   },
@@ -2578,11 +2596,11 @@
    },
    "result": {
     "listing_id": "P15",
-    "expected_sold": 474631,
-    "expected_price": 503109,
-    "score": 0.1652,
+    "expected_sold": 471199,
+    "expected_price": 499471,
+    "score": 0.1591,
     "band": "under",
-    "strong": true,
+    "strong": false,
     "comparable_reason": null,
     "confidence": "high",
     "risk_level": "medium",
@@ -2699,17 +2717,19 @@
      "key": "house_23",
      "source": "statbel",
      "unit": "total",
-     "median_price": 392400.0,
+     "median_price": 389600.0,
      "ref_area": 145.0,
-     "baseline_m2": 2706.47,
-     "window_end": "2026Q2",
+     "baseline_m2": 2686.9,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
-      "2026S1"
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
      ],
-     "quarterly_trend": 0.01453,
-     "n_local": 4093,
-     "prior_weight": 0.005,
+     "quarterly_trend": 0.01231,
+     "n_local": 4655,
+     "prior_weight": 0.004,
      "fallback": "none",
      "area": 140,
      "area_kind": "living",
@@ -2721,9 +2741,9 @@
      },
      "adjustment_factor": 1.2526,
      "ask_margin": 0.06,
-     "expected_sold": 474631,
+     "expected_sold": 471199,
      "asking_m2": 3000,
-     "expected_m2": 3594
+     "expected_m2": 3568
     }
    }
   },
@@ -2773,9 +2793,9 @@
    },
    "result": {
     "listing_id": "P16",
-    "expected_sold": 271750,
-    "expected_price": 288055,
-    "score": 0.4445,
+    "expected_sold": 275452,
+    "expected_price": 291979,
+    "score": 0.452,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -2923,17 +2943,19 @@
      "key": "house_23",
      "source": "statbel",
      "unit": "total",
-     "median_price": 390000.0,
+     "median_price": 395400.0,
      "ref_area": 145.0,
-     "baseline_m2": 2690.0,
-     "window_end": "2026Q2",
+     "baseline_m2": 2726.65,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
-      "2026S1"
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
      ],
-     "quarterly_trend": 0.00939,
-     "n_local": 3544,
-     "prior_weight": 0.006,
+     "quarterly_trend": 0.0117,
+     "n_local": 4125,
+     "prior_weight": 0.005,
      "fallback": "none",
      "area": 120,
      "area_kind": "living",
@@ -2945,9 +2967,9 @@
      },
      "adjustment_factor": 0.8419,
      "ask_margin": 0.06,
-     "expected_sold": 271750,
+     "expected_sold": 275452,
      "asking_m2": 1333,
-     "expected_m2": 2400
+     "expected_m2": 2433
     }
    }
   },
@@ -3139,9 +3161,9 @@
    },
    "result": {
     "listing_id": "P18",
-    "expected_sold": 344130,
-    "expected_price": 357895,
-    "score": 0.4132,
+    "expected_sold": 351258,
+    "expected_price": 365308,
+    "score": 0.4251,
     "band": "not_comparable",
     "strong": false,
     "comparable_reason": "Social or affordable-housing sale with buyer conditions and a regulated price: not comparable with market sales.",
@@ -3260,16 +3282,18 @@
      "key": "apartment",
      "source": "statbel",
      "unit": "total",
-     "median_price": 312100.0,
+     "median_price": 318600.0,
      "ref_area": 85.0,
-     "baseline_m2": 3671.89,
-     "window_end": "2026Q2",
+     "baseline_m2": 3747.95,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
-      "2026S1"
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
      ],
-     "quarterly_trend": 0.00528,
-     "n_local": 3133,
+     "quarterly_trend": 0.00929,
+     "n_local": 3587,
      "prior_weight": 0.006,
      "fallback": "none",
      "area": 82,
@@ -3281,9 +3305,9 @@
      },
      "adjustment_factor": 1.1429,
      "ask_margin": 0.04,
-     "expected_sold": 344130,
+     "expected_sold": 351258,
      "asking_m2": 2561,
-     "expected_m2": 4365
+     "expected_m2": 4455
     }
    }
   },
@@ -3333,9 +3357,9 @@
    },
    "result": {
     "listing_id": "P19",
-    "expected_sold": 394503,
-    "expected_price": 418174,
-    "score": 0.3663,
+    "expected_sold": 391651,
+    "expected_price": 415150,
+    "score": 0.3617,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -3478,17 +3502,19 @@
      "key": "house_23",
      "source": "statbel",
      "unit": "total",
-     "median_price": 392400.0,
+     "median_price": 389600.0,
      "ref_area": 145.0,
-     "baseline_m2": 2706.47,
-     "window_end": "2026Q2",
+     "baseline_m2": 2686.9,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
-      "2026S1"
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
      ],
-     "quarterly_trend": 0.01453,
-     "n_local": 4093,
-     "prior_weight": 0.005,
+     "quarterly_trend": 0.01231,
+     "n_local": 4655,
+     "prior_weight": 0.004,
      "fallback": "none",
      "area": 165,
      "area_kind": "living",
@@ -3500,9 +3526,9 @@
      },
      "adjustment_factor": 0.8834,
      "ask_margin": 0.06,
-     "expected_sold": 394503,
+     "expected_sold": 391651,
      "asking_m2": 1606,
-     "expected_m2": 2534
+     "expected_m2": 2516
     }
    }
   },
@@ -3552,9 +3578,9 @@
    },
    "result": {
     "listing_id": "P20",
-    "expected_sold": 250628,
-    "expected_price": 260653,
-    "score": 0.3286,
+    "expected_sold": 255820,
+    "expected_price": 266053,
+    "score": 0.3422,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -3696,16 +3722,18 @@
      "key": "apartment",
      "source": "statbel",
      "unit": "total",
-     "median_price": 312100.0,
+     "median_price": 318600.0,
      "ref_area": 85.0,
-     "baseline_m2": 3671.89,
-     "window_end": "2026Q2",
+     "baseline_m2": 3747.95,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
-      "2026S1"
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
      ],
-     "quarterly_trend": 0.00528,
-     "n_local": 3133,
+     "quarterly_trend": 0.00929,
+     "n_local": 3587,
      "prior_weight": 0.006,
      "fallback": "none",
      "area": 72,
@@ -3717,9 +3745,9 @@
      },
      "adjustment_factor": 0.948,
      "ask_margin": 0.04,
-     "expected_sold": 250628,
+     "expected_sold": 255820,
      "asking_m2": 2431,
-     "expected_m2": 3620
+     "expected_m2": 3695
     }
    }
   },
@@ -3769,9 +3797,9 @@
    },
    "result": {
     "listing_id": "P21",
-    "expected_sold": 374903,
-    "expected_price": 397397,
-    "score": 0.2199,
+    "expected_sold": 369825,
+    "expected_price": 392015,
+    "score": 0.2092,
     "band": "under",
     "strong": true,
     "comparable_reason": null,
@@ -3882,17 +3910,19 @@
      "key": "house_4",
      "source": "statbel",
      "unit": "total",
-     "median_price": 578800.0,
+     "median_price": 570900.0,
      "ref_area": 195.0,
-     "baseline_m2": 2968.04,
-     "window_end": "2026Q2",
+     "baseline_m2": 2927.84,
+     "window_end": "2026Q3",
      "periods": [
       "2025Y",
-      "2026S1"
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
      ],
-     "quarterly_trend": 0.01632,
-     "n_local": 128,
-     "prior_weight": 0.135,
+     "quarterly_trend": 0.01671,
+     "n_local": 154,
+     "prior_weight": 0.115,
      "fallback": "none",
      "area": 130,
      "area_kind": "living",
@@ -3904,9 +3934,1724 @@
      },
      "adjustment_factor": 0.9716,
      "ask_margin": 0.06,
-     "expected_sold": 374903,
+     "expected_sold": 369825,
      "asking_m2": 2385,
-     "expected_m2": 3057
+     "expected_m2": 3015
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P22",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "house",
+    "asking_price": 190000,
+    "nis": "62063",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 150,
+    "plot_area": 300,
+    "facades": 2,
+    "build_year": 1935,
+    "epc": "F",
+    "epc_kwh_m2": null,
+    "heating": null,
+    "condition": null,
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P22",
+    "expected_sold": 188139,
+    "expected_price": 199428,
+    "score": 0.0473,
+    "band": "fair",
+    "strong": false,
+    "comparable_reason": null,
+    "confidence": "medium",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "epc",
+      "level": "medium",
+      "title": "Poor energy label (EPC F)",
+      "detail": "Wallonia has no renovation duty for buyers yet, but plans one for homes bought from 2028. Budget for the works."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood risk not checked",
+      "detail": "Look up the address on the regional flood map and ask about past floods."
+     },
+     {
+      "code": "age",
+      "level": "low",
+      "title": "Built in 1935",
+      "detail": "Budget for roof, wiring and asbestos checks."
+     },
+     {
+      "code": "region",
+      "level": "low",
+      "title": "Rougher estimate outside Flanders",
+      "detail": "Prices come from local sales, but the corrections for size, energy label and age were set for Flemish homes."
+     }
+    ],
+    "costs": {
+     "price": 190000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12.5 %)",
+       "rate": 0.125,
+       "duties": 23750,
+       "notary": {
+        "scale": "J",
+        "fee": 1628,
+        "admin": 855,
+        "vat": 521,
+        "disbursements": 350,
+        "total": 3354
+       },
+       "total": 217104,
+       "extra_pct": 0.1427
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Only own home (3 %)",
+       "rate": 0.03,
+       "duties": 5700,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 1441,
+        "admin": 855,
+        "vat": 482,
+        "disbursements": 350,
+        "total": 3128
+       },
+       "total": 198828,
+       "extra_pct": 0.0465
+      }
+     ],
+     "note": "Estimate. The 3 % rate needs conditions (only home, full ownership, live there for 3 years); it also covers building land for that home. New builds pay VAT instead.",
+     "verified": "2026-12-26",
+     "basis": "asking",
+     "extra": {
+      "items": [
+       {
+        "key": "mortgage_duty",
+        "period": "once",
+        "amount": 1672,
+        "loan": 152000,
+        "ltv": 0.8,
+        "rate": 0.01,
+        "label": "Mortgage registration duty (1 %)",
+        "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2083,
+        "scale": "Gbis",
+        "fee": 419,
+        "admin": 855,
+        "vat": 267,
+        "mortgage_fee": 502,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       },
+       {
+        "key": "energy",
+        "period": "year",
+        "amount": 3749,
+        "kwh_m2": 468,
+        "kwh_source": "label",
+        "epc": "F",
+        "area": 150,
+        "fuel": "gas",
+        "fuel_assumed": true,
+        "price_kwh": 0.0534,
+        "label": "Energy for heating and hot water (per year)",
+        "basis": "468 kWh/m2 (middle of label F) x 150 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
+       }
+      ],
+      "once_total": 3755,
+      "yearly_total": 3749,
+      "not_included": [
+       "property_tax",
+       "upkeep",
+       "insurance"
+      ],
+      "all_in": {
+       "scenario": "duties_own_home",
+       "total": 202583,
+       "per_m2": 1351,
+       "loan": 152000,
+       "cash_needed": 50583
+      }
+     }
+    },
+    "explanation": {
+     "key": "house_23",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 211000.0,
+     "ref_area": 145.0,
+     "baseline_m2": 1455.13,
+     "window_end": "2026Q3",
+     "periods": [
+      "2025Y",
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
+     ],
+     "quarterly_trend": 0.0106,
+     "n_local": 2278,
+     "prior_weight": 0.009,
+     "fallback": "none",
+     "area": 150,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 0.9932,
+      "epc": 0.9048,
+      "age": 0.9418,
+      "plot": 1.0184
+     },
+     "adjustment_factor": 0.862,
+     "ask_margin": 0.06,
+     "expected_sold": 188139,
+     "asking_m2": 1267,
+     "expected_m2": 1330
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P23",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "apartment",
+    "asking_price": 290000,
+    "nis": "21004",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 80,
+    "plot_area": null,
+    "facades": null,
+    "build_year": 1960,
+    "epc": "G",
+    "epc_kwh_m2": null,
+    "heating": null,
+    "condition": null,
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P23",
+    "expected_sold": 216763,
+    "expected_price": 225434,
+    "score": -0.2864,
+    "band": "over",
+    "strong": true,
+    "comparable_reason": null,
+    "confidence": "medium",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "epc",
+      "level": "medium",
+      "title": "Poor energy label (EPC G)",
+      "detail": "Brussels wants every home at label E or better by 2033. Budget for the works."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood risk not checked",
+      "detail": "Look up the address on the regional flood map and ask about past floods."
+     },
+     {
+      "code": "region",
+      "level": "low",
+      "title": "Rougher estimate outside Flanders",
+      "detail": "Prices come from local sales, but the corrections for size, energy label and age were set for Flemish homes."
+     }
+    ],
+    "costs": {
+     "price": 290000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12.5 %)",
+       "rate": 0.125,
+       "duties": 36250,
+       "notary": {
+        "scale": "J",
+        "fee": 1828,
+        "admin": 855,
+        "vat": 563,
+        "disbursements": 350,
+        "total": 3596
+       },
+       "total": 329846,
+       "extra_pct": 0.1374
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Own home (12.5 %, first €200,000 free)",
+       "rate": 0.125,
+       "duties": 11250,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 1701,
+        "admin": 855,
+        "vat": 537,
+        "disbursements": 350,
+        "total": 3443
+       },
+       "total": 304693,
+       "extra_pct": 0.0507
+      }
+     ],
+     "note": "Estimate. In Brussels the first €200,000 is free of duty for your own home, up to a price of €600,000 and with conditions (only home, live there). New builds pay VAT instead.",
+     "verified": "2026-12-26",
+     "basis": "asking",
+     "extra": {
+      "items": [
+       {
+        "key": "mortgage_duty",
+        "period": "once",
+        "amount": 2552,
+        "loan": 232000,
+        "ltv": 0.8,
+        "rate": 0.01,
+        "label": "Mortgage registration duty (1 %)",
+        "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2442,
+        "scale": "Gbis",
+        "fee": 497,
+        "admin": 855,
+        "vat": 284,
+        "mortgage_fee": 766,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       },
+       {
+        "key": "energy",
+        "period": "year",
+        "amount": 1623,
+        "kwh_m2": 380,
+        "kwh_source": "label",
+        "epc": "G",
+        "area": 80,
+        "fuel": "gas",
+        "fuel_assumed": true,
+        "price_kwh": 0.0534,
+        "label": "Energy for heating and hot water (per year)",
+        "basis": "380 kWh/m2 (middle of label G) x 80 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
+       }
+      ],
+      "once_total": 4994,
+      "yearly_total": 1623,
+      "not_included": [
+       "property_tax",
+       "upkeep",
+       "insurance"
+      ],
+      "all_in": {
+       "scenario": "duties_own_home",
+       "total": 309687,
+       "per_m2": 3871,
+       "loan": 232000,
+       "cash_needed": 77687
+      }
+     }
+    },
+    "explanation": {
+     "key": "apartment",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 279600.0,
+     "ref_area": 85.0,
+     "baseline_m2": 3289.44,
+     "window_end": "2026Q3",
+     "periods": [
+      "2025Y",
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
+     ],
+     "quarterly_trend": 0.00705,
+     "n_local": 2835,
+     "prior_weight": 0.007,
+     "fallback": "none",
+     "area": 80,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 1.0061,
+      "epc": 0.8607,
+      "age": 0.9512
+     },
+     "adjustment_factor": 0.8237,
+     "ask_margin": 0.04,
+     "expected_sold": 216763,
+     "asking_m2": 3625,
+     "expected_m2": 2818
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P24",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "house",
+    "asking_price": 950000,
+    "nis": "21016",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 220,
+    "plot_area": 500,
+    "facades": 4,
+    "build_year": null,
+    "epc": "D",
+    "epc_kwh_m2": null,
+    "heating": null,
+    "condition": null,
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P24",
+    "expected_sold": 1447677,
+    "expected_price": 1534537,
+    "score": 0.3809,
+    "band": "under",
+    "strong": true,
+    "comparable_reason": null,
+    "confidence": "medium",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "low_price",
+      "level": "medium",
+      "title": "Unusually low price",
+      "detail": "Find out why before you visit: condition, rights of way, occupation, zoning or a typo in the price."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood risk not checked",
+      "detail": "Look up the address on the regional flood map and ask about past floods."
+     },
+     {
+      "code": "region",
+      "level": "low",
+      "title": "Rougher estimate outside Flanders",
+      "detail": "Prices come from local sales, but the corrections for size, energy label and age were set for Flemish homes."
+     }
+    ],
+    "costs": {
+     "price": 950000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12.5 %)",
+       "rate": 0.125,
+       "duties": 118750,
+       "notary": {
+        "scale": "J",
+        "fee": 3148,
+        "admin": 855,
+        "vat": 841,
+        "disbursements": 350,
+        "total": 5194
+       },
+       "total": 1073944,
+       "extra_pct": 0.1305
+      }
+     ],
+     "note": "Estimate. In Brussels the first €200,000 is free of duty for your own home, up to a price of €600,000 and with conditions (only home, live there). New builds pay VAT instead.",
+     "verified": "2026-12-26",
+     "basis": "asking",
+     "extra": {
+      "items": [
+       {
+        "key": "mortgage_duty",
+        "period": "once",
+        "amount": 8360,
+        "loan": 760000,
+        "ltv": 0.8,
+        "rate": 0.01,
+        "label": "Mortgage registration duty (1 %)",
+        "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 4414,
+        "scale": "Gbis",
+        "fee": 687,
+        "admin": 855,
+        "vat": 324,
+        "mortgage_fee": 2508,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       },
+       {
+        "key": "energy",
+        "period": "year",
+        "amount": 2115,
+        "kwh_m2": 180,
+        "kwh_source": "label",
+        "epc": "D",
+        "area": 220,
+        "fuel": "gas",
+        "fuel_assumed": true,
+        "price_kwh": 0.0534,
+        "label": "Energy for heating and hot water (per year)",
+        "basis": "180 kWh/m2 (middle of label D) x 220 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
+       }
+      ],
+      "once_total": 12774,
+      "yearly_total": 2115,
+      "not_included": [
+       "property_tax",
+       "upkeep",
+       "insurance"
+      ],
+      "all_in": {
+       "scenario": "duties_standard",
+       "total": 1086718,
+       "per_m2": 4940,
+       "loan": 760000,
+       "cash_needed": 326718
+      }
+     }
+    },
+    "explanation": {
+     "key": "house_4",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 1394100.0,
+     "ref_area": 195.0,
+     "baseline_m2": 7149.14,
+     "window_end": "2026Q3",
+     "periods": [
+      "2025Y",
+      "2026S1"
+     ],
+     "quarterly_trend": 0.01784,
+     "n_local": 85,
+     "prior_weight": 0.19,
+     "fallback": "none",
+     "area": 220,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 0.9762,
+      "epc": 1.0,
+      "plot": 0.9429
+     },
+     "adjustment_factor": 0.9204,
+     "ask_margin": 0.06,
+     "expected_sold": 1447677,
+     "asking_m2": 4318,
+     "expected_m2": 6975
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P25",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "house",
+    "asking_price": 340000,
+    "nis": "31005",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 140,
+    "plot_area": 250,
+    "facades": 2,
+    "build_year": null,
+    "epc": "E",
+    "epc_kwh_m2": null,
+    "heating": null,
+    "condition": null,
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P25",
+    "expected_sold": 328751,
+    "expected_price": 348476,
+    "score": 0.0243,
+    "band": "fair",
+    "strong": false,
+    "comparable_reason": null,
+    "confidence": "high",
+    "risk_level": "high",
+    "flags": [
+     {
+      "code": "renovation",
+      "level": "high",
+      "title": "Renovation obligation (EPC E)",
+      "detail": "A buyer of a home with label E or F must renovate it to label D or better within 6 years of the deed (fines of €500–5,000)."
+     },
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood scores not given",
+      "detail": "Every listing must state the P-score (and G-score); ask for them."
+     }
+    ],
+    "costs": {
+     "price": 340000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12 %)",
+       "rate": 0.12,
+       "duties": 40800,
+       "notary": {
+        "scale": "J",
+        "fee": 1928,
+        "admin": 855,
+        "vat": 584,
+        "disbursements": 350,
+        "total": 3717
+       },
+       "total": 384517,
+       "extra_pct": 0.1309
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Only own home (2 %)",
+       "rate": 0.02,
+       "duties": 6800,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 1801,
+        "admin": 855,
+        "vat": 558,
+        "disbursements": 350,
+        "total": 3564
+       },
+       "total": 350364,
+       "extra_pct": 0.0305
+      }
+     ],
+     "note": "Estimate. The 2 % rate needs conditions (only home, full ownership, live there). Sales agreements signed from 1 Jan 2027 are announced to pay 3 %. New builds pay VAT instead.",
+     "verified": "2026-12-16",
+     "basis": "asking",
+     "extra": {
+      "items": [
+       {
+        "key": "mortgage_duty",
+        "period": "once",
+        "amount": 2992,
+        "loan": 272000,
+        "ltv": 0.8,
+        "rate": 0.01,
+        "label": "Mortgage registration duty (1 %)",
+        "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2592,
+        "scale": "Gbis",
+        "fee": 512,
+        "admin": 855,
+        "vat": 287,
+        "mortgage_fee": 898,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       },
+       {
+        "key": "renovation",
+        "period": "within_6_years",
+        "amount": 7165,
+        "per_m2": 51.18,
+        "area": 140,
+        "epc": "E",
+        "model": "house_23",
+        "label": "Renovation to EPC D (required within 6 years, from E)",
+        "basis": "EUR 51/m2 x 140 m2 living area, incl. 6 % VAT (ING Belgium / Realo / CFP Green Buildings, March 2024, figures for label F)."
+       },
+       {
+        "key": "energy",
+        "period": "year",
+        "amount": 3364,
+        "kwh_m2": 450,
+        "kwh_source": "label",
+        "epc": "E",
+        "area": 140,
+        "fuel": "gas",
+        "fuel_assumed": true,
+        "price_kwh": 0.0534,
+        "label": "Energy for heating and hot water (per year)",
+        "basis": "450 kWh/m2 (middle of label E) x 140 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
+       }
+      ],
+      "once_total": 12749,
+      "yearly_total": 3364,
+      "not_included": [
+       "property_tax",
+       "upkeep",
+       "insurance"
+      ],
+      "all_in": {
+       "scenario": "duties_own_home",
+       "total": 363113,
+       "per_m2": 2594,
+       "loan": 272000,
+       "cash_needed": 83948
+      }
+     }
+    },
+    "explanation": {
+     "key": "house_23",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 355400.0,
+     "ref_area": 145.0,
+     "baseline_m2": 2451.35,
+     "window_end": "2026Q3",
+     "periods": [
+      "2025Y",
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
+     ],
+     "quarterly_trend": 0.01024,
+     "n_local": 2156,
+     "prior_weight": 0.009,
+     "fallback": "none",
+     "area": 140,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 1.007,
+      "epc": 0.9512,
+      "plot": 1.0
+     },
+     "adjustment_factor": 0.9579,
+     "ask_margin": 0.06,
+     "expected_sold": 328751,
+     "asking_m2": 2429,
+     "expected_m2": 2489
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P26",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "land",
+    "asking_price": 110000,
+    "nis": "92094",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": null,
+    "plot_area": 900,
+    "facades": null,
+    "build_year": null,
+    "epc": null,
+    "epc_kwh_m2": null,
+    "heating": null,
+    "condition": null,
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P26",
+    "expected_sold": null,
+    "expected_price": null,
+    "score": null,
+    "band": "not_comparable",
+    "strong": false,
+    "comparable_reason": "Statbel publishes no current building-land prices, so there is no going rate for land.",
+    "confidence": "low",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood risk not checked",
+      "detail": "Look up the address on the regional flood map and ask about past floods."
+     },
+     {
+      "code": "thin_data",
+      "level": "low",
+      "title": "Thin price data",
+      "detail": "Few recent sales here; the going rate leans on the province."
+     }
+    ],
+    "costs": {
+     "price": 110000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12.5 %)",
+       "rate": 0.125,
+       "duties": 13750,
+       "notary": {
+        "scale": "J",
+        "fee": 1186,
+        "admin": 855,
+        "vat": 429,
+        "disbursements": 350,
+        "total": 2820
+       },
+       "total": 126570,
+       "extra_pct": 0.1506
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Only own home (3 %)",
+       "rate": 0.03,
+       "duties": 3300,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 1061,
+        "admin": 855,
+        "vat": 402,
+        "disbursements": 350,
+        "total": 2668
+       },
+       "total": 115968,
+       "extra_pct": 0.0543
+      }
+     ],
+     "note": "Estimate. The 3 % rate needs conditions (only home, full ownership, live there for 3 years); it also covers building land for that home. New builds pay VAT instead.",
+     "verified": "2026-12-26",
+     "basis": "asking",
+     "extra": {
+      "items": [
+       {
+        "key": "mortgage_duty",
+        "period": "once",
+        "amount": 968,
+        "loan": 88000,
+        "ltv": 0.8,
+        "rate": 0.01,
+        "label": "Mortgage registration duty (1 %)",
+        "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2034,
+        "scale": "G",
+        "fee": 553,
+        "admin": 855,
+        "vat": 296,
+        "mortgage_fee": 290,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       }
+      ],
+      "once_total": 3002,
+      "yearly_total": 0,
+      "not_included": [
+       "property_tax",
+       "upkeep",
+       "insurance"
+      ],
+      "all_in": {
+       "scenario": "duties_own_home",
+       "total": 118970,
+       "per_m2": 132,
+       "loan": 88000,
+       "cash_needed": 30970
+      }
+     }
+    },
+    "explanation": {}
+   }
+  },
+  {
+   "listing": {
+    "id": "P27",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "land",
+    "asking_price": 280000,
+    "nis": "21016",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": null,
+    "plot_area": 400,
+    "facades": null,
+    "build_year": null,
+    "epc": null,
+    "epc_kwh_m2": null,
+    "heating": null,
+    "condition": null,
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P27",
+    "expected_sold": null,
+    "expected_price": null,
+    "score": null,
+    "band": "not_comparable",
+    "strong": false,
+    "comparable_reason": "Statbel publishes no current building-land prices, so there is no going rate for land.",
+    "confidence": "low",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood risk not checked",
+      "detail": "Look up the address on the regional flood map and ask about past floods."
+     },
+     {
+      "code": "thin_data",
+      "level": "low",
+      "title": "Thin price data",
+      "detail": "Few recent sales here; the going rate leans on the province."
+     }
+    ],
+    "costs": {
+     "price": 280000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12.5 %)",
+       "rate": 0.125,
+       "duties": 35000,
+       "notary": {
+        "scale": "J",
+        "fee": 1808,
+        "admin": 855,
+        "vat": 559,
+        "disbursements": 350,
+        "total": 3572
+       },
+       "total": 318572,
+       "extra_pct": 0.1378
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Own home (12.5 %, first €100,000 free)",
+       "rate": 0.125,
+       "duties": 22500,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 1681,
+        "admin": 855,
+        "vat": 533,
+        "disbursements": 350,
+        "total": 3419
+       },
+       "total": 305919,
+       "extra_pct": 0.0926
+      }
+     ],
+     "note": "Estimate. In Brussels the first €100,000 is free of duty for your own home, up to a price of €300,000 and with conditions (only home, live there). New builds pay VAT instead.",
+     "verified": "2026-12-26",
+     "basis": "asking",
+     "extra": {
+      "items": [
+       {
+        "key": "mortgage_duty",
+        "period": "once",
+        "amount": 2464,
+        "loan": 224000,
+        "ltv": 0.8,
+        "rate": 0.01,
+        "label": "Mortgage registration duty (1 %)",
+        "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2774,
+        "scale": "G",
+        "fee": 794,
+        "admin": 855,
+        "vat": 346,
+        "mortgage_fee": 739,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       }
+      ],
+      "once_total": 5238,
+      "yearly_total": 0,
+      "not_included": [
+       "property_tax",
+       "upkeep",
+       "insurance"
+      ],
+      "all_in": {
+       "scenario": "duties_own_home",
+       "total": 311157,
+       "per_m2": 778,
+       "loan": 224000,
+       "cash_needed": 87157
+      }
+     }
+    },
+    "explanation": {}
+   }
+  },
+  {
+   "listing": {
+    "id": "P28",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "house",
+    "asking_price": 265000,
+    "nis": "82039",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 160,
+    "plot_area": 900,
+    "facades": 4,
+    "build_year": 1978,
+    "epc": "E",
+    "epc_kwh_m2": 390,
+    "heating": "fuel_oil",
+    "condition": null,
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P28",
+    "expected_sold": 275515,
+    "expected_price": 292046,
+    "score": 0.0926,
+    "band": "fair",
+    "strong": false,
+    "comparable_reason": null,
+    "confidence": "medium",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood risk not checked",
+      "detail": "Look up the address on the regional flood map and ask about past floods."
+     },
+     {
+      "code": "epc",
+      "level": "low",
+      "title": "Poor energy label (EPC E)",
+      "detail": "Wallonia has no renovation duty for buyers yet, but plans one for homes bought from 2028. Budget for the works."
+     },
+     {
+      "code": "region",
+      "level": "low",
+      "title": "Rougher estimate outside Flanders",
+      "detail": "Prices come from local sales, but the corrections for size, energy label and age were set for Flemish homes."
+     }
+    ],
+    "costs": {
+     "price": 265000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12.5 %)",
+       "rate": 0.125,
+       "duties": 33125,
+       "notary": {
+        "scale": "J",
+        "fee": 1778,
+        "admin": 855,
+        "vat": 553,
+        "disbursements": 350,
+        "total": 3536
+       },
+       "total": 301661,
+       "extra_pct": 0.1383
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Only own home (3 %)",
+       "rate": 0.03,
+       "duties": 7950,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 1651,
+        "admin": 855,
+        "vat": 526,
+        "disbursements": 350,
+        "total": 3382
+       },
+       "total": 276332,
+       "extra_pct": 0.0428
+      }
+     ],
+     "note": "Estimate. The 3 % rate needs conditions (only home, full ownership, live there for 3 years); it also covers building land for that home. New builds pay VAT instead.",
+     "verified": "2026-12-26",
+     "basis": "asking",
+     "extra": {
+      "items": [
+       {
+        "key": "mortgage_duty",
+        "period": "once",
+        "amount": 2332,
+        "loan": 212000,
+        "ltv": 0.8,
+        "rate": 0.01,
+        "label": "Mortgage registration duty (1 %)",
+        "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2367,
+        "scale": "Gbis",
+        "fee": 490,
+        "admin": 855,
+        "vat": 282,
+        "mortgage_fee": 700,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       }
+      ],
+      "once_total": 4699,
+      "yearly_total": 0,
+      "not_included": [
+       "property_tax",
+       "upkeep",
+       "insurance"
+      ],
+      "all_in": {
+       "scenario": "duties_own_home",
+       "total": 281031,
+       "per_m2": 1756,
+       "loan": 212000,
+       "cash_needed": 69031
+      }
+     }
+    },
+    "explanation": {
+     "key": "house_4",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 346200.0,
+     "ref_area": 195.0,
+     "baseline_m2": 1775.18,
+     "window_end": "2026Q3",
+     "periods": [
+      "2025Y",
+      "2026S1"
+     ],
+     "quarterly_trend": 0.01502,
+     "n_local": 107,
+     "prior_weight": 0.157,
+     "fallback": "none",
+     "area": 160,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 1.0404,
+      "epc": 0.9512,
+      "age": 0.9802,
+      "plot": 1.0
+     },
+     "adjustment_factor": 0.97,
+     "ask_margin": 0.06,
+     "expected_sold": 275515,
+     "asking_m2": 1656,
+     "expected_m2": 1825
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P29",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "house",
+    "asking_price": 90000,
+    "nis": "57081",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 130,
+    "plot_area": 200,
+    "facades": 2,
+    "build_year": null,
+    "epc": "D",
+    "epc_kwh_m2": null,
+    "heating": null,
+    "condition": null,
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "auction",
+    "auction_phase": "bidding",
+    "deadline": "2026-12-31T15:42:35.411216+00:00",
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P29",
+    "expected_sold": 185083,
+    "expected_price": 196188,
+    "score": 0.5413,
+    "band": "not_comparable",
+    "strong": false,
+    "comparable_reason": "Starting price of a public sale or auction, not a selling price: bidding usually ends higher.",
+    "confidence": "medium",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "auction",
+      "level": "medium",
+      "title": "Online auction (bidding)",
+      "detail": "Notarial online auction: the price shown is the starting bid. Bidding runs 8 days, a late bid extends it by 5 minutes, bids are binding, there is no loan condition and the price is due within about 6 weeks. Bidding ends 31 Dec 2026 15:42 (in 5 days)."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood risk not checked",
+      "detail": "Look up the address on the regional flood map and ask about past floods."
+     }
+    ],
+    "costs": {
+     "price": 196188,
+     "scenarios": [
+      {
+       "key": "public_sale",
+       "label": "Public sale, standard rate",
+       "rate": 0.125,
+       "duties": null,
+       "notary": null,
+       "total": 225616,
+       "extra_pct": 0.15
+      }
+     ],
+     "note": "Public sales cost more than private ones: roughly 15 % on top at the 12.5 % rate. The sale conditions give the exact percentage.",
+     "verified": "2026-12-26",
+     "basis": "expected",
+     "extra": {
+      "items": [
+       {
+        "key": "mortgage_duty",
+        "period": "once",
+        "amount": 1726,
+        "loan": 156950,
+        "ltv": 0.8,
+        "rate": 0.01,
+        "label": "Mortgage registration duty (1 %)",
+        "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2110,
+        "scale": "Gbis",
+        "fee": 428,
+        "admin": 855,
+        "vat": 269,
+        "mortgage_fee": 518,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       },
+       {
+        "key": "energy",
+        "period": "year",
+        "amount": 2069,
+        "kwh_m2": 298,
+        "kwh_source": "label",
+        "epc": "D",
+        "area": 130,
+        "fuel": "gas",
+        "fuel_assumed": true,
+        "price_kwh": 0.0534,
+        "label": "Energy for heating and hot water (per year)",
+        "basis": "298 kWh/m2 (middle of label D) x 130 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
+       }
+      ],
+      "once_total": 3836,
+      "yearly_total": 2069,
+      "not_included": [
+       "property_tax",
+       "upkeep",
+       "insurance"
+      ],
+      "all_in": {
+       "scenario": "public_sale",
+       "total": 229452,
+       "per_m2": 1765,
+       "loan": 156950,
+       "cash_needed": 72502
+      }
+     }
+    },
+    "explanation": {
+     "key": "house_23",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 206500.0,
+     "ref_area": 145.0,
+     "baseline_m2": 1424.39,
+     "window_end": "2026Q3",
+     "periods": [
+      "2025Y",
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
+     ],
+     "quarterly_trend": 0.01369,
+     "n_local": 698,
+     "prior_weight": 0.028,
+     "fallback": "none",
+     "area": 130,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 1.0221,
+      "epc": 1.0,
+      "plot": 0.9779
+     },
+     "adjustment_factor": 0.9995,
+     "ask_margin": 0.06,
+     "expected_sold": 185083,
+     "asking_m2": 692,
+     "expected_m2": 1509
+    }
+   }
+  },
+  {
+   "listing": {
+    "id": "P30",
+    "source": "test",
+    "source_url": "",
+    "title": "Test",
+    "property_type": "apartment",
+    "asking_price": 410000,
+    "nis": "21009",
+    "lat": 51.2,
+    "lon": 4.4,
+    "currency": "EUR",
+    "living_area": 95,
+    "plot_area": null,
+    "facades": null,
+    "build_year": null,
+    "epc": "C",
+    "epc_kwh_m2": null,
+    "heating": null,
+    "condition": null,
+    "zoning": null,
+    "zoning_name": null,
+    "zoning_source": null,
+    "flood_zone": null,
+    "flood_p": null,
+    "flood_g": null,
+    "sale_type": "private",
+    "auction_phase": null,
+    "deadline": null,
+    "ownership": "full",
+    "on_vacancy_register": false,
+    "location_precision": "address",
+    "description": "",
+    "is_sample": false,
+    "source_name": "",
+    "status": "for_sale",
+    "price_kind": "asking",
+    "address": "",
+    "kind_label": "",
+    "cost_pct": null,
+    "living_area_known": true,
+    "fetched_at": null,
+    "also_on": []
+   },
+   "result": {
+    "listing_id": "P30",
+    "expected_sold": 399498,
+    "expected_price": 415478,
+    "score": 0.0132,
+    "band": "fair",
+    "strong": false,
+    "comparable_reason": null,
+    "confidence": "medium",
+    "risk_level": "medium",
+    "flags": [
+     {
+      "code": "zoning",
+      "level": "medium",
+      "title": "Zoning not checked",
+      "detail": "Look up the zoning plan before relying on building rights."
+     },
+     {
+      "code": "flood",
+      "level": "low",
+      "title": "Flood risk not checked",
+      "detail": "Look up the address on the regional flood map and ask about past floods."
+     },
+     {
+      "code": "region",
+      "level": "low",
+      "title": "Rougher estimate outside Flanders",
+      "detail": "Prices come from local sales, but the corrections for size, energy label and age were set for Flemish homes."
+     }
+    ],
+    "costs": {
+     "price": 410000,
+     "scenarios": [
+      {
+       "key": "duties_standard",
+       "label": "Standard rate (12.5 %)",
+       "rate": 0.125,
+       "duties": 51250,
+       "notary": {
+        "scale": "J",
+        "fee": 2068,
+        "admin": 855,
+        "vat": 614,
+        "disbursements": 350,
+        "total": 3887
+       },
+       "total": 465137,
+       "extra_pct": 0.1345
+      },
+      {
+       "key": "duties_own_home",
+       "label": "Own home (12.5 %, first €200,000 free)",
+       "rate": 0.125,
+       "duties": 26250,
+       "notary": {
+        "scale": "Jbis",
+        "fee": 1941,
+        "admin": 855,
+        "vat": 587,
+        "disbursements": 350,
+        "total": 3733
+       },
+       "total": 439983,
+       "extra_pct": 0.0731
+      }
+     ],
+     "note": "Estimate. In Brussels the first €200,000 is free of duty for your own home, up to a price of €600,000 and with conditions (only home, live there). New builds pay VAT instead.",
+     "verified": "2026-12-26",
+     "basis": "asking",
+     "extra": {
+      "items": [
+       {
+        "key": "mortgage_duty",
+        "period": "once",
+        "amount": 3608,
+        "loan": 328000,
+        "ltv": 0.8,
+        "rate": 0.01,
+        "label": "Mortgage registration duty (1 %)",
+        "basis": "On a loan of 80 % of the price plus 10 % accessories. Skip it if you pay cash."
+       },
+       {
+        "key": "mortgage_deed",
+        "period": "once",
+        "amount": 2800,
+        "scale": "Gbis",
+        "fee": 532,
+        "admin": 855,
+        "vat": 291,
+        "mortgage_fee": 1082,
+        "disbursements": 40,
+        "label": "Mortgage deed: notary, mortgage fee (0.3 %) and VAT",
+        "basis": "Notary scale G bis on the loan, admin EUR 855, 21 % VAT, 0.3 % mortgage fee on the inscribed sum, EUR 40 third parties."
+       },
+       {
+        "key": "energy",
+        "period": "year",
+        "amount": 624,
+        "kwh_m2": 123,
+        "kwh_source": "label",
+        "epc": "C",
+        "area": 95,
+        "fuel": "gas",
+        "fuel_assumed": true,
+        "price_kwh": 0.0534,
+        "label": "Energy for heating and hot water (per year)",
+        "basis": "123 kWh/m2 (middle of label C) x 95 m2, gas (assumed) at EUR 0.053/kWh (VREG average household bills, 2026). Theoretical EPC use."
+       }
+      ],
+      "once_total": 6408,
+      "yearly_total": 624,
+      "not_included": [
+       "property_tax",
+       "upkeep",
+       "insurance"
+      ],
+      "all_in": {
+       "scenario": "duties_own_home",
+       "total": 446391,
+       "per_m2": 4699,
+       "loan": 328000,
+       "cash_needed": 118391
+      }
+     }
+    },
+    "explanation": {
+     "key": "apartment",
+     "source": "statbel",
+     "unit": "total",
+     "median_price": 354300.0,
+     "ref_area": 85.0,
+     "baseline_m2": 4168.08,
+     "window_end": "2026Q3",
+     "periods": [
+      "2025Y",
+      "2026Q1",
+      "2026Q2",
+      "2026Q3"
+     ],
+     "quarterly_trend": 0.00705,
+     "n_local": 1769,
+     "prior_weight": 0.011,
+     "fallback": "none",
+     "area": 95,
+     "area_kind": "living",
+     "adjustments": {
+      "size": 0.9889,
+      "epc": 1.0202
+     },
+     "adjustment_factor": 1.0089,
+     "ask_margin": 0.04,
+     "expected_sold": 399498,
+     "asking_m2": 4316,
+     "expected_m2": 4373
     }
    }
   }

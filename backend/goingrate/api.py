@@ -107,7 +107,7 @@ def bundle() -> dict:
     listings = with_also_on_sources((live or {}).get("listings") or [], model["meta"].get("sources") or [])
     meta = {
         **model["meta"],
-        "counts": {"municipalities": len(model["municipalities"]), "real": len(listings), "listings": len(listings)},
+        "counts": {"municipalities": sum(m.get("map", True) for m in model["municipalities"]), "real": len(listings), "listings": len(listings)},
         "real_refreshed": (live or {}).get("fetched_at"),
         "live_status": "ok" if live else "empty",
         "etl": (live or {}).get("reports") or [],
@@ -205,7 +205,8 @@ def listing(listing_id: str) -> dict:
 
 @app.get("/api/municipalities")
 def municipalities() -> list[dict]:
-    return bundle()["municipalities"]
+    """The municipalities of the map; the rest of Belgium (map: false) only has a detail page."""
+    return [m for m in bundle()["municipalities"] if m.get("map", True)]
 
 
 @app.get("/api/municipalities/{nis}")

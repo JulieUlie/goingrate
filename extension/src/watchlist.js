@@ -11,7 +11,11 @@
   const MAX_ENTRIES = 200;
   const MAX_HISTORY = 24;
   const MAX_NOTE = 300;
-  const SITES = { immoweb: /^https:\/\/www\.immoweb\.be\//i, idealista: /^https:\/\/www\.idealista\.com\/(?:[a-z]{2}\/)?inmueble\//i, fotocasa: /^https:\/\/www\.fotocasa\.es\/[a-z]{2}\/(?:comprar|buy)\//i,
+  const SITES = { immoweb: /^https:\/\/www\.immoweb\.be\//i,
+    // The other Belgian sites (belgium.js)
+    immoscoop: /^https:\/\/www\.immoscoop\.be\//i, biddit: /^https:\/\/www\.biddit\.be\//i, immonotaris: /^https:\/\/immo\.nota(?:ris|ire)\.be\//i,
+    realo: /^https:\/\/www\.realo\.be\//i, era: /^https:\/\/www\.era\.be\//i, century21: /^https:\/\/www\.century21\.be\//i, trevi: /^https:\/\/www\.trevi\.be\//i,
+    idealista: /^https:\/\/www\.idealista\.com\/(?:[a-z]{2}\/)?inmueble\//i, fotocasa: /^https:\/\/www\.fotocasa\.es\/[a-z]{2}\/(?:comprar|buy)\//i,
     idealistait: /^https:\/\/www\.idealista\.it\/(?:[a-z]{2}\/)?immobile\//i, immobiliare: /^https:\/\/www\.immobiliare\.it\/(?:[a-z]{2}\/)?annunci\//i,
     zimmo: /^https:\/\/www\.zimmo\.be\/international\//i,
     bienici: /^https:\/\/www\.bienici\.com\/annonce\/vente\//i, imovirtual: /^https:\/\/www\.imovirtual\.com\/(?:[a-z]{2}\/)?anuncio\//i,

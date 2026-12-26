@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from typing import Optional
 
+from ..geo import region_of
 from ..models import Baseline, Flag, Listing, ScoreResult
 from .baseline import REF_AREA, StatsIndex, compute_baseline
 from .costs import all_in, extra_costs, total_cost
@@ -53,6 +54,9 @@ class Scorer:
         reason = comparability(listing)
         confidence = "low" if plot_only else (base.confidence if base else "low")
         fallback = base.fallback if base else "province"
+        region = region_of(listing.nis)
+        if region != "flanders" and confidence == "high":
+            confidence = "medium"                            # the corrections were set for Flemish homes
 
         expected_sold = expected = score = None
         explanation: dict = {}
@@ -98,10 +102,10 @@ class Scorer:
             and (listing.sale_type == "auction" or listing.price_kind in ("minimum_bid", "starting_bid"))
         cost_price = expected if use_expected else listing.asking_price
         today = (now or datetime.now(timezone.utc)).date()
-        costs = total_cost(cost_price, listing.property_type, listing.sale_type, listing.cost_pct, today)
+        costs = total_cost(cost_price, listing.property_type, listing.sale_type, listing.cost_pct, today, region)
         costs["basis"] = "expected" if use_expected else "asking"
         extra = extra_costs(listing.property_type, cost_price, listing.living_area, listing.facades, listing.epc,
-                            listing.epc_kwh_m2, listing.heating, listing.condition)
+                            listing.epc_kwh_m2, listing.heating, listing.condition, region=region)
         extra["all_in"] = all_in(costs, extra, None if plot_only else listing.area)
         costs["extra"] = extra
 

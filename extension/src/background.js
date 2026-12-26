@@ -1,4 +1,4 @@
-// Going Rate for Immoweb, background service worker. Its only job: forward the scoring facts from
+// Going Rate, background service worker. Its only job: forward the scoring facts from
 // the content script to the Going Rate API. The extension's host permission means no CORS and no
 // page referrer, so the API only ever sees the allow-listed facts. Nothing is stored here (the two
 // on/off switches live in chrome.storage.sync; the watchlist in chrome.storage.local, this browser only).
@@ -102,9 +102,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || (msg.type !== 'goingrate:score' && msg.type !== 'goingrate:batch') || sender.id !== chrome.runtime.id) return false;
-  // Immoweb pages, or the extension's own watchlist page ("Refresh going rates", batch only).
+  // One listing: from our own content script, which runs only on the listing sites in the manifest or on a page the
+  // user asked to score. A batch: from Immoweb's results, or the extension's own watchlist page ("Refresh going rates").
   const ownPage = sender.url && sender.url.startsWith(chrome.runtime.getURL('watchlist/')) && msg.type === 'goingrate:batch';
-  if (!ownPage && (!sender.url || !/^https:\/\/www\.immoweb\.be\//.test(sender.url))) return false;
+  const from = msg.type === 'goingrate:batch' ? /^https:\/\/www\.immoweb\.be\// : /^https:\/\//;
+  if (!ownPage && (!sender.tab || !sender.url || !from.test(sender.url))) return false;
   (msg.type === 'goingrate:batch' ? scoreBatch(msg.items, msg.lang) : score(msg.body, msg.lang)).then(sendResponse);
   return true;   // answer asynchronously
 });

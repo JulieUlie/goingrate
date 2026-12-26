@@ -171,7 +171,7 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
         .sort((a, b) => (LEVEL_ORDER[a.level] ?? 9) - (LEVEL_ORDER[b.level] ?? 9)).slice(0, 2);
       if (flags.length) nodes.push(h('ul', { class: 'flags' }, flags.map(f => h('li', { text: f.title || '' }))));
       nodes.push(legend());
-      if (typeof m.nis === 'string' && /^\d{5}$/.test(m.nis) && m.name) {
+      if (typeof m.nis === 'string' && /^\d{5}$/.test(m.nis) && m.name && m.map !== false) {
         links.push(h('a', { class: 'muni', href: I.mapUrl(`#m-${m.nis}`), target: '_blank', rel: 'noopener noreferrer', text: t('pop.goingIn', { name: m.name }) }));
       }
     }

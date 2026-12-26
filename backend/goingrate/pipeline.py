@@ -11,7 +11,7 @@ from typing import Optional
 from .adapters import statbel
 from .adapters.registry import SOURCES
 from .config import DATA_DIR, INCLUDED_PROVINCES
-from .geo import MUNICIPALITIES, PROVINCES
+from .geo import MAP_MUNICIPALITIES, MUNICIPALITIES, PROVINCES, region_of
 from .models import Listing
 from .scoring.baseline import REF_AREA, StatsIndex
 from .scoring.costs import EXTRA, RULES
@@ -48,6 +48,8 @@ def export(out_dir: Path, as_of: Optional[date] = None) -> dict:
     munis = []
     for nis, m in sorted(MUNICIPALITIES.items()):
         row = {"nis": nis, "name": m.name, "province": m.province}
+        if nis not in MAP_MUNICIPALITIES:
+            row.update(region=region_of(nis), map=False)          # scoring only, not on the map
         for key in ("house_23", "house_4", "house", "apartment"):
             b = scorer.baseline(nis, key)
             if b:
@@ -70,7 +72,7 @@ def export(out_dir: Path, as_of: Optional[date] = None) -> dict:
                    "ref_plot": REF_PLOT_BY_KEY, "ask_margin": DEFAULT_ASK_MARGIN,
                    "coefficients": DEFAULT_COEFS.to_dict(), "costs": {**RULES, "breaks": _BREAKS, "extra": EXTRA}},
         "sources": [asdict(s) for s in SOURCES],
-        "counts": {"municipalities": len(munis)},
+        "counts": {"municipalities": len(MAP_MUNICIPALITIES)},
     }
     out_dir.mkdir(parents=True, exist_ok=True)
     dump = lambda obj: json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
@@ -127,6 +129,18 @@ def parity_cases(out: Path) -> int:
              heating="heat_pump", condition="good", build_year=1972, asking_price=175_000),
         dict(id="P21", property_type="house", nis="12025", living_area=130, plot_area=300, facades=4, epc="C",
              heating="fuel_oil", condition="to_be_done_up", build_year=1985, asking_price=310_000),
+        # the rest of Belgium (v25): other duties, EPC scales and flags per region
+        dict(id="P22", property_type="house", nis="62063", living_area=150, plot_area=300, facades=2, epc="F", build_year=1935, asking_price=190_000),
+        dict(id="P23", property_type="apartment", nis="21004", living_area=80, epc="G", build_year=1960, asking_price=290_000),
+        dict(id="P24", property_type="house", nis="21016", living_area=220, plot_area=500, facades=4, epc="D", asking_price=950_000),
+        dict(id="P25", property_type="house", nis="31005", living_area=140, plot_area=250, facades=2, epc="E", asking_price=340_000),
+        dict(id="P26", property_type="land", nis="92094", plot_area=900, asking_price=110_000),
+        dict(id="P27", property_type="land", nis="21016", plot_area=400, asking_price=280_000),
+        dict(id="P28", property_type="house", nis="82039", living_area=160, plot_area=900, facades=4, epc="E", epc_kwh_m2=390,
+             heating="fuel_oil", build_year=1978, asking_price=265_000),
+        dict(id="P29", property_type="house", nis="57081", living_area=130, plot_area=200, facades=2, epc="D",
+             sale_type="auction", auction_phase="bidding", asking_price=90_000, deadline=now + timedelta(days=5)),
+        dict(id="P30", property_type="apartment", nis="21009", living_area=95, epc="C", asking_price=410_000),
     ]
     out_rows = []
     for c in cases:

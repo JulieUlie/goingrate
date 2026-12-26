@@ -1,4 +1,4 @@
-"""Total purchase cost: registration duties plus notary costs (Flanders, 2026).
+"""Total purchase cost: registration duties plus notary costs (Belgium, 2026).
 
 Every rate lives in RULES with its source, so it can be re-verified in one place.
 Two duty scenarios are always shown, because the reduced rate depends on the buyer.
@@ -7,6 +7,10 @@ Sources (checked 25 Nov 2026):
 - 2 % only own home (not building land, full ownership, natural persons):
   https://www.vlaanderen.be/verlaagd-tarief-in-het-verkooprecht-voor-de-aankoop-van-de-enige-eigen-woning
 - 3 % announced from 1 Jan 2027 (SP 26021, not yet a decree): https://www.vlaanderen.be/vlaamse-belastingdienst/sp26021
+- Wallonia 12.5 %, 3 % for the only own home (also building land for it), since 1 Jan 2025 (checked 26 Dec 2026):
+  https://www.notaire.be/actualites/reduction-des-droits-denregistrement-en-wallonie-3-approuve-au-parlement
+- Brussels 12.5 %, first EUR 200,000 free for the own home up to EUR 600,000; for building land EUR 100,000 up to
+  EUR 300,000 (checked 26 Dec 2026): https://be.brussels/fr/impots-financement/immobilier-comment-fonctionne-le-nouvel-abattement
 - Notary scales J / Jbis and admin costs, Royal Decree 16 Dec 1950, consolidated 9 Feb 2026:
   https://www.notaris.be/sites/default/files/files/2026-02/20260209%20-%20Tariefbesluit%20geconsolideerde%20versie%20NL_0.pdf
 Check a real case with the notaries' calculator; disbursements are an estimate.
@@ -50,6 +54,11 @@ RULES = {
     "public_sale_extra": 0.15,         # buyer costs on top of the price at an auction, at 12 % duties (approx.)
     "own_home_2027_from": "2027-01-01",   # agreements signed from this date: 3 % (SP 26021)
     "verified": "2026-12-16",
+    "regions": {
+        "wallonia": {"duties_standard": 0.125, "duties_own_home": 0.03},
+        "brussels": {"duties_standard": 0.125, "abatement": {"home": [200_000, 600_000], "land": [100_000, 300_000]}},
+    },
+    "regions_verified": "2026-12-26",
 }
 
 EXTRA = {
@@ -60,6 +69,12 @@ EXTRA = {
     "renovation_vat": 0.06,
     "renovation_labels": ["E", "F", "G"],
     "epc_kwh_m2": {"A++": 0, "A+": 0, "A": 50, "B": 150, "C": 250, "D": 350, "E": 450, "F": 550, "G": 550},
+    # Middle of each label band; the top band is open, so its lower edge + half a band. The three regions use different scales:
+    # Wallonia A+ 0-45, A -85, B -170, C -255, D -340, E -425, F -510; Brussels A -45, B -95, C -150, D -210, E -275, F -345.
+    "epc_kwh_m2_regions": {
+        "wallonia": {"A++": 0, "A+": 23, "A": 65, "B": 128, "C": 213, "D": 298, "E": 383, "F": 468, "G": 553},
+        "brussels": {"A++": 0, "A+": 0, "A": 23, "B": 70, "C": 123, "D": 180, "E": 243, "F": 310, "G": 380},
+    },
     "energy_price": {"gas": 0.0534, "electricity": 0.3586},   # EUR per kWh, VREG average bills 2026
     "primary_factor": {"gas": 1.0, "electricity": 2.5},
     "renovation_source": "ING Belgium / Realo / CFP Green Buildings, March 2024",
@@ -106,8 +121,29 @@ def own_home_rate(today: Optional[date] = None) -> float:
     return RULES["duties_own_home"]
 
 
+def _pct(rate: float) -> str:
+    return f"{rate * 100:g} %"
+
+
+def regional_scenarios(price: float, property_type: str, region: str) -> tuple[list[tuple], str]:
+    """Wallonia and Brussels: [(key, label, notary scale, rate, duty-free part)] and the note under them."""
+    r = RULES["regions"][region]
+    std = r["duties_standard"]
+    out = [("duties_standard", f"Standard rate ({_pct(std)})", "J", std, 0)]
+    if region == "wallonia":
+        own = r["duties_own_home"]
+        out.append(("duties_own_home", f"Only own home ({_pct(own)})", "Jbis", own, 0))
+        return out, ("Estimate. The 3 % rate needs conditions (only home, full ownership, live there for 3 years); it also "
+                     "covers building land for that home. New builds pay VAT instead.")
+    free, limit = r["abatement"]["land" if property_type == "land" else "home"]
+    if price <= limit:
+        out.append(("duties_own_home", f"Own home ({_pct(std)}, first €{free:,} free)", "Jbis", std, free))
+    return out, (f"Estimate. In Brussels the first €{free:,} is free of duty for your own home, up to a price of €{limit:,} "
+                 "and with conditions (only home, live there). New builds pay VAT instead.")
+
+
 def total_cost(price: float, property_type: str, sale_type: str = "private",
-               stated_pct: Optional[float] = None, today: Optional[date] = None) -> dict:
+               stated_pct: Optional[float] = None, today: Optional[date] = None, region: str = "flanders") -> dict:
     """Costs on top of the price, for the standard and the only-own-home scenario.
 
     stated_pct: the cost provision the seller publishes (e.g. 0.14 at government sales).
@@ -117,14 +153,27 @@ def total_cost(price: float, property_type: str, sale_type: str = "private",
         scenarios.append({"key": "stated", "label": f"Cost provision stated by the seller ({stated_pct * 100:.0f} %)",
                           "rate": stated_pct, "duties": None, "notary": None,
                           "total": round(price * (1 + stated_pct)), "extra_pct": stated_pct})
+    regional = RULES["regions"].get(region)
+    verified = RULES["regions_verified"] if regional else RULES["verified"]
+    standard = regional["duties_standard"] if regional else RULES["duties_standard"]
     if sale_type in ("auction", "forced_sale") and not stated_pct:
         extra = round(price * RULES["public_sale_extra"])
-        scenarios.append({"key": "public_sale", "label": "Public sale, standard rate", "rate": RULES["duties_standard"],
+        scenarios.append({"key": "public_sale", "label": "Public sale, standard rate", "rate": standard,
                           "duties": None, "notary": None, "total": round(price + extra),
                           "extra_pct": RULES["public_sale_extra"]})
-        note = ("Public sales cost more than private ones: roughly 15 % on top at the 12 % rate. "
+        note = (f"Public sales cost more than private ones: roughly 15 % on top at the {_pct(standard)} rate. "
                 "The sale conditions give the exact percentage.")
-        return {"price": round(price), "scenarios": scenarios, "note": note, "verified": RULES["verified"]}
+        return {"price": round(price), "scenarios": scenarios, "note": note, "verified": verified}
+
+    if regional:
+        rows, note = regional_scenarios(price, property_type, region)
+        for key, label, scale, rate, free in rows:
+            notary = notary_costs(price, scale)
+            duties = round(max(0, price - free) * rate)
+            scenarios.append({"key": key, "label": label, "rate": rate, "duties": duties,
+                              "notary": notary, "total": round(price + duties + notary["total"]),
+                              "extra_pct": round((duties + notary["total"]) / price, 4)})
+        return {"price": round(price), "scenarios": scenarios, "note": note, "verified": verified}
 
     own = own_home_rate(today)
     for key, label, scale, rate in (("duties_standard", "Standard rate (12 %)", "J", RULES["duties_standard"]),
@@ -153,7 +202,7 @@ RENOVATE_CONDITIONS = ("to_renovate", "to_restore")
 
 def extra_costs(property_type: str, price: float, living_area: Optional[float] = None, facades: Optional[int] = None,
                 epc: Optional[str] = None, epc_kwh_m2: Optional[float] = None, heating: Optional[str] = None,
-                condition: Optional[str] = None, rules: dict = EXTRA) -> dict:
+                condition: Optional[str] = None, rules: dict = EXTRA, region: str = "flanders") -> dict:
     """Costs beyond duties and notary, scaled by the property's own facts.
 
     once: mortgage duty (on an assumed 80 % loan) and the renovation the EPC obligation requires;
@@ -179,7 +228,7 @@ def extra_costs(property_type: str, price: float, living_area: Optional[float] =
                   "basis": f"Notary scale {scale.replace('bis', ' bis')} on the loan, admin EUR {admin:.0f}, 21 % VAT, "
                            f"0.3 % mortgage fee on the inscribed sum, EUR {rules['credit_disbursements']:.0f} third parties."})
     area = living_area if property_type in ("house", "apartment") and living_area and living_area > 0 else None
-    if area and epc in rules["renovation_labels"]:
+    if area and region == "flanders" and epc in rules["renovation_labels"]:   # a Flemish duty
         k = "apartment" if property_type == "apartment" else ("house_23" if facades == 2 else "house_4")
         per_m2 = round(rules["renovation_m2"][k] * (1 + rules["renovation_vat"]), 2)
         items.append({"key": "renovation", "period": "within_6_years", "amount": round(per_m2 * area),
@@ -191,8 +240,10 @@ def extra_costs(property_type: str, price: float, living_area: Optional[float] =
     kwh_m2, kwh_source = None, None
     if epc_kwh_m2 is not None:
         kwh_m2, kwh_source = max(0.0, float(epc_kwh_m2)), "listing"
-    elif epc in rules["epc_kwh_m2"]:
-        kwh_m2, kwh_source = float(rules["epc_kwh_m2"][epc]), "label"
+    else:
+        bands = rules["epc_kwh_m2_regions"].get(region, rules["epc_kwh_m2"])
+        if epc in bands:
+            kwh_m2, kwh_source = float(bands[epc]), "label"
     if area and fuel and kwh_m2 is not None:
         final_kwh = kwh_m2 * area / rules["primary_factor"][fuel]
         price_kwh = rules["energy_price"][fuel]

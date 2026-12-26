@@ -278,10 +278,10 @@ test('not comparable: shows the reason', async ({ page, api, open }) => {
 });
 
 test('not covered: shows the API reason', async ({ page, api, open }) => {
-  api.handle(route => json(route, 200, { covered: false, reason: 'Outside the covered provinces (Antwerpen, Limburg, Oost-Vlaanderen, Vlaams-Brabant)' }));
+  api.handle(route => json(route, 200, { covered: false, reason: 'Not a postcode of a Belgian municipality.' }));
   await open(HOUSE_URL, listing());
   await expect(panel(page).locator('.msg-title')).toHaveText('Not covered here');
-  await expect(panel(page)).toContainText('Outside the covered provinces (Antwerpen, Limburg, Oost-Vlaanderen, Vlaams-Brabant)');
+  await expect(panel(page)).toContainText('Not a postcode of a Belgian municipality.');
 });
 
 test('price on request: explains, and asks the API nothing', async ({ page, api, open }) => {
@@ -583,21 +583,26 @@ const EU_MATCHES = ['https://www.bienici.com/annonce/*', 'https://www.imovirtual
   'https://www.spitogatos.gr/en/property/*', 'https://www.spitogatos.gr/aggelia/*', 'https://www.imot.bg/obiava-*',
   'https://www.kyero.com/*/property/*', 'https://www.crozilla.com/nekretnina/*', 'https://www.crozilla.com/*/nekretnina/*', 'https://www.nehnutelnosti.sk/detail/*', 'https://www.etuovi.com/kohde/*',
   'https://www.kv.ee/*', 'https://www.ss.com/msg/*/real-estate/*', 'https://www.buysellcyprus.com/property-for-sale/*', 'https://www.propertymarket.com.mt/view/*'];
+const BE_MATCHES = ['https://www.immoscoop.be/*', 'https://www.biddit.be/*', 'https://immo.notaris.be/*', 'https://immo.notaire.be/*', 'https://www.realo.be/*',
+  'https://www.era.be/*', 'https://www.century21.be/*', 'https://www.trevi.be/*'];
 test('the manifest asks for the minimum', async () => {
   const { readFileSync } = await import('node:fs');
   const manifest = JSON.parse(readFileSync(resolve(EXT, 'manifest.json'), 'utf8'));
   expect(manifest.manifest_version).toBe(3);
-  // Only "storage", for the two on/off switches; no tabs, no scripting, no Immoweb host access.
-  expect(manifest.permissions).toEqual(['storage']);
+  // "storage" for the switches and the watchlist; activeTab + scripting for "Score this page" (one tab, after a click,
+  // no install warning). No tabs, no access to listing sites beyond the content scripts.
+  expect(manifest.permissions).toEqual(['storage', 'activeTab', 'scripting']);
+  expect(manifest.description.length).toBeLessThanOrEqual(132);   // the store's limit
   expect(manifest.optional_permissions).toBeUndefined();
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.16.0');
+  expect(manifest.version).toBe('1.17.0');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
-  for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || /^https:\/\/www\.(idealista\.it\/(\*\/)?immobile|immobiliare\.it\/(\*\/)?annunci)\/\*$/.test(m) || m === 'https://www.zimmo.be/international/*' || EU_MATCHES.includes(m))).toBe(true);
-  for (const m of EU_MATCHES) expect(manifest.content_scripts[2].matches).toContain(m);
-  expect(manifest.content_scripts[1].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
+  for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || /^https:\/\/www\.(idealista\.it\/(\*\/)?immobile|immobiliare\.it\/(\*\/)?annunci)\/\*$/.test(m) || m === 'https://www.zimmo.be/international/*' || EU_MATCHES.includes(m) || BE_MATCHES.includes(m))).toBe(true);
+  for (const m of EU_MATCHES) expect(manifest.content_scripts[3].matches).toContain(m);
+  expect(manifest.content_scripts[1].matches).toEqual(BE_MATCHES);
+  expect(manifest.content_scripts[2].matches).toEqual(['https://www.immoweb.be/nl/zoeken*', 'https://www.immoweb.be/fr/recherche*',
     'https://www.immoweb.be/en/search*']);
 });
 
@@ -634,7 +639,7 @@ function batchAnswer(it: Obj): Obj {
   if (it.asking_price === 291000) return { key: it.key, ...scored({ band: 'fair', score: -0.03, expected_price: 282000 }) };
   if (it.asking_price === 400000) return { key: it.key, ...scored({ band: 'over', score: -0.08, expected_price: 370000 }) };
   if (it.asking_price === 500000) return { key: it.key, ...scored({ band: 'not_comparable', score: null, comparable_reason: 'Invented: too unusual.' }) };
-  if (it.asking_price === 610000) return { key: it.key, covered: false, reason: 'Outside the covered provinces (Antwerpen, Limburg, Oost-Vlaanderen, Vlaams-Brabant)' };
+  if (it.asking_price === 610000) return { key: it.key, covered: false, reason: 'Not a postcode of a Belgian municipality.' };
   return { key: it.key, error: 'invented item error', status: 400 };
 }
 const badge = (page: Page, id: number) => page.locator(`#result_${id} .goingrate-badge`).locator('button.b');
@@ -652,10 +657,10 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.16\.0$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.17\.0$/);
   return p;
 }
-const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on Immoweb/ });
+const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on listing sites/ });
 const switchBadges = (p: Page) => p.getByRole('switch', { name: /Badges on search results/ });
 // The popup's status for the Immoweb tab (opened as a page, the popup's own tab is the active one).
 async function popupStatusForImmowebTab(p: Page): Promise<string | null> {
@@ -840,9 +845,9 @@ test.describe('1.2 refinements', () => {
     await open(HOUSE_URL, listing());
     await expect(big(page)).toHaveText('12% under the going rate');
     const pop = await openPopup(context);
-    await expect(pop.locator('#status')).toHaveText('Open an Immoweb listing or search page');   // its own tab is active
+    await expect(pop.locator('#status')).toHaveText('Open a property listing or an Immoweb search page');   // its own tab is active
     expect(await popupStatusForImmowebTab(pop)).toBe('listing');
-    await expect(pop.locator('#status')).toHaveText('Active on this Immoweb page');
+    await expect(pop.locator('#status')).toHaveText('Active on this page');
     await expect(pop.getByRole('link', { name: 'Going Rate map' })).toHaveAttribute('href', 'https://goingrate.julietous.workers.dev/map/');
     await expect(pop.getByRole('link', { name: 'How this is calculated' })).toHaveAttribute('href', 'https://goingrate.julietous.workers.dev/');
     await expect(pop.locator('body')).toContainText('Not investment advice');
@@ -851,7 +856,7 @@ test.describe('1.2 refinements', () => {
     await switchMain(pop).click();
     await expect(panel(page)).toHaveCount(0);                       // gone without a reload
     await expect(switchBadges(pop)).toBeDisabled();
-    await expect(pop.locator('#status')).toHaveText('Switched off: no panel or badges on Immoweb');
+    await expect(pop.locator('#status')).toHaveText('Switched off: no panel or badges on listings');
     // Only the two switches are stored, nothing else and nothing in local storage.
     const stored = await pop.evaluate(async () => {
       const c = (globalThis as any).chrome;
@@ -883,9 +888,9 @@ test.describe('1.2 refinements', () => {
     await expect(badge(page, 92000001)).toHaveText('−12% under');
     const pop = await openPopup(context);
     expect(await popupStatusForImmowebTab(pop)).toBe('search');
-    await expect(pop.locator('#status')).toHaveText('Active on this Immoweb page');
+    await expect(pop.locator('#status')).toHaveText('Active on this page');
     await switchBadges(pop).click();
-    await expect(pop.locator('#status')).toHaveText('Active on this Immoweb page (badges off)');
+    await expect(pop.locator('#status')).toHaveText('Active on this page (badges off)');
     await page.bringToFront();
     await expect(badge(page, 92000001)).toBeHidden();
     await expect(badge(page, 92000002)).toBeHidden();
@@ -1587,6 +1592,144 @@ test.describe('italy', () => {
   });
 });
 
+// The other Belgian sites (extension 1.17): SYNTHETIC pages, invented homes, with the structure of the real sites (checked on
+// 26 Dec 2026). Each ends with another home under a "similar" heading: none of its facts may end up in the request.
+test.describe('belgium', () => {
+  const doc = (body: string, title = 'Synthetic', ld: Obj | null = null, lang = 'nl') => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${title}</title>
+${ld ? `<script type="application/ld+json">${JSON.stringify(ld)}</script>` : ''}</head><body><nav><a href="#">Te koop</a></nav><main>${body}<p>SECRET-BE-DESCRIPTION</p></main></body></html>`;
+  const others_ = (h: string) => `<section><h2>${h}</h2><div>€ 999.000</div><div>8888 Elders</div><dl><dt>Bewoonbare oppervlakte</dt><dd>999 m²</dd><dt>Bouwjaar</dt><dd>1666</dd></dl></section>`;
+  const dl = (p: [string, string][]) => `<dl>${p.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  const rows = (p: [string, string][]) => `<table><tbody>${p.map(([k, v]) => `<tr><td class="name">${k}</td><td class="value">${v}</td></tr>`).join('')}</tbody></table>`;
+  const serve = (context: BrowserContext, url: string, body: string) =>
+    context.route(url + '**', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body }));
+
+  const CASES: { name: string; url: string; html: string; sent: Obj }[] = [
+    { name: 'Immoscoop', url: 'https://www.immoscoop.be/te-koop/2999-testdorp/1ABCD',
+      html: doc(`<h1>Huis te koop</h1><div>€ 439.000</div>${dl([['Type pand', 'Eengezinswoning'], ['Bewoonbare oppervlakte', '199 m²'], ['Perceeloppervlakte', '541 m²'], ['Bouwjaar', '1974'], ['EPC-score', '417 kWh/(m² jaar)'], ['EPC-label', 'E'], ['Kadastraal inkomen', '€ 1.550']])}${others_('Vergelijkbare panden')}`,
+        'Huis te koop', { '@type': 'House', address: { streetAddress: 'Voorbeeldstraat 58', postalCode: '2999', addressLocality: 'Testdorp' }, geo: { latitude: 50.9, longitude: 4.7 } }),
+      sent: { property_type: 'house', asking_price: 439000, postcode: '2999', locality: 'Testdorp', street: 'Voorbeeldstraat', number: '58', living_area: 199, plot_area: 541, build_year: 1974, epc: 'E', sale_type: 'private', lat: 50.9, lon: 4.7, epc_kwh_m2: 417, cadastral_income: 1550 } },
+    { name: 'Biddit (auction)', url: 'https://www.biddit.be/nl/catalog/detail/999001',
+      html: doc(`<h1>Huis te koop - 4 kamer(s)</h1><p>2999 Testdorp- Voorbeeldstraat 9</p><p>Openbare verkoop</p><div>Huidig bod</div><div>€ 211.000</div>${dl([['Bouwjaar', '1930'], ['Oppervlakte grond', '196 m²'], ['Aantal gevels', '2'], ['Staat van het gebouw', 'Te renoveren']])}`),
+      sent: { property_type: 'house', asking_price: 211000, postcode: '2999', locality: 'Testdorp', street: 'Voorbeeldstraat', number: '9', plot_area: 196, facades: 2, build_year: 1930, sale_type: 'auction', condition: 'to_renovate' } },
+    { name: 'Immo Notaire (French, EPC from the picture, total kWh ignored)', url: 'https://immo.notaire.be/fr/testville-maison/a-vendre/1-rue-inventee-4999-testville/999002',
+      html: doc(`<h1>Maisons</h1><div>115 000 €</div><p>Rue Inventée 146, 4999 Testville</p>${dl([['Type de bien', 'Maison'], ['Surface habitable', '120 m²'], ['Revenu cadastral', '525 €'], ['Consommation totale', '50 658 kWh/an'], ['Consommation spécifique', '307 kWh/m2/an']])}<img src="/assets/PEB_D.png" alt="">`, 'Maison à vendre', null, 'fr'),
+      sent: { property_type: 'house', asking_price: 115000, postcode: '4999', locality: 'Testville', street: 'Rue Inventée', number: '146', living_area: 120, epc: 'D', sale_type: 'private', epc_kwh_m2: 307, cadastral_income: 525 } },
+    { name: 'Realo (English, label in the EPC value)', url: 'https://www.realo.be/en/voorbeeldstraat-7-2999-testdorp/9990003',
+      html: doc(`<h1 class="address">Voorbeeldstraat 7, 2999 Testdorp</h1><p>House for sale</p><ul><li><div class="title">Asking price</div><div class="value"><span hidden>495000</span> € 495.000</div></li></ul>${rows([['Property type', 'House'], ['Habitable area', '140m<sup>2</sup>'], ['Lot size', '60m<sup>2</sup>'], ['EPC value <span></span>', '60kWh/(m<sup>2</sup>/year) (A)'], ['P-Score <a href="#"><i></i></a>', 'B: low'], ['G-Score', 'C: medium']])}`, 'Voorbeeldstraat 7', null, 'en'),
+      sent: { property_type: 'house', asking_price: 495000, postcode: '2999', locality: 'Testdorp', street: 'Voorbeeldstraat', number: '7', living_area: 140, plot_area: 60, epc: 'A', sale_type: 'private', flood_p: 'B', flood_g: 'C', epc_kwh_m2: 60 } },
+    { name: 'ERA (price in the page data only)', url: 'https://www.era.be/nl/te-koop/testdorp/huis/testdorp-woning-met-tuin',
+      html: doc(`<h1>Woning met tuin</h1>${dl([['Bewoonbare oppervlakte', '132 m²'], ['Perceeloppervlakte', '140 m²'], ['Bouwjaar', 'van 1919 tot 1930'], ['Kadastraal inkomen', '€376,00'], ['Verwarmingsmateriaal', 'Gas'], ['EPC', 'E']])}${others_('Andere panden in de buurt')}`,
+        'Woning met tuin', { '@type': 'Residence', address: { streetAddress: 'Voorbeeldstraat 67', postalCode: '2999', addressLocality: 'Testdorp' }, offers: { price: 135000 } }),
+      sent: { property_type: 'house', asking_price: 135000, postcode: '2999', locality: 'Testdorp', street: 'Voorbeeldstraat', number: '67', living_area: 132, plot_area: 140, build_year: 1930, epc: 'E', sale_type: 'private', heating: 'gas', cadastral_income: 376 } },
+    { name: 'Century 21 (values before their labels)', url: 'https://www.century21.be/nl/pand/te-koop/huis/testdorp/aBcDeFgHiJkLmNoP',
+      html: doc(`<h1>Huis te koop in TESTDORP</h1><div>€ 150.000</div><div><div>2</div><div>Gevels</div><div>130 m²</div><div>Oppervlakte grond</div></div><div><div><span>Bewoonbare oppervlakte</span></div><div><span>340 m²</span></div></div><div>Staat</div><div>Te renoveren</div>`,
+        'Huis te koop', { '@type': 'RealEstateListing', address: { streetAddress: 'Voorbeeldstraat 69', postalCode: '2999', addressLocality: 'TESTDORP' }, offers: { price: ' 150.000' } }),
+      sent: { property_type: 'house', asking_price: 150000, postcode: '2999', locality: 'TESTDORP', street: 'Voorbeeldstraat', number: '69', living_area: 340, plot_area: 130, facades: 2, sale_type: 'private', condition: 'to_renovate' } },
+    { name: 'Trevi (a flat never gets the plot of the building)', url: 'https://www.trevi.be/fr/bien/9990005/1/appartement/Testville',
+      html: doc(`<h1>Appartement 3 chambres 320.000 €</h1>${dl([['Superficie habitable', '102 m²'], ['Superficie terrain', '37.18 ares'], ['Code postal', '1999 Testville']])}<img src="/img/peb_d.svg"><img src="/img/peb_d.svg">`, 'Appartement', null, 'fr'),
+      sent: { property_type: 'apartment', asking_price: 320000, postcode: '1999', locality: 'Testville', living_area: 102, epc: 'D', sale_type: 'private' } },
+  ];
+
+  for (const c of CASES) {
+    test(`${c.name}: full panel, exactly these facts are sent, watchlist`, async ({ context, page, api, others }) => {
+      await serve(context, c.url, c.html);
+      await page.goto(c.url);
+      await expect(panel(page).locator('.chip')).toHaveText(/^−12\s?%$/, { timeout: 15_000 });
+      expect(api.calls).toHaveLength(1);
+      expect(api.calls[0].body).toEqual(c.sent);
+      expect(JSON.stringify(api.calls[0])).not.toContain('SECRET-BE');
+      expect(others.filter(u => !/\/(assets|img)\//.test(u))).toEqual([]);
+      const sw = context.serviceWorkers()[0];
+      const read = () => sw.evaluate(async () => ((await (globalThis as any).chrome.storage.local.get('watchlist')).watchlist) || []);
+      await panel(page).locator('button.watch').click();
+      await expect.poll(async () => (await read() as Obj[]).map(e => [e.url, e.price])).toEqual([[c.url, c.sent.asking_price]]);
+    });
+  }
+
+  test('homes for rent, search pages and the rest of these sites get no panel; a refusal page gets no price talk', async ({ context, page, api }) => {
+    const rent = 'https://www.trevi.be/fr/bien/9990006/1/appartement/Testville';
+    await serve(context, rent, doc('<h1>Appartement à louer 950 €</h1><p>1999 Testville</p>', 'Appartement à louer', null, 'fr'));
+    const search = 'https://www.realo.be/en/search/house/for-sale/testdorp-2999';
+    await serve(context, search, doc('<h1>Houses for sale</h1><div>€ 300.000</div><div>2999 Testdorp</div>', 'Search'));
+    for (const u of [rent, search]) { await page.goto(u); await page.waitForTimeout(1500); await expect(panel(page), u).toHaveCount(0); }
+    const blocked = 'https://www.realo.be/en/voorbeeldstraat-8-2999-testdorp/9990008';
+    await serve(context, blocked, '<!doctype html><title>403</title><h1>403 Forbidden</h1>');
+    await page.goto(blocked);
+    await expect(panel(page)).toContainText('Listing details not found', { timeout: 15_000 });
+    expect(api.calls).toHaveLength(0);
+  });
+
+  test('a page that fills in late, then moves to another listing without loading: each is read once it is there', async ({ context, page, api }) => {
+    const a = 'https://www.biddit.be/nl/catalog/detail/999010', b = 'https://www.biddit.be/nl/catalog/detail/999011';
+    const home = (price: string) => `<h1>Huis te koop</h1><p>2999 Testdorp- Voorbeeldstraat 9</p><p>Uit de hand</p><div>${price}</div><div>Bewoonbare oppervlakte</div><div>120 m²</div>`;
+    await serve(context, a, `<!doctype html><html><head><title>Biddit</title></head><body><main></main><script>setTimeout(() => { document.querySelector('main').innerHTML = ${JSON.stringify(home('€ 300.000'))}; }, 1200)</script></body></html>`);
+    await page.goto(a);
+    await expect.poll(() => api.calls.map(c => c.body.asking_price), { timeout: 15_000 }).toEqual([300000]);
+    await page.evaluate(([url, html]) => { history.pushState({}, '', url); setTimeout(() => { document.querySelector('main')!.innerHTML = html; }, 1200); }, [b, home('€ 410.000')]);
+    await expect.poll(() => api.calls.map(c => c.body.asking_price), { timeout: 15_000 }).toEqual([300000, 410000]);
+  });
+
+  test('reading numbers and areas', async () => {
+    const { readFileSync } = await import('node:fs');
+    const vm = await import('node:vm');
+    const box: Obj = {};
+    for (const f of ['extract', 'belgium']) vm.runInNewContext(readFileSync(resolve(EXT, 'src', `${f}.js`), 'utf8'), { globalThis: box, URL });
+    const B = box.GoingRateBelgium;
+    for (const [s, v] of [['1.234', 1234], ['50 658', 50658], ['376,00', 376], ['132.00', 132], ['1.250.000', 1250000], ['12.5', 12.5], ['x', null]] as const) expect(B.number(s), s).toBe(v);
+    for (const [s, v] of [['199 m²', 199], ['140m2', 140], ['ca. 3724 m²', 3724], ['37.18 ares', 3718], ['5a 41ca', 541], ['1 ha 20 a', 12000], ['1.074 m²', 1074], ['18.7 m', null], ['541', null], ['3 slaapkamers', null]] as const) expect(B.area(s), s).toBe(v);
+    expect(B.parseListingUrl('https://www.immoscoop.be/zoeken/te-koop')).toBeNull();
+    expect(B.parseListingUrl('https://www.some-agency.be/te-koop/huis/1')).toBeNull();   // only after a click
+  });
+
+  test('"Score this page": any other Belgian site, after a click, that page only', async ({}, testInfo) => {
+    // The browser gives access to the tab in front when the user clicks the toolbar button (activeTab). A test cannot click
+    // there, so this copy of the extension gets that access from its manifest; everything else is the real thing.
+    const fs = await import('node:fs');
+    const dir = testInfo.outputPath('ext');
+    fs.cpSync(EXT, dir, { recursive: true });
+    const manifest = JSON.parse(fs.readFileSync(resolve(dir, 'manifest.json'), 'utf8'));
+    manifest.host_permissions = ['https://*/*'];
+    fs.writeFileSync(resolve(dir, 'manifest.json'), JSON.stringify(manifest));
+    const context = await chromium.launchPersistentContext(testInfo.outputPath('profile'), { channel: EXT_CHANNEL, headless: true,
+      args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`] });
+    try {
+      const sent: Obj[] = [];
+      await context.route(u => u.protocol === 'https:', r => r.abort());
+      await context.route(isApi, r => { sent.push(r.request().postDataJSON()); return json(r, 200, scored()); });
+      const home = doc(`<h1>€849.000</h1><p>€865.980 incl. 2% registratierechten</p><p>€950.880 incl. 12% registratierechten</p><p>Voorbeeldstraat 2, 2999 TESTDORP</p>
+        <p>Bouwjaar 2024</p><p>Grond Oppervlakte 547m²</p><p>Totale Oppervlakte 366m²</p><p>Verwarming Warmtepomp</p><p>EPC Label A</p><p>Energieprestatie 8 kWh/m²jaar</p><p>Overstromingsgevoeligheid P Score Klasse B</p>`, 'Huis te koop in Testdorp');
+      const list = doc([1, 2, 3, 4].map(i => `<h2>Huis ${i}</h2><div>€ ${i}50.000</div><div>2999 Testdorp</div><div>${i}00 m² bewoonbaar</div>`).join(''), 'Te koop');
+      const dutch = doc('<h1>Huis te koop</h1><div>€ 400.000</div><p>Voorbeeldstraat 2, 1234 AB Testdam</p><p>Woonoppervlakte 100 m²</p>', 'Huis te koop');
+      const pages: Obj = { 'https://www.agency-invented.be/kopen/huis-1': home, 'https://www.agency-invented.be/kopen': list, 'https://www.makelaar-invented.nl/huis': dutch };
+      for (const [u, h] of Object.entries(pages)) await context.route(u, r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: h }));
+      const [sw] = context.serviceWorkers().length ? context.serviceWorkers() : [await context.waitForEvent('serviceworker')];
+      const ask = async (url: string) => {
+        const page = await context.newPage();
+        await page.goto(url);
+        await page.waitForTimeout(1200);
+        await expect(panel(page)).toHaveCount(0);                       // nothing before the click
+        const tab = await sw.evaluate(async u => { const t = (await (globalThis as any).chrome.tabs.query({})).find((x: any) => x.url === u); return { id: t.id, url: t.url }; }, url);
+        const pop = await context.newPage();
+        await pop.addInitScript(t => { const c = (globalThis as any).chrome; if (c?.tabs) c.tabs.query = (_: unknown, cb: (x: unknown[]) => void) => cb([t]); }, tab);
+        await pop.goto(`chrome-extension://${new URL(sw.url()).host}/popup/popup.html`);
+        await Promise.all([pop.waitForEvent('close'), pop.getByRole('button', { name: 'Score this page' }).click()]);
+        return page;
+      };
+      const page = await ask('https://www.agency-invented.be/kopen/huis-1');
+      await expect(panel(page).locator('.chip')).toHaveText(/^−12\s?%$/, { timeout: 15_000 });
+      await expect(panel(page)).toContainText('onder de marktprijs');   // the page is Dutch
+      expect(sent).toEqual([{ property_type: 'house', asking_price: 849000, postcode: '2999', locality: 'TESTDORP', street: 'Voorbeeldstraat', number: '2', living_area: 366,
+        plot_area: 547, build_year: 2024, epc: 'A', sale_type: 'private', flood_p: 'B', epc_kwh_m2: 8, heating: 'heat_pump' }]);
+      await page.evaluate(() => history.pushState({}, '', '/kopen/huis-2'));
+      await expect(panel(page)).toHaveCount(0);                         // the click was for that page only
+      for (const u of ['https://www.agency-invented.be/kopen', 'https://www.makelaar-invented.nl/huis']) {
+        await expect(panel(await ask(u)), u).toContainText('Gegevens niet gevonden', { timeout: 15_000 });
+      }
+      expect(sent).toHaveLength(1);
+    } finally { await context.close(); }
+  });
+});
+
 // The other euro countries (extension 1.15): SYNTHETIC pages with the structure of the real sites (checked live on 25 Dec 2026;
 // Idealista.pt could not be opened then and uses the page structure of Idealista in Spain and Italy).
 test.describe('europe', () => {
@@ -2062,6 +2205,9 @@ test.describe('languages', () => {
     expect(I.langFromUrl('https://www.kyero.com/sv/property/96000001-hus')).toBe('en');
     expect(I.langFromUrl('https://www.etuovi.com/kohde/96000001')).toBe('en');
     expect(I.pct(0.054, false, 'de')).toMatch(/^5,4\s%$/);
+    expect(I.langFromUrl('https://www.immoscoop.be/te-koop/3500-x/1ABCD')).toBe('nl');
+    expect(I.langFromUrl('https://www.realo.be/fr/rue-x-1-1000-bruxelles/1')).toBe('fr');
+    expect(I.langFromUrl('https://immo.notaire.be/de/x/zu-verkaufen/y/1')).toBe('de');
     expect(I.langFromUrl('https://example.test/fr/')).toBeNull();
     expect(I.guideUrl('en')).toBe(SITE);
     expect(I.guideUrl('nl')).toBe(`${SITE}?lang=nl`);
@@ -2180,7 +2326,7 @@ test.describe('languages', () => {
       expect(await p.evaluate(() => (globalThis as any).chrome.i18n.getUILanguage())).toMatch(/^fr/);
       await expect(p.locator('html')).toHaveAttribute('lang', 'fr');
       await expect(p.locator('#status')).toHaveText('Ouvrez une annonce ou une recherche Immoweb');
-      await expect(p.getByRole('switch', { name: /Going Rate sur Immoweb/ })).toBeChecked();
+      await expect(p.getByRole('switch', { name: /Going Rate sur les sites immobiliers/ })).toBeChecked();
       await expect(p.getByRole('link', { name: 'Carte Going Rate' })).toHaveAttribute('href', `${SITE}map/`);
       await expect(p.getByRole('link', { name: 'Comment c’est calculé' })).toHaveAttribute('href', `${SITE}?lang=fr`);
       await expect(p.locator('#wl-empty')).toContainText('Cliquez sur ☆');

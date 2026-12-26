@@ -2,6 +2,7 @@
 
   fetch-statbel          download the Statbel file and write data/statbel_sales.csv
   fetch-municipalities   download VRBG2025 boundaries and write data/municipalities.*
+  fetch-rest             write data/municipalities_rest.json (West-Vlaanderen, Brussels, Wallonia; scoring only)
   etl                    try the Python reference collector for real listings (prints, stores nothing)
   export [out_dir]       write worker/model.json (Statbel going rates and settings; no listings)
   test-fixture           write tests/fixtures/live.json: synthetic, live-shaped test listings (tests only)
@@ -27,6 +28,9 @@ def main(argv: list[str]) -> int:
     elif cmd == "fetch-municipalities":
         from .adapters import vlaanderen
         print("municipalities:", vlaanderen.fetch_municipalities(DATA_DIR))
+    elif cmd == "fetch-rest":
+        from .adapters import belgium
+        print("municipalities:", belgium.fetch_rest(DATA_DIR / "municipalities_rest.json"))
     elif cmd == "etl":
         from .adapters.sources import extract_all_sources        # prints only; nothing written to disk
         items, reports = extract_all_sources()

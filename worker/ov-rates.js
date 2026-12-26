@@ -14,7 +14,7 @@ const BASE_RATE = 0.0397;
 // Indexation coefficient per tax year, from the same vlaanderen.be page (checked 16 Dec 2026).
 const INDEX = { 2024: 2.1763, 2025: 2.2446, 2026: 2.3 };
 // NIS prefix -> province name as written in the file.
-const PROVINCE = [['1', 'Antwerpen'], ['23', 'Vlaams-Brabant'], ['24', 'Vlaams-Brabant'], ['4', 'Oost-Vlaanderen'], ['7', 'Limburg']];
+const PROVINCE = [['1', 'Antwerpen'], ['3', 'West-Vlaanderen'], ['23', 'Vlaams-Brabant'], ['24', 'Vlaams-Brabant'], ['4', 'Oost-Vlaanderen'], ['7', 'Limburg']];
 
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)|\*/g, '')
   .toLowerCase().replace(/[^a-z]+/g, ' ').replace(/ gedifferen.*$/, '').replace(/^scherpenheuvel zich$/, 'scherpenheuvel zichem').trim();

@@ -73,6 +73,9 @@ export function parseDeadline(value) {
   return { ms: local - offMin * 60000 + frac, y, mo, d, h, mi };
 }
 
+// flanders, brussels or wallonia, from the first digits of the NIS code (geo.py region_of).
+export const regionOf = nis => (/^21/.test(nis) ? 'brussels' : /^(25|[5689])/.test(nis) ? 'wallonia' : 'flanders');
+
 const pad = n => String(n).padStart(2, '0');
 const fmtDate = t => `${pad(t.d)} ${MONTHS[t.mo - 1]} ${t.y}`;                // %d %b %Y
 const fmtDateTime = t => `${fmtDate(t)} ${pad(t.h)}:${pad(t.mi)}`;          // %d %b %Y %H:%M
@@ -133,7 +136,27 @@ function ownHomeRate(today, rules) {
   return rules.duties_own_home;
 }
 
-export function totalCost(price, propertyType, saleType = 'private', statedPct = null, rules, today = null) {
+const pctText = rate => `${pyRound(rate * 100, 4)} %`;
+// Wallonia and Brussels: [key, label, notary scale, rate, duty-free part] rows and the note under them.
+function regionalScenarios(price, propertyType, region, r) {
+  const std = r.duties_standard;
+  const rows = [['duties_standard', `Standard rate (${pctText(std)})`, 'J', std, 0]];
+  if (region === 'wallonia') {
+    rows.push(['duties_own_home', `Only own home (${pctText(r.duties_own_home)})`, 'Jbis', r.duties_own_home, 0]);
+    return [rows, 'Estimate. The 3 % rate needs conditions (only home, full ownership, live there for 3 years); it also '
+      + 'covers building land for that home. New builds pay VAT instead.'];
+  }
+  const [free, limit] = r.abatement[propertyType === 'land' ? 'land' : 'home'];
+  const eur = n => `€${n.toLocaleString('en-US')}`;
+  if (price <= limit) rows.push(['duties_own_home', `Own home (${pctText(std)}, first ${eur(free)} free)`, 'Jbis', std, free]);
+  return [rows, `Estimate. In Brussels the first ${eur(free)} is free of duty for your own home, up to a price of ${eur(limit)} `
+    + 'and with conditions (only home, live there). New builds pay VAT instead.'];
+}
+
+export function totalCost(price, propertyType, saleType = 'private', statedPct = null, rules, today = null, region = 'flanders') {
+  const regional = (rules.regions || {})[region];
+  const verified = regional ? rules.regions_verified : rules.verified;
+  const standard = regional ? regional.duties_standard : rules.duties_standard;
   const scenarios = [];
   if (statedPct) {
     scenarios.push({ key: 'stated', label: `Cost provision stated by the seller (${pyRound(statedPct * 100)} %)`,
@@ -141,11 +164,21 @@ export function totalCost(price, propertyType, saleType = 'private', statedPct =
   }
   if ((saleType === 'auction' || saleType === 'forced_sale') && !statedPct) {
     const extra = pyRound(price * rules.public_sale_extra);
-    scenarios.push({ key: 'public_sale', label: 'Public sale, standard rate', rate: rules.duties_standard,
+    scenarios.push({ key: 'public_sale', label: 'Public sale, standard rate', rate: standard,
       duties: null, notary: null, total: pyRound(price + extra), extra_pct: rules.public_sale_extra });
-    const note = 'Public sales cost more than private ones: roughly 15 % on top at the 12 % rate. '
+    const note = `Public sales cost more than private ones: roughly 15 % on top at the ${pctText(standard)} rate. `
       + 'The sale conditions give the exact percentage.';
-    return { price: pyRound(price), scenarios, note, verified: rules.verified };
+    return { price: pyRound(price), scenarios, note, verified };
+  }
+  if (regional) {
+    const [rows, note] = regionalScenarios(price, propertyType, region, regional);
+    for (const [key, label, scale, rate, free] of rows) {
+      const notary = notaryCosts(price, scale, rules);
+      const duties = pyRound(Math.max(0, price - free) * rate);
+      scenarios.push({ key, label, rate, duties, notary, total: pyRound(price + duties + notary.total),
+        extra_pct: pyRound((duties + notary.total) / price, 4) });
+    }
+    return { price: pyRound(price), scenarios, note, verified };
   }
   const own = ownHomeRate(today, rules);
   for (const [key, label, scale, rate] of [['duties_standard', 'Standard rate (12 %)', 'J', rules.duties_standard],
@@ -170,7 +203,7 @@ const RENOVATE_CONDITIONS = ['to_renovate', 'to_restore'];
 const fixed = (x, nd) => pyRound(x, nd).toFixed(nd);
 
 // Costs beyond duties and notary, scaled by the property's own facts (costs.py extra_costs).
-export function extraCosts(propertyType, price, livingArea, facades, epc, epcKwhM2, heating, condition, rules) {
+export function extraCosts(propertyType, price, livingArea, facades, epc, epcKwhM2, heating, condition, rules, region = 'flanders') {
   const items = [];
   const loan = price * rules.mortgage_ltv;
   const secured = loan * (1 + rules.mortgage_accessories);
@@ -190,7 +223,7 @@ export function extraCosts(propertyType, price, livingArea, facades, epc, epcKwh
     basis: `Notary scale ${scale.replace('bis', ' bis')} on the loan, admin EUR ${fixed(admin, 0)}, 21 % VAT, `
       + `0.3 % mortgage fee on the inscribed sum, EUR ${fixed(rules.credit_disbursements, 0)} third parties.` });
   const area = (propertyType === 'house' || propertyType === 'apartment') && livingArea && livingArea > 0 ? livingArea : null;
-  if (area && rules.renovation_labels.includes(epc)) {
+  if (area && region === 'flanders' && rules.renovation_labels.includes(epc)) {   // a Flemish duty
     const k = propertyType === 'apartment' ? 'apartment' : (facades === 2 ? 'house_23' : 'house_4');
     const perM2 = pyRound(rules.renovation_m2[k] * (1 + rules.renovation_vat), 2);
     items.push({ key: 'renovation', period: 'within_6_years', amount: pyRound(perM2 * area),
@@ -200,9 +233,10 @@ export function extraCosts(propertyType, price, livingArea, facades, epc, epcKwh
         + `(${rules.renovation_source}, figures for label F).` });
   }
   const fuel = heating == null ? 'gas' : HEATING_FUEL[heating];
+  const bands = (rules.epc_kwh_m2_regions || {})[region] || rules.epc_kwh_m2;
   let kwhM2 = null, kwhSource = null;
   if (epcKwhM2 !== null && epcKwhM2 !== undefined) { kwhM2 = Math.max(0, Number(epcKwhM2)); kwhSource = 'listing'; }
-  else if (epc && Object.prototype.hasOwnProperty.call(rules.epc_kwh_m2, epc)) { kwhM2 = rules.epc_kwh_m2[epc]; kwhSource = 'label'; }
+  else if (epc && Object.prototype.hasOwnProperty.call(bands, epc)) { kwhM2 = bands[epc]; kwhSource = 'label'; }
   if (area && fuel && kwhM2 !== null) {
     const finalKwh = kwhM2 * area / rules.primary_factor[fuel];
     const priceKwh = rules.energy_price[fuel];
@@ -233,6 +267,11 @@ function allIn(costs, extra, area) {
 }
 
 // ---------------------------------------------------------------- flags.py
+// Wallonia and Brussels have no renovation duty for buyers like the Flemish one (checked 26 Dec 2026).
+const EPC_PLANS = {
+  wallonia: 'Wallonia has no renovation duty for buyers yet, but plans one for homes bought from 2028. Budget for the works.',
+  brussels: 'Brussels wants every home at label E or better by 2033. Budget for the works.',
+};
 const areaOf = l => (l.property_type === 'land' ? l.plot_area : l.living_area);
 const unbuildable = z => typeof z === 'string' && Object.prototype.hasOwnProperty.call(UNBUILDABLE_ZONES, z);
 const isPlotOnly = l =>Boolean(l.property_type === 'house' && !l.living_area && l.plot_area);
@@ -260,6 +299,7 @@ export function riskFlags(l, score, confidence, fallback, now) {
   const flags = [];
   const add = (code, level, title, detail) => flags.push({ code, level, title, detail });
   const deadline = parseDeadline(l.deadline);
+  const region = regionOf(l.nis);
 
   // --- zoning
   const zoneLabel = l.zoning_name ? ` (${l.zoning_name})` : '';
@@ -293,7 +333,8 @@ export function riskFlags(l, score, confidence, fallback, now) {
     add('flood_score', worst === 'D' ? 'high' : 'medium', `Flood score ${worst}`,
       `Parcel score ${l.flood_p || '-'}, building score ${l.flood_g || '-'}.`);
   } else if (worst === null && !l.flood_zone) {
-    add('flood', 'low', 'Flood scores not given', 'Every listing must state the P-score (and G-score); ask for them.');
+    if (region === 'flanders') add('flood', 'low', 'Flood scores not given', 'Every listing must state the P-score (and G-score); ask for them.');
+    else add('flood', 'low', 'Flood risk not checked', 'Look up the address on the regional flood map and ask about past floods.');
   }
 
   // --- EPC and renovation obligation (residential only)
@@ -301,10 +342,12 @@ export function riskFlags(l, score, confidence, fallback, now) {
     const epc = l.epc ?? null;
     if (epc === null) {
       add('epc', 'medium', 'No EPC label', 'Every listing must show the EPC label. Ask for it before you bid.');
+    } else if (region !== 'flanders' && (epc === 'E' || epc === 'F' || epc === 'G')) {
+      add('epc', epc === 'E' ? 'low' : 'medium', `Poor energy label (EPC ${epc})`, EPC_PLANS[region]);
     } else if (epc === 'E' || epc === 'F' || epc === 'G') {
       add('renovation', 'high', `Renovation obligation (EPC ${epc})`,
         'A buyer of a home with label E or F must renovate it to label D or better within 6 years of the deed (fines of €500–5,000).');
-    } else if (epc === 'D') {
+    } else if (epc === 'D' && region === 'flanders') {
       add('epc', 'low', 'EPC D', 'No renovation obligation, but energy costs are above average.');
     }
     if (l.build_year && l.build_year < 1946 && (epc === null || epc === 'E' || epc === 'F' || epc === 'G')) {
@@ -385,6 +428,10 @@ export function riskFlags(l, score, confidence, fallback, now) {
       ? `Few recent sales here; the going rate leans on ${where}.`
       : 'Few recent sales here; treat the score as indicative.');
   }
+  if (region !== 'flanders' && score !== null) {
+    add('region', 'low', 'Rougher estimate outside Flanders',
+      'Prices come from local sales, but the corrections for size, energy label and age were set for Flemish homes.');
+  }
   if (l.location_precision !== 'address') {
     add('location', 'low', 'Approximate location', 'The pin shows the street or municipality, not the exact address.');
   }
@@ -448,7 +495,9 @@ export function scoreListing(listing, model, now = new Date()) {
   const muni = municipality(model, l.nis);
   const base = l.property_type === 'other' ? null : (muni && muni[key]) || null;
   let reason = comparability(l);
-  const confidence = plotOnly ? 'low' : (base ? base.confidence : 'low');
+  const region = regionOf(l.nis);
+  let confidence = plotOnly ? 'low' : (base ? base.confidence : 'low');
+  if (region !== 'flanders' && confidence === 'high') confidence = 'medium';   // the corrections were set for Flemish homes
   const fallback = base ? base.fallback : 'province';
 
   let expectedSold = null, expected = null, score = null;
@@ -495,10 +544,10 @@ export function scoreListing(listing, model, now = new Date()) {
     && (l.sale_type === 'auction' || l.price_kind === 'minimum_bid' || l.price_kind === 'starting_bid');
   const costPrice = useExpected ? expected : l.asking_price;
   const today = new Date(nowMs(now)).toISOString().slice(0, 10);
-  const costs = totalCost(costPrice, l.property_type, l.sale_type, l.cost_pct ?? null, method.costs, today);
+  const costs = totalCost(costPrice, l.property_type, l.sale_type, l.cost_pct ?? null, method.costs, today, region);
   costs.basis = useExpected ? 'expected' : 'asking';
   const extra = extraCosts(l.property_type, costPrice, l.living_area ?? null, l.facades ?? null, l.epc ?? null,
-    l.epc_kwh_m2 ?? null, l.heating ?? null, l.condition ?? null, method.costs.extra);
+    l.epc_kwh_m2 ?? null, l.heating ?? null, l.condition ?? null, method.costs.extra, region);
   extra.all_in = allIn(costs, extra, plotOnly ? null : areaOf(l));
   costs.extra = extra;
 

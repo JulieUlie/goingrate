@@ -1,6 +1,6 @@
 // Toolbar popup: the two switches (saved in chrome.storage.sync, settings only) and a short status for
-// the active tab. The status comes from asking our own content script in that tab; the popup never reads
-// the tab's address or content, so no "tabs" permission is needed.
+// the active tab. The status comes from asking our own content script in that tab. Where none runs, "Score this page"
+// starts one there: the browser allows that for the tab in front only, because the user clicked (activeTab).
 (function () {
   'use strict';
   const S = globalThis.GoingRateSettings;
@@ -11,6 +11,9 @@
   const $ = id => document.getElementById(id);
   const swEnabled = $('sw-enabled'), swBadges = $('sw-badges'), status = $('status');
   let settings = Object.assign({}, S.DEFAULTS);
+  let tab = null;    // {id, url} of the active tab when it is an ordinary web page
+  let failed = false;
+  const ASK_FILES = ['i18n', 'extract', 'belgium', 'settings', 'watchlist', 'net', 'styles', 'panel', 'content'].map(f => `src/${f}.js`);
   let page = null;   // 'listing' | 'search' | null (what our content script in the active tab answered)
 
   try { $('ver').textContent = `v${chrome.runtime.getManifest().version}`; } catch { /* not in the extension */ }
@@ -24,7 +27,8 @@
     if (!settings.enabled) text = t('popup.status.off');
     else if (page === 'search' && !settings.badges) text = t('popup.status.badgesOff');
     else if (page) text = t('popup.status.active');
-    else text = t('popup.status.idle');
+    else text = t(failed ? 'popup.askFailed' : 'popup.status.idle');
+    $('ask').hidden = !(settings.enabled && !page && tab);
     status.textContent = text;
     status.classList.toggle('on', !!(settings.enabled && page && (page === 'listing' || settings.badges)));
   }
@@ -46,6 +50,20 @@
     return page;
   }
 
+  $('ask-btn').addEventListener('click', async () => {
+    const btn = $('ask-btn');
+    btn.disabled = true;
+    try {
+      const target = { tabId: tab.id };
+      await chrome.scripting.executeScript({ target, func: href => { globalThis.__goingRateAsked = href; }, args: [tab.url] });
+      await chrome.scripting.executeScript({ target, files: ASK_FILES });
+      failed = false;
+      window.close();                    // the panel is on the page now
+    } catch { failed = true; }           // e.g. the browser's own pages and its extension store
+    btn.disabled = false;
+    render();
+  });
+
   swEnabled.addEventListener('change', () => { settings.enabled = swEnabled.checked; render(); S.set({ enabled: settings.enabled }); });
   swBadges.addEventListener('change', () => { settings.badges = swBadges.checked; render(); S.set({ badges: settings.badges }); });
   S.onChange(s => { settings = s; render(); });
@@ -56,7 +74,9 @@
     try {
       chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
         void chrome.runtime.lastError;
-        showStatusFor(tabs && tabs[0] ? tabs[0].id : null);
+        const a = tabs && tabs[0];
+        tab = a && /^https:\/\//.test(a.url || '') ? { id: a.id, url: a.url } : null;
+        showStatusFor(a ? a.id : null);
       });
     } catch { /* no tabs API */ }
   });

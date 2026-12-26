@@ -11,6 +11,7 @@ import re
 from datetime import datetime, timezone
 from typing import Optional
 
+from ..geo import region_of
 from ..models import Flag, Listing
 
 UNBUILDABLE_ZONES = {
@@ -27,6 +28,11 @@ ZONING_NOTE = "From the gewestplan/RUP map of Departement Omgeving; informative,
 PRIORITY = ["scam", "zoning", "ownership", "regulated", "forced_sale", "flood", "flood_score", "renovation", "auction",
             "low_price", "public_sale", "deadline", "vacancy", "epc"]
 LEVEL_ORDER = {"info": 0, "low": 1, "medium": 2, "high": 3}
+# Wallonia and Brussels have no renovation duty for buyers like the Flemish one (checked 26 Dec 2026).
+EPC_PLANS = {
+    "wallonia": "Wallonia has no renovation duty for buyers yet, but plans one for homes bought from 2028. Budget for the works.",
+    "brussels": "Brussels wants every home at label E or better by 2033. Budget for the works.",
+}
 BIDDIT_PHASES = ("announced", "bidding", "closed")   # phases of a notarial online auction (Biddit)
 SCAM_WORDS = re.compile(r"whats\s?app|western union|moneygram|deposit before|voorschot|crypto|abroad|buitenland", re.I)
 
@@ -59,6 +65,7 @@ def comparability(listing: Listing) -> Optional[str]:
 def risk_flags(listing: Listing, score: Optional[float], confidence: str,
                fallback: str, now: Optional[datetime] = None) -> list[Flag]:
     now = now or datetime.now(timezone.utc)
+    region = region_of(listing.nis)
     flags: list[Flag] = []
     add = lambda *a: flags.append(Flag(*a))
 
@@ -91,16 +98,21 @@ def risk_flags(listing: Listing, score: Optional[float], confidence: str,
         add("flood_score", "high" if worst == "D" else "medium", f"Flood score {worst}",
             f"Parcel score {listing.flood_p or '-'}, building score {listing.flood_g or '-'}.")
     elif worst is None and not listing.flood_zone:
-        add("flood", "low", "Flood scores not given", "Every listing must state the P-score (and G-score); ask for them.")
+        if region == "flanders":
+            add("flood", "low", "Flood scores not given", "Every listing must state the P-score (and G-score); ask for them.")
+        else:
+            add("flood", "low", "Flood risk not checked", "Look up the address on the regional flood map and ask about past floods.")
 
     # --- EPC and renovation obligation (residential only)
     if listing.property_type != "land":
         if listing.epc is None:
             add("epc", "medium", "No EPC label", "Every listing must show the EPC label. Ask for it before you bid.")
+        elif region != "flanders" and listing.epc in ("E", "F", "G"):
+            add("epc", "low" if listing.epc == "E" else "medium", f"Poor energy label (EPC {listing.epc})", EPC_PLANS[region])
         elif listing.epc in ("E", "F", "G"):
             add("renovation", "high", f"Renovation obligation (EPC {listing.epc})",
                 "A buyer of a home with label E or F must renovate it to label D or better within 6 years of the deed (fines of €500–5,000).")
-        elif listing.epc == "D":
+        elif listing.epc == "D" and region == "flanders":
             add("epc", "low", "EPC D", "No renovation obligation, but energy costs are above average.")
         if listing.build_year and listing.build_year < 1946 and listing.epc in (None, "E", "F", "G"):
             add("age", "low", f"Built in {listing.build_year}", "Budget for roof, wiring and asbestos checks.")
@@ -173,6 +185,9 @@ def risk_flags(listing: Listing, score: Optional[float], confidence: str,
         add("thin_data", "low", "Thin price data",
             f"Few recent sales here; the going rate leans on {where}." if fallback != "none"
             else "Few recent sales here; treat the score as indicative.")
+    if region != "flanders" and score is not None:
+        add("region", "low", "Rougher estimate outside Flanders",
+            "Prices come from local sales, but the corrections for size, energy label and age were set for Flemish homes.")
     if listing.location_precision != "address":
         add("location", "low", "Approximate location", "The pin shows the street or municipality, not the exact address.")
 

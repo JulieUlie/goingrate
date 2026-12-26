@@ -1,16 +1,17 @@
-// Going Rate for Immoweb, content script. Runs only on the Immoweb listing page the user opened:
-// reads that page's facts (extract.js), asks the Going Rate API for a score and shows the panel.
+// Going Rate, content script for Belgium. Runs only on the listing page the user opened, on Immoweb (extract.js) and the
+// other Belgian sites (belgium.js), or on the page they asked to score from the popup: reads that page's facts, asks the Going Rate API for a score and shows the panel.
 // No crawling, no other pages. Scores live in memory for this tab only; a listing is stored only when
 // the user adds it to the watchlist (watchlist.js, this browser only). The toolbar switch (settings.js)
 // hides and shows the panel live.
 (function () {
   'use strict';
-  if (globalThis.__goingRateContentLoaded) return;
+  // The popup may ask again on a page where this script already runs (the site moved to another listing).
+  if (globalThis.__goingRateContentLoaded) { if (globalThis.__goingRateRerun) globalThis.__goingRateRerun(); return; }
   globalThis.__goingRateContentLoaded = true;
 
   const API = 'https://goingrate.julietous.workers.dev/api/score';
   const TIMEOUT_MS = 15000;
-  const X = globalThis.GoingRateExtract;
+  const X = globalThis.GoingRateBelgium || globalThis.GoingRateExtract;
   const P = globalThis.GoingRatePanel;
   const N = globalThis.GoingRateNet;
   const S = globalThis.GoingRateSettings;
@@ -139,7 +140,8 @@
     const my = ++runId;
     lastHref = location.href;
     if (!enabled) { removePanel(); return; }
-    const ex = X.extract(document, lastHref);
+    const ex = X.settle ? await X.settle(document, lastHref) : X.extract(document, lastHref);
+    if (my !== runId || !enabled) return;             // moved on, or switched off while the page was filling in
     if (ex.status === 'not_listing' || ex.status === 'not_for_sale') { removePanel(); return; }
 
     const p = ensurePanel();
@@ -180,6 +182,7 @@
     if (info && shownFor && info.id === shownFor && panel) { lastHref = href; return; }   // same listing (#photos, ?query)
     run(false);
   }
+  globalThis.__goingRateRerun = () => run(false);
   window.addEventListener('popstate', onUrlMaybeChanged);
   window.addEventListener('hashchange', onUrlMaybeChanged);
   if (globalThis.navigation && typeof navigation.addEventListener === 'function') {

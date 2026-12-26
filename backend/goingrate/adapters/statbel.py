@@ -3,7 +3,8 @@
 Dataset: "Verkopen vastgoed volgens aard in de verkoopsakte - Belgie"
 https://statbel.fgov.be/nl/open-data/verkopen-vastgoed-volgens-aard-de-verkoopsakte-belgie
 Licence: CC BY 4.0. Attribution: "Source: Statbel (Directorate-General Statistics -
-Statistics Belgium)". We filter the file to Flanders and keep only the columns we use.
+Statistics Belgium)". We keep every municipality and province (plus the Brussels Region, which has no
+province) and only the columns we use.
 
 The file gives the number of sales and the 25th/50th/75th percentile of the total price per
 municipality, type and period. There is no price per m2 and no building land. Medians are
@@ -18,7 +19,6 @@ import zipfile
 from pathlib import Path
 from typing import Iterable
 
-from ..config import INCLUDED_PROVINCES
 from ..models import PriceStat
 from .vlaanderen import USER_AGENT
 
@@ -33,12 +33,7 @@ FIRST_YEAR = 2022            # enough history for trends; keeps the extract smal
 CSV_FIELDS = ["nis", "key", "period", "n", "median"]
 
 
-def _province(nis: str) -> str:
-    return {"1": "10000", "3": "30000", "4": "40000", "7": "70000"}.get(nis[0], "20001")
-
-
-def is_flemish_municipality(nis: str) -> bool:
-    return nis[0] in "1347" or nis[:2] in ("23", "24")
+BRUSSELS_REGION = "04000"
 
 
 def _key(type_nl: str) -> str | None:
@@ -54,8 +49,7 @@ def parse(lines: Iterable[str]) -> list[PriceStat]:
         level, nis = r["CD_niveau_refnis"], r["CD_REFNIS"]
         if int(r["CD_YEAR"]) < FIRST_YEAR:
             continue
-        if not ((level == "5" and is_flemish_municipality(nis) and _province(nis) in INCLUDED_PROVINCES)
-                or (level == "3" and nis in INCLUDED_PROVINCES)):
+        if not (level in ("3", "5") or (level == "2" and nis == BRUSSELS_REGION)):
             continue
         key = _key(r["CD_TYPE_NL"])
         if key is None or r["CD_CLASS_SURFACE"].split(" ")[0] != "totaal":

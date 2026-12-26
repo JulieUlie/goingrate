@@ -216,15 +216,37 @@ test.describe('/api/score', () => {
     expect(kru.municipality.name).toBe('Beveren-Kruibeke-Zwijndrecht');
   });
 
-  test('outside the covered provinces', async ({ request }) => {
-    const reason = 'Outside the covered provinces (Antwerpen, Limburg, Oost-Vlaanderen, Vlaams-Brabant)';
-    const brugge = await request.get('/api/score', { params: { postcode: '8000', locality: 'Brugge', property_type: 'house', asking_price: 300000, living_area: 150 } });
-    expect(brugge.status()).toBe(200);
-    expect(await brugge.json()).toEqual({ covered: false, reason });
-    for (const nis of ['31005', '21004', '25005', '57081', '62063', '92094']) {   // W-Vl., Brussels, Wallonia
+  test('a code outside Belgium is not covered', async ({ request }) => {
+    for (const nis of ['01000', '20001', '22001']) {
       const byNis = await (await request.post('/api/score', { data: { nis, property_type: 'house', asking_price: 300000 } })).json();
-      expect(byNis, nis).toEqual({ covered: false, reason });
+      expect(byNis, nis).toEqual({ covered: false, reason: 'Not a postcode of a Belgian municipality.' });
     }
+  });
+
+  test('all of Belgium: West-Vlaanderen, Brussels and Wallonia with their own duties', async ({ request }) => {
+    for (const [nis, region, standard, own] of [['31005', 'flanders', 0.12, 0.02], ['21004', 'brussels', 0.125, 0.125], ['25005', 'wallonia', 0.125, 0.03],
+      ['57081', 'wallonia', 0.125, 0.03], ['62063', 'wallonia', 0.125, 0.03], ['92094', 'wallonia', 0.125, 0.03]] as const) {
+      const r = await (await request.post('/api/score', { data: { nis, property_type: 'house', asking_price: 300000, living_area: 150, epc: 'F' } })).json();
+      expect(r, nis).toMatchObject({ covered: true, municipality: { nis, region, map: false } });
+      expect(r.expected_price).toBeGreaterThan(100000);
+      const rate = (k: string) => r.costs.scenarios.find((s: any) => s.key === k)?.rate;
+      expect(rate('duties_standard'), nis).toBe(standard);
+      if (region !== 'flanders') expect(rate('duties_own_home'), nis).toBe(own);
+      expect(r.flags.some((f: any) => f.code === 'renovation'), nis).toBe(region === 'flanders');
+    }
+  });
+
+  test('postcodes in Brussels and Wallonia (live address register): address, place name, shared postcodes', async ({ request }) => {
+    const get = async (params: any) => (await request.get('/api/score', { params: { property_type: 'house', asking_price: 300000, living_area: 150, ...params } })).json();
+    const namur = await get({ postcode: '5000', locality: 'Namur', street: 'Rue de Fer', number: '10' });
+    expect(namur).toMatchObject({ municipality: { nis: '92094' }, location_precision: 'address' });
+    expect(namur.lat).toBeCloseTo(50.46, 1);
+    // 1040 and 1050 also hold a strip of the City of Brussels: the place name decides, then the municipality itself
+    for (const [postcode, locality, nis] of [['1000', '', '21004'], ['1040', 'Etterbeek', '21005'], ['1050', '', '21009'], ['1050', 'Bruxelles', '21004'], ['4700', 'Eupen', '63023']]) {
+      expect((await get({ postcode, ...(locality ? { locality } : {}) })).municipality.nis, `${postcode} ${locality}`).toBe(nis);
+    }
+    const none = await request.get('/api/score', { params: { property_type: 'house', asking_price: 300000, postcode: '4999' } });
+    expect(none.status()).toBe(404);
   });
 
   test('an unknown NIS code in a covered province asks for the postcode', async ({ request }) => {

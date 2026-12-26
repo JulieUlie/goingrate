@@ -24,7 +24,7 @@ import urllib.error
 from datetime import datetime
 from typing import Optional
 
-from ..geo import MUNICIPALITIES
+from ..geo import MAP_MUNICIPALITIES as MUNICIPALITIES
 from ..models import Listing
 from . import government
 from .base import SourceInfo

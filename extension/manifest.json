@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Going Rate for Immoweb",
+  "name": "Going Rate for Belgian property",
   "short_name": "Going Rate",
-  "version": "1.16.0",
-  "description": "On Immoweb: compare the asking price with the Statbel going rate in Flanders, with risk flags, total cost and a watchlist. On listings in 18 other euro countries: price per m², official prices or trends, expected rent where published.",
+  "version": "1.17.0",
+  "description": "Belgian property listings against Statbel sale prices: risk flags, total cost, watchlist. Plus price per m² in 18 euro countries.",
   "homepage_url": "https://goingrate.julietous.workers.dev/",
   "minimum_chrome_version": "111",
   "icons": {
@@ -21,7 +21,9 @@
     }
   },
   "permissions": [
-    "storage"
+    "storage",
+    "activeTab",
+    "scripting"
   ],
   "host_permissions": [
     "https://goingrate.julietous.workers.dev/*"
@@ -39,6 +41,30 @@
       "js": [
         "src/i18n.js",
         "src/extract.js",
+        "src/settings.js",
+        "src/watchlist.js",
+        "src/net.js",
+        "src/styles.js",
+        "src/panel.js",
+        "src/content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.immoscoop.be/*",
+        "https://www.biddit.be/*",
+        "https://immo.notaris.be/*",
+        "https://immo.notaire.be/*",
+        "https://www.realo.be/*",
+        "https://www.era.be/*",
+        "https://www.century21.be/*",
+        "https://www.trevi.be/*"
+      ],
+      "js": [
+        "src/i18n.js",
+        "src/extract.js",
+        "src/belgium.js",
         "src/settings.js",
         "src/watchlist.js",
         "src/net.js",

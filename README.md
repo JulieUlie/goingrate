@@ -45,8 +45,8 @@ All collectors run in one pass (`backend/goingrate/adapters/sources.py`, `extrac
 
 **Not collected:** Immoweb, Zimmo and Immovlan block automated access or forbid reuse. Biddit's terms (7 May 2024, art. I.3 and I.9) and immo.notaris.be's terms forbid reusing their listings.
 
-## Going Rate on Immoweb (browser extension)
-Immoweb's terms forbid automated copying and reuse of its listings, so they never appear on the Going Rate map. Instead, `extension/` is a Chrome/Edge extension ("Going Rate for Immoweb"):
+## Going Rate on Immoweb and other Belgian sites (browser extension)
+Immoweb's terms forbid automated copying and reuse of its listings, so they never appear on the Going Rate map. Instead, `extension/` is a Chrome/Edge extension ("Going Rate for Belgian property"):
 - You browse Immoweb yourself. On a listing you open, the extension reads that one page's price, type, area, postcode, EPC and building year in your own browser.
 - It sends only those facts to `POST /api/score`, which returns the going rate, the score, the risk flags and the total cost.
 - It shows the result in a panel on the Immoweb page.
@@ -156,6 +156,16 @@ On phones the filter inputs and sort select use 16px text (no iOS zoom) and are 
 ## What changed in v15 (11 Dec 2026): Italy
 Extension 1.8 (1.8.1): Idealista.it and Immobiliare.it listings get the price per m², the ISTAT house price trend for their area (or for Rome, Milan and Turin) and the watchlist; new-build project pages with many units get the "New-build project" note (1.8.1, found in a live check). Guide, map and extension are now also in Italian. 185 Playwright tests pass.
 
+## What changed in v25 (26 Dec 2026): all of Belgium, more Belgian sites
+Extension 1.17.0 scores listings in all 565 Belgian municipalities: Brussels, Wallonia and West-Vlaanderen are new. The map and its listings stay with the four Flemish provinces.
+
+- **Sites:** the full panel opens by itself on Immoscoop, Biddit, Immo Notaris / Immo Notaire, Realo, ERA, Century 21 and Trevi, next to Immoweb (`extension/src/belgium.js`). On any other Belgian property site, open one listing and click **Score this page** in the toolbar popup: the extension then reads that page only (`activeTab` + `scripting`, no extra install warning). Without a postcode on the page there is no score.
+- **Regions:** Wallonia (12.5 %, 3 % for the only own home) and Brussels (12.5 %, the first €200,000 free for the own home up to €600,000; for building land €100,000 up to €300,000) have their own purchase tax, energy label scale and flags; the six-year renovation duty is Flemish only. The corrections for size, label and age were set for Flemish homes, so confidence outside Flanders is medium at most.
+- **Places:** Brussels and Wallonia use the federal address register [BeST](https://best.pr.fedservices.be) (open data), Flanders the Flemish geocoder. A postcode shared by two municipalities (1000, 1040, 1050) is settled by the address, then the place name.
+- **Data:** the Statbel file was loaded again, so going rates now run to the third quarter of 2026. `python -m goingrate.cli fetch-rest` writes `data/municipalities_rest.json` (names from BeST, a point per municipality from Eurostat GISCO, © EuroGeographics).
+
+Checked on real listings of all these sites except Realo, which refuses automated browsers; its reader was built from the structure of a real page and is tested on a synthetic copy.
+
 ## What changed in v24 (26 Dec 2026): eighteen countries abroad, German
 Extension 1.16.0 works on eight more listing sites and in seven more euro countries: Croatia, Slovakia, Finland, Estonia, Latvia, Cyprus and Malta, each with its national price and rent trend and its main letting rule. Kyero adds a second site for Spain, Portugal, France and Italy. The extension, the guide and the map are now also in German, an official language of Belgium (the risk flags on the map stay English there, as in Italian). A blocked KV.ee page is not mistaken for a listing.
 
@@ -220,12 +230,12 @@ backend/                 Python 3.14: ingestion, scoring, FastAPI
   goingrate/api.py       FastAPI: /api/meta, /api/listings, /api/listings/{id}, /api/municipalities
   db/schema.sql          PostgreSQL + PostGIS schema (listings, price stats, baselines, scores, watchlists)
   data/                  Statbel extract and municipality boundaries (no listings)
-  tests/                 pytest: 188 tests
+  tests/                 pytest: 204 tests
 worker/index.js          The same API on Cloudflare Workers: model.json (going rates) + live listings from KV + /api/score
 extension/               Chrome/Edge extension: Going Rate panel on Immoweb listing pages
 site/                    Leaflet front end (responsive: desktop, tablet, phone)
 site/vendor/             Leaflet 1.9.4 (BSD-2-Clause), unchanged from npm: the map needs no outside server to start
-tests/                   Playwright: API, scoring, desktop UI, tablet, phone, screen formats and extension (261 tests)
+tests/                   Playwright: API, scoring, desktop UI, tablet, phone, screen formats and extension (283 tests)
 ```
 
 ## Run locally
@@ -243,11 +253,11 @@ python -m venv .venv && .venv/Scripts/pip install fastapi uvicorn pytest numpy h
 cd ..
 npm install
 npm run dev                                                   # Worker + site on :8133
-npx playwright test                                           # 261 tests (starts wrangler on :8134)
+npx playwright test                                           # 283 tests (starts wrangler on :8134)
 ```
 
 ## Tests
-- **pytest (188):**
+- **pytest (204):**
   - Trend and shrinkage maths.
   - Quarter/half-year/year pooling, and the neighbour and province fallback.
   - The OLS fit recovers known coefficients.
@@ -258,7 +268,7 @@ npx playwright test                                           # 261 tests (start
   - Blocked sources.
   - Every listing adapter on synthetic pages (fictitious values), the combined run (failure isolation, cross-source dedupe) and charset decoding.
   - The API, including the EPC filter.
-- **Playwright (261, run on every push by `.github/workflows/tests.yml`, like pytest):**
+- **Playwright (283, run on every push by `.github/workflows/tests.yml`, like pytest):**
   - Screen formats: the home page and the map on 13 common phones, tablets and desktop screens.
   - Any day's data: the same tests run on the fixture and, with `BASE_URL` set, on the live site. They compare the map with what `/api/listings` returns at that moment, never with an assumed count. When live has no listing of the kind a test needs (say, nothing under the going rate), that test is skipped with the reason (`tests/live-data.ts`); with no listings at all the run fails, because then the daily collection is broken.
   - API filters, validation and the flags rule.
@@ -286,5 +296,5 @@ Run it by hand under Actions › Refresh listings › Run workflow.
 ## Roadmap
 - Licensed listing feeds (portals, Biddit) behind the existing adapter interface, if their owners agree.
 - EPC/cadastral living areas to replace the typical-size assumption, and model fitting on transaction-level data.
-- West-Vlaanderen.
+- West-Vlaanderen, Brussels and Wallonia on the map (the extension already scores them).
 - Watchlists and email alerts for saved searches (tables are already in `db/schema.sql`).

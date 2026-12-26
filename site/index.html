@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Going Rate: the going rate next to the listing</title>
-<meta name="description" content="A free browser extension that shows the going rate, risk flags and the total cost to buy next to property listings on Immoweb, and the price per m², the official price trend, letting figures and a watchlist on listings in 18 other euro countries. Not investment advice.">
+<meta name="description" content="A free browser extension that shows the going rate, risk flags and the total cost to buy next to property listings on Immoweb and other Belgian sites, and the price per m², the official price trend, letting figures and a watchlist on listings in 18 other euro countries. Not investment advice.">
 <meta property="og:title" content="Going Rate">
 <meta property="og:description" content="A free browser extension: the going rate, risk flags and total cost next to property listings. Not investment advice.">
 <meta property="og:type" content="website">
@@ -54,7 +54,7 @@
   <section class="hero">
     <p class="kicker" data-i18n="kicker">Browser extension · free</p>
     <h1 data-i18n="h1">See the going rate while you browse property listings</h1>
-    <p class="lead" data-i18n="lead">On Immoweb, Going Rate shows next to every Flemish listing what similar homes nearby actually sold for, the risks a low price can hide and the total cost to buy. On listings in 18 other euro countries it shows the price per m², the official price trend and what letting the home could bring in, and lets you follow prices on a watchlist.</p>
+    <p class="lead" data-i18n="lead">On Immoweb and other Belgian property sites, Going Rate shows next to every listing what similar homes nearby actually sold for, the risks a low price can hide and the total cost to buy. On listings in 18 other euro countries it shows the price per m², the official price trend and what letting the home could bring in, and lets you follow prices on a watchlist.</p>
     <div class="cta">
       <a class="btn" id="download" href="downloads/going-rate-immoweb.zip" download>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -83,7 +83,7 @@
 
   <section id="listing" aria-labelledby="h-listing">
     <h2 id="h-listing"><span class="n">2</span><span data-i18n="h_listing">Open a listing</span></h2>
-    <p data-i18n="listing_intro">Open a house, flat or plot for sale on Immoweb. After a moment a panel appears in the bottom-right corner with:</p>
+    <p data-i18n="listing_intro">Open a house, flat or plot for sale in Belgium. After a moment a panel appears in the bottom-right corner with:</p>
     <ul class="ticks">
       <li data-i18n-html="listing_1"><b>The verdict:</b> for example “12% under the going rate”, “Around the going rate”, “8% over” or “Not comparable” with the reason.</li>
       <li data-i18n-html="listing_2"><b>Asking price and going rate</b>, in total and per m², with how confident the estimate is and how many local sales it rests on.</li>
@@ -114,9 +114,10 @@
     <h2 id="h-toolbar"><span class="n">4</span><span data-i18n="h_toolbar">The toolbar button</span></h2>
     <p data-i18n="toolbar_intro">Click the Going Rate icon in the toolbar for two switches that apply at once, without reloading the page:</p>
     <ul class="ticks">
-      <li data-i18n-html="toolbar_1"><b>Going Rate on Immoweb:</b> the panel and the badges, everywhere.</li>
+      <li data-i18n-html="toolbar_1"><b>Going Rate on listing sites:</b> the panel and the badges, everywhere.</li>
       <li data-i18n-html="toolbar_2"><b>Badges on search results:</b> only the search badges.</li>
     </ul>
+    <p data-i18n-html="toolbar_ask">On any other Belgian property site, open one listing and click <b>Score this page</b> there. Going Rate reads that page only.</p>
     <p data-i18n="toolbar_more">It also tells you whether Going Rate is active on the page you have open, and shows your watchlist.</p>
   </section>
 
@@ -132,7 +133,15 @@
       <table>
         <thead><tr><th scope="col" data-i18n="th_site">Website</th><th scope="col" data-i18n="th_area">Area</th><th scope="col" data-i18n="th_get">What you get</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Immoweb</th><td data-i18n="where_immoweb_area">Antwerpen, Limburg, Oost-Vlaanderen, Vlaams-Brabant</td><td data-i18n="where_full">Going rate, risk flags, total cost, search badges, watchlist</td></tr>
+          <tr><th scope="row">Immoweb</th><td data-i18n="where_immoweb_area">All of Belgium</td><td data-i18n="where_full">Going rate, risk flags, total cost, search badges, watchlist</td></tr>
+          <tr><th scope="row">Immoscoop</th><td data-i18n="where_immoweb_area">All of Belgium</td><td data-i18n="where_be">Going rate, risk flags, total cost, watchlist</td></tr>
+          <tr><th scope="row">Biddit</th><td data-i18n="where_immoweb_area">All of Belgium</td><td data-i18n="where_be">Going rate, risk flags, total cost, watchlist</td></tr>
+          <tr><th scope="row">Immo Notaris / Immo Notaire</th><td data-i18n="where_immoweb_area">All of Belgium</td><td data-i18n="where_be">Going rate, risk flags, total cost, watchlist</td></tr>
+          <tr><th scope="row">Realo</th><td data-i18n="where_immoweb_area">All of Belgium</td><td data-i18n="where_be">Going rate, risk flags, total cost, watchlist</td></tr>
+          <tr><th scope="row">ERA</th><td data-i18n="where_immoweb_area">All of Belgium</td><td data-i18n="where_be">Going rate, risk flags, total cost, watchlist</td></tr>
+          <tr><th scope="row">Century 21</th><td data-i18n="where_immoweb_area">All of Belgium</td><td data-i18n="where_be">Going rate, risk flags, total cost, watchlist</td></tr>
+          <tr><th scope="row">Trevi</th><td data-i18n="where_immoweb_area">All of Belgium</td><td data-i18n="where_be">Going rate, risk flags, total cost, watchlist</td></tr>
+          <tr><th scope="row" data-i18n="where_any">Any other Belgian property site</th><td data-i18n="where_immoweb_area">All of Belgium</td><td data-i18n="where_click">The same panel, after a click on “Score this page”. No watchlist.</td></tr>
           <tr><th scope="row">Idealista</th><td data-i18n="where_spain">Spain</td><td data-i18n="where_m2">Price per m², regional price trend (INE), watchlist</td></tr>
           <tr><th scope="row">Fotocasa</th><td data-i18n="where_spain">Spain</td><td data-i18n="where_m2">Price per m², regional price trend (INE), watchlist</td></tr>
           <tr><th scope="row">Zimmo International</th><td data-i18n="where_zimmo_area">Spanish listings</td><td data-i18n="where_m2">Price per m², regional price trend (INE), watchlist</td></tr>
@@ -159,7 +168,7 @@
         </tbody>
       </table>
     </div>
-    <p class="note" data-i18n="where_note">West-Vlaanderen is not covered. Spain publishes no official price per m² that Going Rate may load, so Spanish listings are not compared with a going rate. Instead the panel shows the price trend of the listing’s region from INE’s house price index, loaded live and always the latest quarter. It works on every language version of these sites. Italy is handled the same way, with ISTAT’s house price index per area (north-west, north-east, centre, south and islands) and for Rome, Milan and Turin.</p>
+    <p class="note" data-i18n="where_note">In Brussels and Wallonia Going Rate uses the purchase tax and energy label scale of that region. Its corrections for size, energy label and age were set for Flemish homes, so confidence there is medium at most. Some sites, such as 2dehands, show no postcode on a listing; then there is no score. Spain publishes no official price per m² that Going Rate may load, so Spanish listings are not compared with a going rate. Instead the panel shows the price trend of the listing’s region from INE’s house price index, loaded live and always the latest quarter. It works on every language version of these sites. Italy is handled the same way, with ISTAT’s house price index per area (north-west, north-east, centre, south and islands) and for Rome, Milan and Turin.</p>
     <p class="note" data-i18n="where_note_eu">In the other euro countries the panel also has a section for who wants to let the home: the rent that covers the monthly cost, how rents move and the main letting rule. France and Portugal publish official local prices and rents, so there you also see the median for the municipality, the expected rent and the gross yield. These medians are not adjusted for size or condition. Elsewhere you see the national trend from Eurostat.</p>
   </section>
 
@@ -189,6 +198,6 @@
   <p data-i18n-html="foot_1"><b>Not investment advice.</b> Check every detail with the seller, a notary or a surveyor before you make an offer.</p>
   <p data-i18n="foot_2">Data: Statbel (CC BY 4.0), Digitaal Vlaanderen, Vlaamse Milieumaatschappij.</p>
 </footer>
-<script src="guide.js?v=20261226-1"></script>
+<script src="guide.js?v=20261226-2"></script>
 </body>
 </html>

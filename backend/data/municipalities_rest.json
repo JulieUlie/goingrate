@@ -1,0 +1,2738 @@
+[
+{
+"nis": "21001",
+"name": "Anderlecht",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.82843,
+"lon": 4.29123
+},
+{
+"nis": "21002",
+"name": "Auderghem / Oudergem",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.81127,
+"lon": 4.43312
+},
+{
+"nis": "21003",
+"name": "Berchem-Sainte-Agathe / Sint-Agatha-Berchem",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.86704,
+"lon": 4.29817
+},
+{
+"nis": "21004",
+"name": "Bruxelles / Brussel",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.85197,
+"lon": 4.36639
+},
+{
+"nis": "21005",
+"name": "Etterbeek",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.83449,
+"lon": 4.39331
+},
+{
+"nis": "21006",
+"name": "Evere",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.87074,
+"lon": 4.41076
+},
+{
+"nis": "21007",
+"name": "Forest / Vorst",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.81266,
+"lon": 4.32605
+},
+{
+"nis": "21008",
+"name": "Ganshoren",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.87386,
+"lon": 4.30763
+},
+{
+"nis": "21009",
+"name": "Ixelles / Elsene",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.8195,
+"lon": 4.38794
+},
+{
+"nis": "21010",
+"name": "Jette",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.88163,
+"lon": 4.32118
+},
+{
+"nis": "21011",
+"name": "Koekelberg",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.86368,
+"lon": 4.32563
+},
+{
+"nis": "21012",
+"name": "Molenbeek-Saint-Jean / Sint-Jans-Molenbeek",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.85674,
+"lon": 4.31555
+},
+{
+"nis": "21013",
+"name": "Saint-Gilles / Sint-Gillis",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.83155,
+"lon": 4.345
+},
+{
+"nis": "21014",
+"name": "Saint-Josse-ten-Noode / Sint-Joost-ten-Node",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.855,
+"lon": 4.3684
+},
+{
+"nis": "21015",
+"name": "Schaerbeek / Schaarbeek",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.85759,
+"lon": 4.38149
+},
+{
+"nis": "21016",
+"name": "Uccle / Ukkel",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.79027,
+"lon": 4.36004
+},
+{
+"nis": "21017",
+"name": "Watermael-Boitsfort / Watermaal-Bosvoorde",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.79793,
+"lon": 4.41825
+},
+{
+"nis": "21018",
+"name": "Woluwe-Saint-Lambert / Sint-Lambrechts-Woluwe",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.84684,
+"lon": 4.43512
+},
+{
+"nis": "21019",
+"name": "Woluwe-Saint-Pierre / Sint-Pieters-Woluwe",
+"province": "Brussels",
+"province_nis": "04000",
+"lat": 50.83235,
+"lon": 4.44155
+},
+{
+"nis": "25005",
+"name": "Beauvechain",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.7769,
+"lon": 4.76133
+},
+{
+"nis": "25014",
+"name": "Braine-l'Alleud",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.6732,
+"lon": 4.3559
+},
+{
+"nis": "25015",
+"name": "Braine-le-Château",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.68032,
+"lon": 4.28652
+},
+{
+"nis": "25018",
+"name": "Chaumont-Gistoux",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.68844,
+"lon": 4.69176
+},
+{
+"nis": "25023",
+"name": "Court-Saint-Etienne",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.62323,
+"lon": 4.55591
+},
+{
+"nis": "25031",
+"name": "Genappe",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.61174,
+"lon": 4.44216
+},
+{
+"nis": "25037",
+"name": "Grez-Doiceau",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.74434,
+"lon": 4.68367
+},
+{
+"nis": "25043",
+"name": "Incourt",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.69514,
+"lon": 4.77894
+},
+{
+"nis": "25044",
+"name": "Ittre",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.64312,
+"lon": 4.26606
+},
+{
+"nis": "25048",
+"name": "Jodoigne",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.72947,
+"lon": 4.8632
+},
+{
+"nis": "25050",
+"name": "La Hulpe",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.73568,
+"lon": 4.47457
+},
+{
+"nis": "25068",
+"name": "Mont-Saint-Guibert",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.63923,
+"lon": 4.63036
+},
+{
+"nis": "25072",
+"name": "Nivelles",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.59916,
+"lon": 4.32516
+},
+{
+"nis": "25084",
+"name": "Perwez",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.62939,
+"lon": 4.79355
+},
+{
+"nis": "25091",
+"name": "Rixensart",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.72642,
+"lon": 4.53031
+},
+{
+"nis": "25105",
+"name": "Tubize",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.69057,
+"lon": 4.18628
+},
+{
+"nis": "25107",
+"name": "Villers-la-Ville",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.56226,
+"lon": 4.51959
+},
+{
+"nis": "25110",
+"name": "Waterloo",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.70394,
+"lon": 4.40941
+},
+{
+"nis": "25112",
+"name": "Wavre",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.72197,
+"lon": 4.60668
+},
+{
+"nis": "25117",
+"name": "Chastre",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.59385,
+"lon": 4.62107
+},
+{
+"nis": "25118",
+"name": "Hélécine",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.74543,
+"lon": 4.97521
+},
+{
+"nis": "25119",
+"name": "Lasne",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.68182,
+"lon": 4.45041
+},
+{
+"nis": "25120",
+"name": "Orp-Jauche",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.6972,
+"lon": 4.96642
+},
+{
+"nis": "25121",
+"name": "Ottignies-Louvain-la-Neuve",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.6692,
+"lon": 4.56533
+},
+{
+"nis": "25122",
+"name": "Ramillies",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.65823,
+"lon": 4.88381
+},
+{
+"nis": "25123",
+"name": "Rebecq",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.67629,
+"lon": 4.12923
+},
+{
+"nis": "25124",
+"name": "Walhain",
+"province": "Brabant wallon",
+"province_nis": "20002",
+"lat": 50.63064,
+"lon": 4.69492
+},
+{
+"nis": "31003",
+"name": "Beernem",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.15148,
+"lon": 3.32478
+},
+{
+"nis": "31004",
+"name": "Blankenberge",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.29959,
+"lon": 3.14605
+},
+{
+"nis": "31005",
+"name": "Brugge",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.24907,
+"lon": 3.20663
+},
+{
+"nis": "31006",
+"name": "Damme",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.24821,
+"lon": 3.33819
+},
+{
+"nis": "31012",
+"name": "Jabbeke",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.19228,
+"lon": 3.08623
+},
+{
+"nis": "31022",
+"name": "Oostkamp",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.11052,
+"lon": 3.23339
+},
+{
+"nis": "31033",
+"name": "Torhout",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.06096,
+"lon": 3.09514
+},
+{
+"nis": "31040",
+"name": "Zedelgem",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.12594,
+"lon": 3.13714
+},
+{
+"nis": "31042",
+"name": "Zuienkerke",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.26121,
+"lon": 3.12863
+},
+{
+"nis": "31043",
+"name": "Knokke-Heist",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.32949,
+"lon": 3.32025
+},
+{
+"nis": "32003",
+"name": "Diksmuide",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.04275,
+"lon": 2.86673
+},
+{
+"nis": "32006",
+"name": "Houthulst",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.97433,
+"lon": 2.90188
+},
+{
+"nis": "32010",
+"name": "Koekelare",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.08813,
+"lon": 2.95337
+},
+{
+"nis": "32011",
+"name": "Kortemark",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.02991,
+"lon": 3.0041
+},
+{
+"nis": "32030",
+"name": "Lo-Reninge",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.94692,
+"lon": 2.78141
+},
+{
+"nis": "33011",
+"name": "Ieper",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.85678,
+"lon": 2.8571
+},
+{
+"nis": "33016",
+"name": "Mesen",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.76026,
+"lon": 2.90281
+},
+{
+"nis": "33021",
+"name": "Poperinge",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.86342,
+"lon": 2.69182
+},
+{
+"nis": "33029",
+"name": "Wervik",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.79973,
+"lon": 3.0588
+},
+{
+"nis": "33037",
+"name": "Zonnebeke",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.86733,
+"lon": 3.00079
+},
+{
+"nis": "33039",
+"name": "Heuvelland",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.77981,
+"lon": 2.82717
+},
+{
+"nis": "33040",
+"name": "Langemark-Poelkapelle",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.91388,
+"lon": 2.9212
+},
+{
+"nis": "33041",
+"name": "Vleteren",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.9156,
+"lon": 2.75791
+},
+{
+"nis": "34002",
+"name": "Anzegem",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.82888,
+"lon": 3.44803
+},
+{
+"nis": "34003",
+"name": "Avelgem",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.77805,
+"lon": 3.45826
+},
+{
+"nis": "34009",
+"name": "Deerlijk",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.84175,
+"lon": 3.37141
+},
+{
+"nis": "34013",
+"name": "Harelbeke",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.86037,
+"lon": 3.30608
+},
+{
+"nis": "34022",
+"name": "Kortrijk",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.79595,
+"lon": 3.27449
+},
+{
+"nis": "34023",
+"name": "Kuurne",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.85945,
+"lon": 3.27812
+},
+{
+"nis": "34025",
+"name": "Lendelede",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.88739,
+"lon": 3.22176
+},
+{
+"nis": "34027",
+"name": "Menen",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.79038,
+"lon": 3.14674
+},
+{
+"nis": "34040",
+"name": "Waregem",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.8817,
+"lon": 3.40496
+},
+{
+"nis": "34041",
+"name": "Wevelgem",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.83201,
+"lon": 3.16387
+},
+{
+"nis": "34042",
+"name": "Zwevegem",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.78968,
+"lon": 3.37732
+},
+{
+"nis": "34043",
+"name": "Spiere-Helkijn",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.73492,
+"lon": 3.36655
+},
+{
+"nis": "35002",
+"name": "Bredene",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.23226,
+"lon": 2.98101
+},
+{
+"nis": "35005",
+"name": "Gistel",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.15393,
+"lon": 2.93119
+},
+{
+"nis": "35006",
+"name": "Ichtegem",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.11706,
+"lon": 3.03345
+},
+{
+"nis": "35011",
+"name": "Middelkerke",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.14155,
+"lon": 2.85106
+},
+{
+"nis": "35013",
+"name": "Oostende",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.20493,
+"lon": 2.93941
+},
+{
+"nis": "35014",
+"name": "Oudenburg",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.18499,
+"lon": 3.00923
+},
+{
+"nis": "35029",
+"name": "De Haan",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.26468,
+"lon": 3.06434
+},
+{
+"nis": "36006",
+"name": "Hooglede",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.99122,
+"lon": 3.0807
+},
+{
+"nis": "36007",
+"name": "Ingelmunster",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.9246,
+"lon": 3.26079
+},
+{
+"nis": "36008",
+"name": "Izegem",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.92199,
+"lon": 3.20392
+},
+{
+"nis": "36010",
+"name": "Ledegem",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.8727,
+"lon": 3.16176
+},
+{
+"nis": "36011",
+"name": "Lichtervelde",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.0308,
+"lon": 3.14279
+},
+{
+"nis": "36012",
+"name": "Moorslede",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.87386,
+"lon": 3.08904
+},
+{
+"nis": "36015",
+"name": "Roeselare",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.93606,
+"lon": 3.13062
+},
+{
+"nis": "36019",
+"name": "Staden",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.95702,
+"lon": 3.01857
+},
+{
+"nis": "37002",
+"name": "Dentergem",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.95083,
+"lon": 3.41001
+},
+{
+"nis": "37010",
+"name": "Oostrozebeke",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.93507,
+"lon": 3.33793
+},
+{
+"nis": "37011",
+"name": "Pittem",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.99775,
+"lon": 3.26981
+},
+{
+"nis": "37017",
+"name": "Wielsbeke",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.91677,
+"lon": 3.3779
+},
+{
+"nis": "37020",
+"name": "Ardooie",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.98455,
+"lon": 3.2063
+},
+{
+"nis": "37021",
+"name": "Wingene",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.05756,
+"lon": 3.24457
+},
+{
+"nis": "37022",
+"name": "Tielt",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.00805,
+"lon": 3.36879
+},
+{
+"nis": "38002",
+"name": "Alveringem",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 50.9656,
+"lon": 2.66648
+},
+{
+"nis": "38008",
+"name": "De Panne",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.07132,
+"lon": 2.59662
+},
+{
+"nis": "38014",
+"name": "Koksijde",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.10377,
+"lon": 2.70723
+},
+{
+"nis": "38016",
+"name": "Nieuwpoort",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.12147,
+"lon": 2.76586
+},
+{
+"nis": "38025",
+"name": "Veurne",
+"province": "West-Vlaanderen",
+"province_nis": "30000",
+"lat": 51.04966,
+"lon": 2.67752
+},
+{
+"nis": "51004",
+"name": "Ath",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.63387,
+"lon": 3.76623
+},
+{
+"nis": "51008",
+"name": "Beloeil",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.53282,
+"lon": 3.68607
+},
+{
+"nis": "51009",
+"name": "Bernissart",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.4827,
+"lon": 3.6859
+},
+{
+"nis": "51012",
+"name": "Brugelette",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.60443,
+"lon": 3.87122
+},
+{
+"nis": "51014",
+"name": "Chièvres",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.56982,
+"lon": 3.77707
+},
+{
+"nis": "51017",
+"name": "Ellezelles",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.7247,
+"lon": 3.69307
+},
+{
+"nis": "51019",
+"name": "Flobecq",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.75543,
+"lon": 3.73177
+},
+{
+"nis": "51065",
+"name": "Frasnes-lez-Anvaing",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.67774,
+"lon": 3.60308
+},
+{
+"nis": "51067",
+"name": "Enghien",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.68173,
+"lon": 4.0287
+},
+{
+"nis": "51068",
+"name": "Silly",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.64341,
+"lon": 3.96642
+},
+{
+"nis": "51069",
+"name": "Lessines",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.71228,
+"lon": 3.82786
+},
+{
+"nis": "52010",
+"name": "Chapelle-lez-Herlaimont",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.45471,
+"lon": 4.28643
+},
+{
+"nis": "52011",
+"name": "Charleroi",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.41901,
+"lon": 4.43821
+},
+{
+"nis": "52012",
+"name": "Châtelet",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.41035,
+"lon": 4.51821
+},
+{
+"nis": "52015",
+"name": "Courcelles",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.46675,
+"lon": 4.35133
+},
+{
+"nis": "52018",
+"name": "Farciennes",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.43415,
+"lon": 4.54788
+},
+{
+"nis": "52021",
+"name": "Fleurus",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.47899,
+"lon": 4.53948
+},
+{
+"nis": "52022",
+"name": "Fontaine-l'Evêque",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.40337,
+"lon": 4.3273
+},
+{
+"nis": "52025",
+"name": "Gerpinnes",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.3489,
+"lon": 4.53787
+},
+{
+"nis": "52048",
+"name": "Montigny-le-Tilleul",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.38059,
+"lon": 4.37339
+},
+{
+"nis": "52055",
+"name": "Pont-à-Celles",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.52171,
+"lon": 4.37495
+},
+{
+"nis": "52074",
+"name": "Aiseau-Presles",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.40724,
+"lon": 4.57622
+},
+{
+"nis": "52075",
+"name": "Les Bons Villers",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.52521,
+"lon": 4.44816
+},
+{
+"nis": "53014",
+"name": "Boussu",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.42669,
+"lon": 3.80467
+},
+{
+"nis": "53020",
+"name": "Dour",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.39082,
+"lon": 3.7969
+},
+{
+"nis": "53028",
+"name": "Frameries",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.38507,
+"lon": 3.88069
+},
+{
+"nis": "53039",
+"name": "Hensies",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.43496,
+"lon": 3.71443
+},
+{
+"nis": "53044",
+"name": "Jurbise",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.52877,
+"lon": 3.90851
+},
+{
+"nis": "53046",
+"name": "Lens",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.57499,
+"lon": 3.91367
+},
+{
+"nis": "53053",
+"name": "Mons",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.4492,
+"lon": 3.97356
+},
+{
+"nis": "53065",
+"name": "Quaregnon",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.43252,
+"lon": 3.85914
+},
+{
+"nis": "53068",
+"name": "Quiévrain",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.39198,
+"lon": 3.69431
+},
+{
+"nis": "53070",
+"name": "Saint-Ghislain",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.48402,
+"lon": 3.8075
+},
+{
+"nis": "53082",
+"name": "Colfontaine",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.40744,
+"lon": 3.84574
+},
+{
+"nis": "53083",
+"name": "Honnelles",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.34417,
+"lon": 3.72985
+},
+{
+"nis": "53084",
+"name": "Quévy",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.36982,
+"lon": 3.96067
+},
+{
+"nis": "55004",
+"name": "Braine-le-Comte",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.61688,
+"lon": 4.15489
+},
+{
+"nis": "55035",
+"name": "Le Roeulx",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.50341,
+"lon": 4.10906
+},
+{
+"nis": "55040",
+"name": "Soignies",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.56436,
+"lon": 4.02862
+},
+{
+"nis": "55050",
+"name": "Ecaussinnes",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.56136,
+"lon": 4.18515
+},
+{
+"nis": "55085",
+"name": "Seneffe",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.54977,
+"lon": 4.25695
+},
+{
+"nis": "55086",
+"name": "Manage",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.48919,
+"lon": 4.23921
+},
+{
+"nis": "56001",
+"name": "Anderlues",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.40416,
+"lon": 4.26483
+},
+{
+"nis": "56005",
+"name": "Beaumont",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.23173,
+"lon": 4.26178
+},
+{
+"nis": "56016",
+"name": "Chimay",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.03818,
+"lon": 4.3204
+},
+{
+"nis": "56022",
+"name": "Erquelinnes",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.30008,
+"lon": 4.13409
+},
+{
+"nis": "56029",
+"name": "Froidchapelle",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.16624,
+"lon": 4.34779
+},
+{
+"nis": "56044",
+"name": "Lobbes",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.35531,
+"lon": 4.23535
+},
+{
+"nis": "56049",
+"name": "Merbes-le-Château",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.31584,
+"lon": 4.20763
+},
+{
+"nis": "56051",
+"name": "Momignies",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.0028,
+"lon": 4.2165
+},
+{
+"nis": "56078",
+"name": "Thuin",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.32031,
+"lon": 4.31821
+},
+{
+"nis": "56086",
+"name": "Ham-sur-Heure-Nalinnes",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.324,
+"lon": 4.40446
+},
+{
+"nis": "56088",
+"name": "Sivry-Rance",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.16421,
+"lon": 4.20049
+},
+{
+"nis": "57003",
+"name": "Antoing",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.5527,
+"lon": 3.46577
+},
+{
+"nis": "57018",
+"name": "Celles",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.70502,
+"lon": 3.44366
+},
+{
+"nis": "57027",
+"name": "Estaimpuis",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.68286,
+"lon": 3.28889
+},
+{
+"nis": "57062",
+"name": "Pecq",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.68767,
+"lon": 3.35225
+},
+{
+"nis": "57064",
+"name": "Péruwelz",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.53429,
+"lon": 3.56642
+},
+{
+"nis": "57072",
+"name": "Rumes",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.5441,
+"lon": 3.31979
+},
+{
+"nis": "57081",
+"name": "Tournai",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.61081,
+"lon": 3.38535
+},
+{
+"nis": "57093",
+"name": "Brunehaut",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.52836,
+"lon": 3.40028
+},
+{
+"nis": "57094",
+"name": "Leuze-en-Hainaut",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.59781,
+"lon": 3.62757
+},
+{
+"nis": "57095",
+"name": "Mont-de-l'Enclus",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.73715,
+"lon": 3.50203
+},
+{
+"nis": "57096",
+"name": "Mouscron",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.73487,
+"lon": 3.24501
+},
+{
+"nis": "57097",
+"name": "Comines-Warneton",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.75029,
+"lon": 2.92409
+},
+{
+"nis": "58001",
+"name": "La Louvière",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.47228,
+"lon": 4.15079
+},
+{
+"nis": "58002",
+"name": "Binche",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.40375,
+"lon": 4.17459
+},
+{
+"nis": "58003",
+"name": "Estinnes",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.37688,
+"lon": 4.09653
+},
+{
+"nis": "58004",
+"name": "Morlanwelz",
+"province": "Hainaut",
+"province_nis": "50000",
+"lat": 50.44753,
+"lon": 4.24363
+},
+{
+"nis": "61003",
+"name": "Amay",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.55027,
+"lon": 5.31226
+},
+{
+"nis": "61010",
+"name": "Burdinne",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.58353,
+"lon": 5.07749
+},
+{
+"nis": "61012",
+"name": "Clavier",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.4128,
+"lon": 5.32957
+},
+{
+"nis": "61019",
+"name": "Ferrières",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.4136,
+"lon": 5.62068
+},
+{
+"nis": "61024",
+"name": "Hamoir",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.44308,
+"lon": 5.5547
+},
+{
+"nis": "61028",
+"name": "Héron",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.53961,
+"lon": 5.10751
+},
+{
+"nis": "61031",
+"name": "Huy",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.50649,
+"lon": 5.22761
+},
+{
+"nis": "61039",
+"name": "Marchin",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.47067,
+"lon": 5.23843
+},
+{
+"nis": "61041",
+"name": "Modave",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.47532,
+"lon": 5.30445
+},
+{
+"nis": "61043",
+"name": "Nandrin",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.51692,
+"lon": 5.40222
+},
+{
+"nis": "61048",
+"name": "Ouffet",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.44726,
+"lon": 5.46536
+},
+{
+"nis": "61063",
+"name": "Verlaine",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.61427,
+"lon": 5.30728
+},
+{
+"nis": "61068",
+"name": "Villers-le-Bouillet",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.59598,
+"lon": 5.2432
+},
+{
+"nis": "61072",
+"name": "Wanze",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.54525,
+"lon": 5.1873
+},
+{
+"nis": "61079",
+"name": "Anthisnes",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.49399,
+"lon": 5.48814
+},
+{
+"nis": "61080",
+"name": "Engis",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.55561,
+"lon": 5.39234
+},
+{
+"nis": "61081",
+"name": "Tinlot",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.47641,
+"lon": 5.39068
+},
+{
+"nis": "62003",
+"name": "Ans",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.68197,
+"lon": 5.50706
+},
+{
+"nis": "62006",
+"name": "Awans",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.69675,
+"lon": 5.45635
+},
+{
+"nis": "62009",
+"name": "Aywaille",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.45371,
+"lon": 5.6863
+},
+{
+"nis": "62011",
+"name": "Bassenge",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.76429,
+"lon": 5.60486
+},
+{
+"nis": "62015",
+"name": "Beyne-Heusay",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.6286,
+"lon": 5.65701
+},
+{
+"nis": "62022",
+"name": "Chaudfontaine",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.58633,
+"lon": 5.63327
+},
+{
+"nis": "62026",
+"name": "Comblain-au-Pont",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.48184,
+"lon": 5.58811
+},
+{
+"nis": "62027",
+"name": "Dalhem",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.71864,
+"lon": 5.75813
+},
+{
+"nis": "62032",
+"name": "Esneux",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.53792,
+"lon": 5.5654
+},
+{
+"nis": "62038",
+"name": "Fléron",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.61195,
+"lon": 5.68169
+},
+{
+"nis": "62051",
+"name": "Herstal",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.6795,
+"lon": 5.60502
+},
+{
+"nis": "62060",
+"name": "Juprelle",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.71312,
+"lon": 5.53979
+},
+{
+"nis": "62063",
+"name": "Liège",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.63064,
+"lon": 5.59288
+},
+{
+"nis": "62079",
+"name": "Oupeye",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.72036,
+"lon": 5.63424
+},
+{
+"nis": "62093",
+"name": "Saint-Nicolas",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.62885,
+"lon": 5.52677
+},
+{
+"nis": "62096",
+"name": "Seraing",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.59253,
+"lon": 5.5133
+},
+{
+"nis": "62099",
+"name": "Soumagne",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.62786,
+"lon": 5.72685
+},
+{
+"nis": "62100",
+"name": "Sprimont",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.51122,
+"lon": 5.65715
+},
+{
+"nis": "62108",
+"name": "Visé",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.74908,
+"lon": 5.68869
+},
+{
+"nis": "62118",
+"name": "Grâce-Hollogne",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.63811,
+"lon": 5.43876
+},
+{
+"nis": "62119",
+"name": "Blegny",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.66986,
+"lon": 5.71367
+},
+{
+"nis": "62120",
+"name": "Flémalle",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.59871,
+"lon": 5.44205
+},
+{
+"nis": "62121",
+"name": "Neupré",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.54061,
+"lon": 5.48597
+},
+{
+"nis": "62122",
+"name": "Trooz",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.56746,
+"lon": 5.71892
+},
+{
+"nis": "63001",
+"name": "Amblève",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.33919,
+"lon": 6.18122
+},
+{
+"nis": "63003",
+"name": "Aubel",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.70145,
+"lon": 5.8615
+},
+{
+"nis": "63004",
+"name": "Baelen",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.59126,
+"lon": 6.03284
+},
+{
+"nis": "63012",
+"name": "Bullange",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.38334,
+"lon": 6.33264
+},
+{
+"nis": "63013",
+"name": "Butgenbach",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.46838,
+"lon": 6.20713
+},
+{
+"nis": "63020",
+"name": "Dison",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.61829,
+"lon": 5.87227
+},
+{
+"nis": "63023",
+"name": "Eupen",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.61337,
+"lon": 6.12764
+},
+{
+"nis": "63035",
+"name": "Herve",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.6476,
+"lon": 5.79422
+},
+{
+"nis": "63038",
+"name": "Jalhay",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.52915,
+"lon": 5.95918
+},
+{
+"nis": "63040",
+"name": "La Calamine",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.71777,
+"lon": 6.03463
+},
+{
+"nis": "63045",
+"name": "Lierneux",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.30366,
+"lon": 5.793
+},
+{
+"nis": "63046",
+"name": "Limbourg",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.61413,
+"lon": 5.93595
+},
+{
+"nis": "63048",
+"name": "Lontzen",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.67868,
+"lon": 6.01589
+},
+{
+"nis": "63049",
+"name": "Malmedy",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.42456,
+"lon": 6.03737
+},
+{
+"nis": "63057",
+"name": "Olne",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.58414,
+"lon": 5.73025
+},
+{
+"nis": "63058",
+"name": "Pepinster",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.5682,
+"lon": 5.79598
+},
+{
+"nis": "63061",
+"name": "Raeren",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.66159,
+"lon": 6.1286
+},
+{
+"nis": "63067",
+"name": "Saint-Vith",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.29088,
+"lon": 6.1478
+},
+{
+"nis": "63072",
+"name": "Spa",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.47209,
+"lon": 5.87532
+},
+{
+"nis": "63073",
+"name": "Stavelot",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.4198,
+"lon": 5.957
+},
+{
+"nis": "63075",
+"name": "Stoumont",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.40539,
+"lon": 5.78819
+},
+{
+"nis": "63076",
+"name": "Theux",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.51678,
+"lon": 5.83755
+},
+{
+"nis": "63079",
+"name": "Verviers",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.58867,
+"lon": 5.86064
+},
+{
+"nis": "63080",
+"name": "Waimes",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.46831,
+"lon": 6.12806
+},
+{
+"nis": "63084",
+"name": "Welkenraedt",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.65995,
+"lon": 5.93795
+},
+{
+"nis": "63086",
+"name": "Trois-Ponts",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.35454,
+"lon": 5.89271
+},
+{
+"nis": "63087",
+"name": "Burg-Reuland",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.19056,
+"lon": 6.11352
+},
+{
+"nis": "63088",
+"name": "Plombières",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.72435,
+"lon": 5.93181
+},
+{
+"nis": "63089",
+"name": "Thimister-Clermont",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.65948,
+"lon": 5.87149
+},
+{
+"nis": "64008",
+"name": "Berloz",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.70583,
+"lon": 5.19753
+},
+{
+"nis": "64015",
+"name": "Braives",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.61235,
+"lon": 5.15555
+},
+{
+"nis": "64021",
+"name": "Crisnée",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.71448,
+"lon": 5.40419
+},
+{
+"nis": "64023",
+"name": "Donceel",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.64039,
+"lon": 5.32423
+},
+{
+"nis": "64025",
+"name": "Fexhe-le-Haut-Clocher",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.66705,
+"lon": 5.40031
+},
+{
+"nis": "64029",
+"name": "Geer",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.67356,
+"lon": 5.17799
+},
+{
+"nis": "64034",
+"name": "Hannut",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.65615,
+"lon": 5.07036
+},
+{
+"nis": "64047",
+"name": "Lincent",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.72256,
+"lon": 5.02589
+},
+{
+"nis": "64056",
+"name": "Oreye",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.72627,
+"lon": 5.35241
+},
+{
+"nis": "64063",
+"name": "Remicourt",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.68635,
+"lon": 5.33998
+},
+{
+"nis": "64065",
+"name": "Saint-Georges-sur-Meuse",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.59709,
+"lon": 5.35956
+},
+{
+"nis": "64074",
+"name": "Waremme",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.69648,
+"lon": 5.26158
+},
+{
+"nis": "64075",
+"name": "Wasseiges",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.62313,
+"lon": 5.01014
+},
+{
+"nis": "64076",
+"name": "Faimes",
+"province": "Liège",
+"province_nis": "60000",
+"lat": 50.64045,
+"lon": 5.24125
+},
+{
+"nis": "81001",
+"name": "Arlon",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.67085,
+"lon": 5.81801
+},
+{
+"nis": "81003",
+"name": "Attert",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.742,
+"lon": 5.76163
+},
+{
+"nis": "81004",
+"name": "Aubange",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.57686,
+"lon": 5.79248
+},
+{
+"nis": "81013",
+"name": "Martelange",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.81548,
+"lon": 5.72858
+},
+{
+"nis": "81015",
+"name": "Messancy",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.61802,
+"lon": 5.81095
+},
+{
+"nis": "82009",
+"name": "Fauvillers",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.8771,
+"lon": 5.70592
+},
+{
+"nis": "82014",
+"name": "Houffalize",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.14208,
+"lon": 5.76881
+},
+{
+"nis": "82032",
+"name": "Vielsalm",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.27802,
+"lon": 5.88048
+},
+{
+"nis": "82036",
+"name": "Vaux-sur-Sûre",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.94832,
+"lon": 5.60627
+},
+{
+"nis": "82037",
+"name": "Gouvy",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.20475,
+"lon": 5.93024
+},
+{
+"nis": "82038",
+"name": "Sainte-Ode",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.02336,
+"lon": 5.52949
+},
+{
+"nis": "82039",
+"name": "Bastogne",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.0094,
+"lon": 5.76549
+},
+{
+"nis": "83012",
+"name": "Durbuy",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.35681,
+"lon": 5.47359
+},
+{
+"nis": "83013",
+"name": "Erezée",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.29755,
+"lon": 5.53757
+},
+{
+"nis": "83028",
+"name": "Hotton",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.27136,
+"lon": 5.4329
+},
+{
+"nis": "83031",
+"name": "La Roche-en-Ardenne",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.15871,
+"lon": 5.60061
+},
+{
+"nis": "83034",
+"name": "Marche-en-Famenne",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.2036,
+"lon": 5.35352
+},
+{
+"nis": "83040",
+"name": "Nassogne",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.13525,
+"lon": 5.35607
+},
+{
+"nis": "83044",
+"name": "Rendeux",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.22336,
+"lon": 5.51085
+},
+{
+"nis": "83049",
+"name": "Tenneville",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.10482,
+"lon": 5.49816
+},
+{
+"nis": "83055",
+"name": "Manhay",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.30735,
+"lon": 5.66485
+},
+{
+"nis": "84009",
+"name": "Bertrix",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.84703,
+"lon": 5.24256
+},
+{
+"nis": "84010",
+"name": "Bouillon",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.79217,
+"lon": 5.09137
+},
+{
+"nis": "84016",
+"name": "Daverdisse",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.0044,
+"lon": 5.07402
+},
+{
+"nis": "84029",
+"name": "Herbeumont",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.79492,
+"lon": 5.30273
+},
+{
+"nis": "84033",
+"name": "Léglise",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.81343,
+"lon": 5.56197
+},
+{
+"nis": "84035",
+"name": "Libin",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.98838,
+"lon": 5.20763
+},
+{
+"nis": "84043",
+"name": "Neufchâteau",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.8455,
+"lon": 5.4304
+},
+{
+"nis": "84050",
+"name": "Paliseul",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.91917,
+"lon": 5.14111
+},
+{
+"nis": "84059",
+"name": "Saint-Hubert",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.03848,
+"lon": 5.34923
+},
+{
+"nis": "84068",
+"name": "Tellin",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.07518,
+"lon": 5.22866
+},
+{
+"nis": "84075",
+"name": "Wellin",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 50.06557,
+"lon": 5.10235
+},
+{
+"nis": "84077",
+"name": "Libramont-Chevigny",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.94467,
+"lon": 5.41996
+},
+{
+"nis": "85007",
+"name": "Chiny",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.72329,
+"lon": 5.39133
+},
+{
+"nis": "85009",
+"name": "Etalle",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.65511,
+"lon": 5.6028
+},
+{
+"nis": "85011",
+"name": "Florenville",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.69081,
+"lon": 5.29983
+},
+{
+"nis": "85024",
+"name": "Meix-devant-Virton",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.60515,
+"lon": 5.4703
+},
+{
+"nis": "85026",
+"name": "Musson",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.57447,
+"lon": 5.66989
+},
+{
+"nis": "85034",
+"name": "Saint-Léger",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.61644,
+"lon": 5.67334
+},
+{
+"nis": "85039",
+"name": "Tintigny",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.6896,
+"lon": 5.47347
+},
+{
+"nis": "85045",
+"name": "Virton",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.57434,
+"lon": 5.57152
+},
+{
+"nis": "85046",
+"name": "Habay",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.73787,
+"lon": 5.61933
+},
+{
+"nis": "85047",
+"name": "Rouvroy",
+"province": "Luxembourg",
+"province_nis": "80000",
+"lat": 49.53605,
+"lon": 5.48453
+},
+{
+"nis": "91005",
+"name": "Anhée",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.3112,
+"lon": 4.81052
+},
+{
+"nis": "91013",
+"name": "Beauraing",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.09201,
+"lon": 4.93488
+},
+{
+"nis": "91015",
+"name": "Bièvre",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 49.93666,
+"lon": 5.01217
+},
+{
+"nis": "91030",
+"name": "Ciney",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.27792,
+"lon": 5.1265
+},
+{
+"nis": "91034",
+"name": "Dinant",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.24435,
+"lon": 4.92754
+},
+{
+"nis": "91054",
+"name": "Gedinne",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 49.99215,
+"lon": 4.91367
+},
+{
+"nis": "91059",
+"name": "Hamois",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.33754,
+"lon": 5.13213
+},
+{
+"nis": "91064",
+"name": "Havelange",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.36074,
+"lon": 5.23875
+},
+{
+"nis": "91072",
+"name": "Houyet",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.1847,
+"lon": 4.99913
+},
+{
+"nis": "91103",
+"name": "Onhaye",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.26612,
+"lon": 4.81427
+},
+{
+"nis": "91114",
+"name": "Rochefort",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.15923,
+"lon": 5.16438
+},
+{
+"nis": "91120",
+"name": "Somme-Leuze",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.31266,
+"lon": 5.32262
+},
+{
+"nis": "91141",
+"name": "Yvoir",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.33437,
+"lon": 4.92214
+},
+{
+"nis": "91142",
+"name": "Hastière",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.19588,
+"lon": 4.82654
+},
+{
+"nis": "91143",
+"name": "Vresse-sur-Semois",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 49.84777,
+"lon": 4.91295
+},
+{
+"nis": "92003",
+"name": "Andenne",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.49071,
+"lon": 5.05093
+},
+{
+"nis": "92006",
+"name": "Assesse",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.37197,
+"lon": 5.00111
+},
+{
+"nis": "92035",
+"name": "Eghezée",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.59287,
+"lon": 4.8939
+},
+{
+"nis": "92045",
+"name": "Floreffe",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.42934,
+"lon": 4.75304
+},
+{
+"nis": "92048",
+"name": "Fosses-la-Ville",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.39521,
+"lon": 4.67158
+},
+{
+"nis": "92054",
+"name": "Gesves",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.41498,
+"lon": 5.05991
+},
+{
+"nis": "92087",
+"name": "Mettet",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.33113,
+"lon": 4.67075
+},
+{
+"nis": "92094",
+"name": "Namur",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.46925,
+"lon": 4.86566
+},
+{
+"nis": "92097",
+"name": "Ohey",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.42744,
+"lon": 5.17247
+},
+{
+"nis": "92101",
+"name": "Profondeville",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.37103,
+"lon": 4.84492
+},
+{
+"nis": "92114",
+"name": "Sombreffe",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.52807,
+"lon": 4.60043
+},
+{
+"nis": "92137",
+"name": "Sambreville",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.44264,
+"lon": 4.61677
+},
+{
+"nis": "92138",
+"name": "Fernelmont",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.54996,
+"lon": 4.98781
+},
+{
+"nis": "92140",
+"name": "Jemeppe-sur-Sambre",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.47758,
+"lon": 4.68097
+},
+{
+"nis": "92141",
+"name": "La Bruyère",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.52831,
+"lon": 4.82239
+},
+{
+"nis": "92142",
+"name": "Gembloux",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.55812,
+"lon": 4.71302
+},
+{
+"nis": "93010",
+"name": "Cerfontaine",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.18599,
+"lon": 4.43352
+},
+{
+"nis": "93014",
+"name": "Couvin",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.03028,
+"lon": 4.49104
+},
+{
+"nis": "93018",
+"name": "Doische",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.15042,
+"lon": 4.71407
+},
+{
+"nis": "93022",
+"name": "Florennes",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.24477,
+"lon": 4.65644
+},
+{
+"nis": "93056",
+"name": "Philippeville",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.17337,
+"lon": 4.59319
+},
+{
+"nis": "93088",
+"name": "Walcourt",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.26674,
+"lon": 4.43345
+},
+{
+"nis": "93090",
+"name": "Viroinval",
+"province": "Namur",
+"province_nis": "90000",
+"lat": 50.05935,
+"lon": 4.6359
+}
+]

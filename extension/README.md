@@ -1,9 +1,15 @@
-# Going Rate for Immoweb
+# Going Rate for Belgian property
 
-A small Chrome extension (Manifest V3). When you open a property listing for sale on Immoweb, it shows a
+A small Chrome extension (Manifest V3). When you open a property listing for sale on a Belgian site, it shows a
 panel in the bottom-right corner that compares the asking price with the **going rate**: what similar
 homes in that municipality sold for, from Statbel sale prices. It also lists risk flags and the total
 cost to buy, from the [Going Rate](https://goingrate.julietous.workers.dev/) service.
+
+## What's new in 1.17
+
+- **All of Belgium:** Brussels, Wallonia and West-Vlaanderen too, with the purchase tax and energy label scale of the region.
+- **More sites:** the panel opens by itself on Immoweb, Immoscoop, Biddit, Immo Notaris / Immo Notaire, Realo, ERA, Century 21 and Trevi.
+- **Any other Belgian property site:** open one listing, click the Going Rate icon and then **Score this page**.
 
 ## What's new in 1.2
 
@@ -107,21 +113,22 @@ systematic copying of its listings, and this extension does not do that:
   may sync it to your other browsers) is the position of the two toolbar switches: `enabled` and
   `badges`, each true or false.
 - It never retries on its own more than once, and never asks for results you have not scrolled near.
-- Permissions: `storage` (for the two switches) and access to the Going Rate site (to ask for the score).
+- Permissions: `storage` (for the two switches and the watchlist), `activeTab` and `scripting` (for **Score this page**: the
+  browser opens up the tab in front only, only after your click) and access to the Going Rate site (to ask for the score).
   The panel and badges are added to Immoweb listing and search pages through the extension's content
   scripts, which needs no extra permission. The toolbar popup learns whether Going Rate is active by
-  asking its own content script in the current tab, so it needs no “tabs” permission and never reads the
-  tab's address. No other permissions.
+  asking its own content script in the current tab, so it needs no “tabs” permission. No other permissions.
 
 ## Limits
 
-- Only Flanders’ provinces **Antwerpen, Limburg, Oost-Vlaanderen and Vlaams-Brabant** are covered.
-  Elsewhere the panel says the area is not covered.
+- Outside Flanders the corrections for size, energy label and age are less certain (they were set for Flemish homes), so
+  confidence there is medium at most.
+- A listing without a postcode gets no score (2dehands, for example).
 - Listings with the price on request, life annuity sales and new-build project pages get no score.
   Notarial public sales count as auctions: the price shown is a starting bid, so the service may mark
   them “Not comparable”. Immoweb’s interactive sales (an agency’s online offer round) are private sales;
   when Immoweb marks the price as a starting price, the panel labels it a starting bid.
-- Only works on www.immoweb.be listing pages in Dutch, French or English
+- On Immoweb it works on listing pages in Dutch, French or English
   (`/nl/zoekertje/…`, `/fr/annonce/…`, `/en/classified/…`). If Immoweb changes how its pages are
   built, the panel says it could not read the listing until the extension is updated.
 - If Immoweb switches to another listing without reloading the page, the panel asks you to reload.

@@ -29,7 +29,7 @@ test.describe('/api/score/batch', () => {
   test('bad items get a per-item error, the others are still scored', async ({ request }) => {
     const res = await request.post('/api/score/batch', { data: { items: [
       item({ key: 'ok' }), item({ key: 'price', asking_price: 'cheap' }), item({ key: 'extra', url: 'https://example.test/x' }),
-      'not an object', item({ key: 42 }), item({ key: 'out', nis: '31005' }),
+      'not an object', item({ key: 42 }), item({ key: 'out', nis: '01000' }),
     ] } });
     expect(res.status()).toBe(200);
     const { results } = await res.json();
@@ -39,7 +39,7 @@ test.describe('/api/score/batch', () => {
     expect(results[2]).toEqual({ key: 'extra', error: 'unknown field: url', status: 400 });
     expect(results[3]).toMatchObject({ key: null, status: 400 });
     expect(results[4]).toMatchObject({ key: null, status: 400 });
-    expect(results[5]).toEqual({ key: 'out', covered: false, reason: 'Outside the covered provinces (Antwerpen, Limburg, Oost-Vlaanderen, Vlaams-Brabant)' });
+    expect(results[5]).toEqual({ key: 'out', covered: false, reason: 'Not a postcode of a Belgian municipality.' });
   });
 
   test('limits: 61 items, empty list, unknown top-level fields, too-large body, wrong method', async ({ request }) => {
@@ -80,6 +80,6 @@ test.describe('/api/score/batch', () => {
     expect(results[1].lat).toBe(results[0].lat);
     expect(results[2].lon).toBe(results[0].lon);
     expect(results[3].municipality.name).toBe('Leuven');
-    expect(results[4]).toMatchObject({ key: 'b1', covered: false });
+    expect(results[4]).toMatchObject({ key: 'b1', covered: true, municipality: { nis: '31005', region: 'flanders', map: false } });
   });
 });

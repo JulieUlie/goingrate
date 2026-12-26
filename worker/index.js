@@ -21,6 +21,8 @@ const SUMMARY = ['id', 'lat', 'lon', 'title', 'property_type', 'facades', 'askin
   'score', 'band', 'strong', 'risk_level', 'confidence', 'municipality', 'sale_type', 'living_area', 'plot_area', 'epc',
   'is_sample', 'source', 'source_name', 'status', 'price_kind', 'deadline', 'also_on_sources'];
 const munis = new Map(model.municipalities.map(m => [m.nis, m]));
+// The map covers four provinces; the rest of Belgium (map: false) is scored for the extension only.
+const mapMunis = model.municipalities.filter(m => m.map !== false);
 const LIVE_MEMO_MS = 5 * 60 * 1000;            // per-isolate memo of the KV value
 let memo = { at: 0, live: null, listings: [] };
 
@@ -58,7 +60,7 @@ async function loadData(env) {
   const listings = memo.listings, real = listings;
   const meta = {
     ...model.meta,
-    counts: { municipalities: model.municipalities.length, real: real.length, listings: listings.length },
+    counts: { municipalities: mapMunis.length, real: real.length, listings: listings.length },
     real_refreshed: live?.fetched_at || null,
     live_status: live ? 'ok' : 'empty',
     etl: live?.reports || [],
@@ -156,13 +158,14 @@ const fresh = (body, status = 200, extra = {}) => new Response(JSON.stringify(bo
 
 const GEOCODER = 'https://geo.api.vlaanderen.be/geolocation/v4/Location';
 const USER_AGENT = 'GoingRate/1.0 (+https://goingrate.julietous.workers.dev)';
-const NOT_COVERED = 'Outside the covered provinces (Antwerpen, Limburg, Oost-Vlaanderen, Vlaams-Brabant)';
+const BEST = 'https://best.pr.fedservices.be/api/opendata/best/v1/belgianAddress/v2';
+const NOT_COVERED = 'Not a postcode of a Belgian municipality.';
 const MAX_BODY = 16 * 1024;
 const normName = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
-const muniByName = new Map(model.municipalities.map(m => [normName(m.name), m]));
-// Postcodes of the covered provinces: Vlaams-Brabant 1500-1999 and 3000-3499, Antwerpen 2000-2999,
-// Limburg 3500-3999, Oost-Vlaanderen 9000-9999. Anything else needs no geocoder call.
-const coveredPostcode = pc => (pc >= 1500 && pc <= 3999) || (pc >= 9000 && pc <= 9999);
+// Flanders goes to the Flemish geocoder, which answers with a name; Brussels (1000-1299) and Wallonia
+// (1300-1499, 4000-7999) go to BeST, the federal address register, which answers with the NIS code.
+const muniByName = new Map(model.municipalities.filter(m => !m.region || m.region === 'flanders').map(m => [normName(m.name), m]));
+const flemishPostcode = pc => (pc >= 1500 && pc <= 3999) || pc >= 8000;
 
 const EPC_INPUT = { 'A++': 'A++', 'A+': 'A+', A: 'A', B: 'B', C: 'C', D: 'D', E: 'E', F: 'F', G: 'G' };
 const ENUMS = {
@@ -302,10 +305,42 @@ async function geocode(q) {
   return data?.LocationResult?.[0] || null;
 }
 
+async function best(path) {
+  let res;
+  try {
+    res = await fetch(`${BEST}/${path}`, { headers: { 'user-agent': USER_AGENT, accept: 'application/json' }, signal: AbortSignal.timeout(6000) });
+  } catch {
+    throw new HttpError(502, 'The address service (BeST) is unreachable; try again or pass nis.');
+  }
+  if (!res.ok) throw new HttpError(502, `The address service (BeST) answered ${res.status}; try again or pass nis.`);
+  return (await res.json().catch(() => null))?.items || [];
+}
+
+// Brussels and Wallonia. A postcode can span two municipalities (1000, 1040 and 1050 also hold a strip of the City
+// of Brussels or Schaerbeek): the address decides, then the place name, then the municipality that is not the
+// City of Brussels (except for the city's own 1000).
+async function resolveBest({ postcode, locality, street, number }) {
+  if (street && number) {
+    const q = new URLSearchParams({ postCode: postcode, streetName: street, houseNumber: String(number) });
+    const hit = (await best(`addresses?${q}`).catch(() => []))[0];
+    const muni = hit && munis.get(hit.hasMunicipality?.nisCode);
+    const at = hit?.addressPosition?.wgs84;
+    if (muni && at) {
+      return { muni, lat: at.lat ?? null, lon: at.long ?? null, precision: 'address', formatted: `${street} ${hit.houseNumber}, ${postcode} ${muni.name}` };
+    }
+  }
+  const items = await best(`municipalities?postCode=${postcode}`);
+  if (!items.length) throw new HttpError(404, `Postcode ${postcode} was not found by the address service.`);
+  const want = normName(locality);
+  const pick = items.find(i => want && Object.values(i.name || {}).some(n => normName(n) === want))
+    || (postcode === '1000' ? items.find(i => i.nisCode === '21004') : items.find(i => i.nisCode !== '21004')) || items[0];
+  const muni = munis.get(pick.nisCode);
+  return muni ? { muni, lat: null, lon: null, precision: 'municipality', formatted: `${postcode} ${muni.name}` } : null;
+}
+
 const precisionOf = type => (/huisnummer/i.test(type || '') ? 'address' : /straat/i.test(type || '') ? 'street' : 'municipality');
 const sameNumber = (a, b) => !blank(a) && !blank(b) && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
-// NIS prefixes of the covered provinces: Antwerpen 1, Vlaams-Brabant 23/24, Oost-Vlaanderen 4, Limburg 7.
-const coveredNis = nis => /^(1|23|24|4|7)/.test(nis);
+const coveredNis = nis => /^([13-9]|2[1345])/.test(nis);
 const UNKNOWN_NIS = 'Unknown or outdated NIS code (municipalities merged on 1 Jan 2025); send the postcode instead';
 
 // nis, or postcode (+ street, number, locality) -> {muni, lat, lon, precision, formatted} or null when not covered.
@@ -316,7 +351,7 @@ async function resolveMunicipality({ nis, postcode, locality, street, number }) 
     if (coveredNis(nis)) throw new HttpError(400, UNKNOWN_NIS);     // e.g. a pre-2025 code of a merged municipality
     return null;
   }
-  if (!coveredPostcode(Number(postcode))) return null;
+  if (!flemishPostcode(Number(postcode))) return resolveBest({ postcode, locality, street, number });
   let hit = null;
   if (street) {
     // A full address gives a precise point; trust it only when it lands in the requested postcode.
@@ -367,7 +402,7 @@ async function scoreOne(raw, now, resolve, forcePrecision = null, rates = null, 
   if (insurance) addInsurance(result, await insurance());
   return {
     covered: true,
-    municipality: { nis: muni.nis, name: muni.name, province: muni.province },
+    municipality: { nis: muni.nis, name: muni.name, province: muni.province, ...(muni.map === false ? { region: muni.region, map: false } : {}) },
     lat, lon, location_precision: precision,
     geocoded: place.precision ? { address: place.formatted, precision: place.precision } : null,
     ...result,
@@ -496,7 +531,7 @@ export default {
         const l = data.byId.get(decodeURIComponent(p.slice('/api/listings/'.length)));
         return l ? json(l) : json({ detail: 'listing not found' }, 404);
       }
-      if (p === '/api/municipalities') return json(model.municipalities);
+      if (p === '/api/municipalities') return json(mapMunis);
       if (p.startsWith('/api/municipalities/')) {
         const m = munis.get(p.slice('/api/municipalities/'.length));
         return m ? json(m) : json({ detail: 'municipality not found' }, 404);

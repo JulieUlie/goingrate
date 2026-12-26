@@ -237,11 +237,11 @@ const collection = {
     {
       name: '3. Municipalities',
       item: [
-        request('All covered municipalities', 'GET', '/api/municipalities', {
+        request('All municipalities on the map', 'GET', '/api/municipalities', {
           test: () => {
             pm.test('status 200', () => pm.response.to.have.status(200));
             const list = pm.response.json();
-            pm.test('the municipalities of the 4 covered provinces', () => {
+            pm.test('the municipalities of the 4 provinces on the map', () => {
               pm.expect(list).to.be.an('array').with.length.above(200);
               const provinces = new Set(list.map((m) => m.province));
               pm.expect([...provinces]).to.have.members(['Antwerpen', 'Vlaams-Brabant', 'Oost-Vlaanderen', 'Limburg']);
@@ -323,8 +323,30 @@ const collection = {
             });
           },
         }),
-        request('West-Vlaanderen (Brugge, 8000) is not covered', 'POST', '/api/score', {
+        request('West-Vlaanderen (Brugge, 8000) is scored, off the map', 'POST', '/api/score', {
           body: { property_type: 'house', asking_price: 300000, postcode: '8000' },
+          test: () => {
+            pm.test('status 200, covered, marked as not on the map', () => {
+              pm.response.to.have.status(200);
+              const r = pm.response.json();
+              pm.expect(r.covered).to.be.true;
+              pm.expect(r.municipality).to.include({ nis: '31005', map: false });
+            });
+          },
+        }),
+        request('Wallonia (Liège, by NIS code): own duties', 'POST', '/api/score', {
+          body: { property_type: 'house', asking_price: 200000, nis: '62063', living_area: 140, epc: 'F' },
+          test: () => {
+            pm.test('12.5 % standard, 3 % for the only own home, no Flemish renovation duty', () => {
+              pm.response.to.have.status(200);
+              const r = pm.response.json();
+              pm.expect(r.costs.scenarios.map((s) => s.rate)).to.eql([0.125, 0.03]);
+              pm.expect(r.flags.map((f) => f.code)).to.not.include('renovation');
+            });
+          },
+        }),
+        request('A code outside Belgium is not covered', 'POST', '/api/score', {
+          body: { property_type: 'house', asking_price: 300000, nis: '01000' },
           test: () => {
             pm.test('status 200, covered false with a reason', () => {
               pm.response.to.have.status(200);
@@ -353,19 +375,19 @@ const collection = {
           body: {
             items: [
               { key: 'antwerp', property_type: 'apartment', asking_price: 250000, nis: '11002', living_area: 80 },
-              { key: 'bruges', property_type: 'house', asking_price: 300000, postcode: '8000' },
+              { key: 'nowhere', property_type: 'house', asking_price: 300000, nis: '01000' },
               { key: 'castle', property_type: 'castle', asking_price: 1 },
             ],
           },
           test: () => {
             pm.test('status 200', () => pm.response.to.have.status(200));
             const { results } = pm.response.json();
-            pm.test('one result per item, keys echoed in order', () => pm.expect(results.map((r) => r.key)).to.eql(['antwerp', 'bruges', 'castle']));
+            pm.test('one result per item, keys echoed in order', () => pm.expect(results.map((r) => r.key)).to.eql(['antwerp', 'nowhere', 'castle']));
             pm.test('the Antwerp apartment is scored', () => {
               pm.expect(results[0].covered).to.be.true;
               pm.expect(results[0].location_precision).to.eql('municipality');
             });
-            pm.test('Bruges is not covered', () => pm.expect(results[1].covered).to.be.false);
+            pm.test('a code outside Belgium is not covered', () => pm.expect(results[1].covered).to.be.false);
             pm.test('a bad item fails alone, with a 400 and a reason', () => {
               pm.expect(results[2].status).to.eql(400);
               pm.expect(results[2].error).to.be.a('string').and.not.empty;

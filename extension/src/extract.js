@@ -1,4 +1,4 @@
-// Going Rate for Immoweb: read the scoring facts of the ONE listing page the user has open.
+// Going Rate on Immoweb: read the scoring facts of the ONE listing page the user has open.
 //
 // Immoweb renders each listing as an inline script `window.classified = {...};` in the page HTML.
 // We parse that JSON from the DOM (no page-world script needed) and keep only the attributes the
