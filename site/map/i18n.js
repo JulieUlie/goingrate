@@ -6,6 +6,8 @@
 
   const en = {
     page_title: 'Going Rate · Flemish property deal map',
+    more_apps: 'More apps',
+    skip: 'Skip to the listings',
     page_desc: 'A map of property listings in Flanders, each compared with the going rate from Statbel sale prices, with the risks a low price can hide. Not investment advice.',
     brand_sub: 'Flanders · asking price vs. going rate',
     lang_label: 'Language',
@@ -233,6 +235,8 @@
 
   const nl = {
     page_title: 'Going Rate · Vlaamse vastgoedkaart: vraagprijs versus marktprijs',
+    more_apps: 'Meer apps',
+    skip: 'Naar de zoekertjes',
     page_desc: 'Een kaart met te koop staande woningen in Vlaanderen, elk vergeleken met de marktprijs op basis van verkoopprijzen van Statbel, met de risico\'s die een lage prijs kan verbergen. Geen beleggingsadvies.',
     brand_sub: 'Vlaanderen · vraagprijs vs. marktprijs',
     lang_label: 'Taal',
@@ -456,6 +460,8 @@
 
   const fr = {
     page_title: 'Going Rate · carte immobilière flamande : prix demandé et prix du marché',
+    more_apps: 'Plus d’applis',
+    skip: 'Aller aux annonces',
     page_desc: 'Une carte des biens à vendre en Flandre, chacun comparé au prix du marché d\'après les prix de vente de Statbel, avec les risques qu\'un prix bas peut cacher. Pas un conseil en investissement.',
     brand_sub: 'Flandre · prix demandé vs. prix du marché',
     lang_label: 'Langue',
@@ -679,6 +685,8 @@
 
   const es = {
     page_title: 'Going Rate · mapa inmobiliario de Flandes: precio pedido y precio de mercado',
+    more_apps: 'Más aplicaciones',
+    skip: 'Ir a los anuncios',
     page_desc: 'Un mapa de inmuebles en venta en Flandes, cada uno comparado con el precio de mercado según los precios de venta de Statbel, con los riesgos que puede ocultar un precio bajo. No es asesoramiento de inversión.',
     brand_sub: 'Flandes · precio pedido vs. precio de mercado',
     lang_label: 'Idioma',
@@ -902,6 +910,8 @@
 
   const it = {
     'page_title': 'Going Rate · mappa degli affari immobiliari nelle Fiandre',
+    more_apps: 'Altre app',
+    skip: 'Vai agli annunci',
     'page_desc': 'Una mappa degli annunci immobiliari nelle Fiandre, ciascuno confrontato con il prezzo di mercato ricavato dai prezzi di vendita di Statbel, con i rischi che un prezzo basso può nascondere. Non è una consulenza sugli investimenti.',
     'brand_sub': 'Fiandre · prezzo richiesto vs. prezzo di mercato',
     'lang_label': 'Lingua',
@@ -1261,6 +1271,8 @@
 
   const de = {
     page_title: 'Going Rate · Karte flämischer Immobilienangebote',
+    more_apps: 'Weitere Apps',
+    skip: 'Zu den Angeboten',
     page_desc: 'Eine Karte mit Immobilienangeboten in Flandern, jedes verglichen mit dem Marktpreis aus Statbel-Verkaufspreisen, samt den Risiken, die ein niedriger Preis verbergen kann. Keine Anlageberatung.',
     brand_sub: 'Flandern · Angebotspreis und Marktpreis',
     lang_label: 'Sprache',

@@ -4,15 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Going Rate: the going rate next to the listing</title>
-<meta name="description" content="A free browser extension that shows the going rate, risk flags and the total cost to buy next to property listings on Immoweb and other Belgian sites, and the price per m², the official price trend, letting figures and a watchlist on listings in 18 other euro countries. Not investment advice.">
+<meta name="description" content="A free browser extension that puts the going rate, risk flags and total cost next to property listings in Belgium, with price trends for 18 more euro countries. Not investment advice.">
+<meta name="theme-color" content="#14171c">
+<link rel="canonical" href="https://goingrate.julietous.workers.dev/">
 <meta property="og:title" content="Going Rate">
 <meta property="og:description" content="A free browser extension: the going rate, risk flags and total cost next to property listings. Not investment advice.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://goingrate.julietous.workers.dev/">
 <meta property="og:image" content="https://goingrate.julietous.workers.dev/og-20261226b.jpg">
+<meta property="og:image:alt" content="Going Rate: the going rate next to property listings">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://goingrate.julietous.workers.dev/og-20261226b.jpg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -22,10 +26,10 @@
     var h = location.hash.slice(1);
     var own = ['install', 'listing', 'search', 'toolbar', 'watchlist', 'where', 'privacy', 'method', 'map', 'top'];
     if (h && own.indexOf(h) < 0) location.replace('map/' + location.search + location.hash);
-    try { var t = localStorage.getItem('gr-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+    try { var t = localStorage.getItem('gr-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (t === 'light') document.querySelector('meta[name=theme-color]').content = '#f6f5f1'; } catch (e) {}
   })();
 </script>
-<link rel="stylesheet" href="guide.css?v=20261214-1">
+<link rel="stylesheet" href="guide.css?v=20261229-1">
 </head>
 <body>
 <a class="skip" href="#main" data-i18n="skip">Skip to the guide</a>
@@ -35,8 +39,8 @@
     <span>Going Rate</span>
   </a>
   <nav class="tools" aria-label="Page settings">
-    <a class="maplink" href="map/" data-i18n="nav_map">Map of Flanders</a>
-    <div class="langs" role="group" aria-label="Language" data-i18n-aria="lang_label">
+    <a class="maplink" href="map/"><span class="wide" data-i18n="nav_map">Map of Flanders</span><span class="narrow" data-i18n="nav_map_short">Map</span></a>
+    <div class="langs wide" role="group" aria-label="Language" data-i18n-aria="lang_label">
       <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
       <button type="button" data-lang="nl" lang="nl" aria-pressed="false">NL</button>
       <button type="button" data-lang="fr" lang="fr" aria-pressed="false">FR</button>
@@ -44,6 +48,14 @@
       <button type="button" data-lang="it" lang="it" aria-pressed="false">IT</button>
       <button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button>
     </div>
+    <select class="lang-select narrow" id="lang-select" aria-label="Language" data-i18n-aria="lang_label">
+      <option value="en" lang="en">English</option>
+      <option value="nl" lang="nl">Nederlands</option>
+      <option value="fr" lang="fr">Français</option>
+      <option value="es" lang="es">Español</option>
+      <option value="it" lang="it">Italiano</option>
+      <option value="de" lang="de">Deutsch</option>
+    </select>
     <button type="button" class="theme" id="theme" aria-label="Switch to light mode" data-i18n-aria="theme_to_light">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
     </button>
@@ -51,8 +63,8 @@
 </header>
 
 <main id="main">
+  <div class="intro">
   <section class="hero">
-    <p class="kicker" data-i18n="kicker">Browser extension · free</p>
     <h1 data-i18n="h1">See the going rate while you browse property listings</h1>
     <p class="lead" data-i18n="lead">On Immoweb and other Belgian property sites, Going Rate shows next to every listing what similar homes nearby actually sold for, the risks a low price can hide and the total cost to buy. On listings in 18 other euro countries it shows the price per m², the official price trend and what letting the home could bring in, and lets you follow prices on a watchlist.</p>
     <div class="cta">
@@ -60,15 +72,16 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span data-i18n="download">Download the extension</span>
       </a>
-      <p class="cta-note"><span data-i18n="download_note">Chrome, Edge or Brave · a .zip of about 125 kB</span> · <a href="#install" data-i18n="how_install">How to install</a></p>
+      <p class="cta-note"><span data-i18n="download_note">Free · Chrome, Edge or Brave · a .zip of about 135 kB</span> · <a href="#install" data-i18n="how_install">How to install</a></p>
     </div>
     <p class="disclaimer" data-i18n-html="disclaimer"><b>Not investment advice.</b> The going rate is a statistical estimate from past sales, not a valuation.</p>
   </section>
 
   <figure class="shot hero-shot">
-    <img src="img/guide/panel-en.png?v=20261221" width="520" height="580" alt="The Going Rate panel on a listing: 12% under the going rate, with the price per m², confidence, risk flags and the total cost to buy." loading="lazy">
+    <img src="img/guide/panel-en.png?v=20261229-2" width="372" height="552" alt="The Going Rate panel on a listing: 12% under the going rate, with the price per m², confidence, risk flags and the total cost to buy." loading="lazy">
     <figcaption data-i18n="cap_panel">The panel on a listing (made-up example).</figcaption>
   </figure>
+  </div>
 
   <section id="install" aria-labelledby="h-install">
     <h2 id="h-install"><span class="n">1</span><span data-i18n="h_install">Install in four steps</span></h2>
@@ -105,7 +118,7 @@
     </ul>
     <p data-i18n="search_more">Click a badge for the going rate, the two most important risk flags and a link to that municipality on the map. A search card shows fewer facts than a listing, so a badge is a quick indication: open the listing for the full panel.</p>
     <figure class="shot">
-      <img src="img/guide/badges-en.png" width="520" alt="A search result card with the Going Rate badge: 12% under the going rate, next to the price." loading="lazy">
+      <img src="img/guide/badges-en.png?v=20261229-2" width="560" height="139" alt="A search result card with the Going Rate badge: 12% under the going rate, next to the price." loading="lazy">
       <figcaption data-i18n="cap_badges">A badge on a search result (made-up example).</figcaption>
     </figure>
   </section>
@@ -197,7 +210,8 @@
 <footer class="foot">
   <p data-i18n-html="foot_1"><b>Not investment advice.</b> Check every detail with the seller, a notary or a surveyor before you make an offer.</p>
   <p data-i18n="foot_2">Data: Statbel (CC BY 4.0), Digitaal Vlaanderen, Vlaamse Milieumaatschappij.</p>
+  <p><a href="https://apps.julietous.workers.dev/" data-i18n="more_apps">More apps</a></p>
 </footer>
-<script src="guide.js?v=20261226-2"></script>
+<script src="guide.js?v=20261229-1"></script>
 </body>
 </html>

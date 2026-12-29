@@ -1,3 +1,6 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
 # The Leaflet folder has its version in the path, so it never changes.
 /vendor/*
   Cache-Control: public, max-age=31536000, immutable

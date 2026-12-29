@@ -1,8 +1,8 @@
 /* Going Rate guide: calm, dark by default, light on request. Same tokens as the map. */
-:root { --bg:#14171c; --panel:#1b1f26; --ink:#e8eaed; --ink-2:#b6bcc6; --ink-3:#8e96a2; --line:#2e343d; --accent:#4d7cfe;
-  --under:#1f8a4c; --fair:#8b9099; --over:#cf3f3f; --nc:#36e2ff; --radius:12px; color-scheme: dark;
-  --btn-bg:#3563e9; /* filled buttons: white on the --accent #4d7cfe was only 3.7:1, on this blue it is 5.1:1 */ }
-:root[data-theme="light"] { --bg:#f6f5f1; --panel:#fff; --ink:#1d2024; --ink-2:#4a5059; --ink-3:#6b717b; --line:#e2e0d9; --accent:#1f4fd1; --btn-bg:#1f4fd1; color-scheme: light; }
+:root { --bg:#14171c; --panel:#1b1f26; --ink:#e8eaed; --ink-2:#b6bcc6; --ink-3:#8e96a2; --line:#2e343d; --accent:#7aa2ff;
+  --under:#1c8047; --fair:#666c76; --over:#cf3f3f; --nc:#36e2ff; --radius:12px; color-scheme: dark;
+  --btn-bg:#3563e9; /* filled buttons: white on the lighter --accent would be hard to read, on this blue it is 5.1:1 */ }
+:root[data-theme="light"] { --bg:#f6f5f1; --panel:#fff; --ink:#1d2024; --ink-2:#4a5059; --ink-3:#6b717b; --line:#e2e0d9; --accent:#1f4fd1; --btn-bg:#1f4fd1; --nc:#0b6b85; color-scheme: light; }
 * { box-sizing: border-box; }
 html { font: 17px/1.6 "IBM Plex Sans", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
 body { margin: 0; }
@@ -22,8 +22,7 @@ a { color: var(--accent); }
 main, .foot { max-width: 820px; margin: 0 auto; padding: 0 16px; }
 main { padding-bottom: 48px; }
 .hero { padding: 40px 0 16px; }
-.kicker { color: var(--ink-3); font-size: 14px; letter-spacing: .04em; text-transform: uppercase; margin: 0; }
-h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 8px 0 14px; }
+h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 0 0 14px; }
 h2 { font-size: 24px; margin: 48px 0 12px; display: flex; gap: 12px; align-items: center; }
 .n { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--btn-bg); color: #fff; font-size: 15px; flex: none; }
 .lead { color: var(--ink-2); font-size: 19px; margin: 0; }
@@ -48,8 +47,31 @@ th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--lin
 .mapcard h2 { margin-top: 0; }
 .foot { color: var(--ink-3); font-size: 14px; padding: 24px 16px 40px; border-top: 1px solid var(--line); margin-top: 24px; }
 .foot p { margin: 6px 0; }
+.foot a { display: inline-block; padding: 4px 0; color: var(--ink-2); }
 .skip:focus, a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 520px) { html { font-size: 16px; } .badge { min-width: 0; } }
+
+/* narrow header: a short map link and a native language menu, so everything stays on one row */
+.narrow { display: none; }
+.lang-select { min-height: 44px; max-width: 128px; padding: 0 6px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; cursor: pointer; }
+.lang-select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 700px) {
+  .wide { display: none; }
+  .narrow { display: inline-block; }
+  .top, .tools { flex-wrap: nowrap; }
+  .top { padding: 6px 12px; gap: 8px; } .tools { gap: 8px; } .brand { white-space: nowrap; }
+  .maplink { padding: 10px 2px; }
+  .hero { padding-top: 28px; }
+}
+/* the logo alone where the name no longer fits; the link keeps its aria-label */
+@media (max-width: 380px) { .brand span { display: none; } }
+
+/* the panel picture is never stretched past its own size; wide screens show it beside the text */
+.hero-shot { max-width: 372px; }
+.badges + p + .shot { max-width: 560px; }
+@media (min-width: 1100px) {
+  .intro { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 56px; align-items: center; width: 1060px; margin-left: calc((100% - 1060px) / 2); }
+}
 
 /* buttons answer the pointer: a soft halo on hover and a 1px press on click; the fill itself never changes, so its contrast holds */
 .btn { transition: box-shadow .15s, background-color .15s, transform .08s; }

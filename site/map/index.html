@@ -6,22 +6,27 @@
 <title>Going Rate · Flemish property deal map</title>
 <meta name="description" content="A map of property listings in Flanders, each compared with the going rate from Statbel sale prices, with the risks a low price can hide. Not investment advice.">
 <meta name="theme-color" content="#0e1115">
+<link rel="canonical" href="https://goingrate.julietous.workers.dev/map/">
 <script>/* dark by default; a saved choice wins */try{var t=localStorage.getItem('gr-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
 <meta property="og:title" content="Going Rate · Flemish property deal map">
 <meta property="og:description" content="Asking price versus the going rate from Statbel sale prices, with every risk flag next to the score.">
 <meta property="og:image" content="https://goingrate.julietous.workers.dev/og-20261226b.jpg">
-<meta property="og:url" content="https://goingrate.julietous.workers.dev/">
+<meta property="og:url" content="https://goingrate.julietous.workers.dev/map/">
+<meta property="og:type" content="website">
+<meta property="og:image:alt" content="Going Rate: the going rate next to property listings">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://goingrate.julietous.workers.dev/og-20261226b.jpg">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Loaded without blocking: a slow font server must not hold up the map. -->
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="../vendor/leaflet-1.9.4/leaflet.css">
-<link rel="stylesheet" href="../style.css?v=20261226-1">
+<link rel="stylesheet" href="../style.css?v=20261229-1">
 </head>
 <body>
+<a class="skip" id="skip" href="#main" data-i18n="skip">Skip to the listings</a>
 <header class="top">
   <a class="brand" href="../">
     <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M9 19l5-5 4 4 6-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -71,12 +76,13 @@
   </nav>
 </header>
 
-<div class="notice" id="notice" role="note">
+<aside class="notice" id="notice" aria-label="Not investment advice" data-i18n-attr="aria-label:foot_nia">
   <p data-i18n-html="notice_html"><b>Not investment advice.</b> Scores compare a price with a statistical estimate and can be wrong. The map shows real property sales by public bodies (government, cities, housing companies), loaded live. For Immoweb listings, use the <button type="button" class="linklike" data-open="immoweb">Going Rate extension</button>.</p>
   <button class="icon-btn" id="notice-close" aria-label="Hide this notice" data-i18n-attr="aria-label:notice_close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-</div>
+</aside>
 
-<main class="layout">
+<main class="layout" id="main" tabindex="-1">
+  <h1 class="sr" data-i18n="page_title">Going Rate · Flemish property deal map</h1>
   <aside class="sidebar" id="sidebar" aria-label="Filters and results" data-i18n-attr="aria-label:sidebar">
     <form class="filters" id="filters" autocomplete="off">
       <div class="sidebar-head only-narrow">
@@ -163,6 +169,7 @@
 
   <section class="map-wrap" aria-label="Map" data-i18n-attr="aria-label:map">
     <div id="map" role="application" aria-label="Map of listings" data-i18n-attr="aria-label:map_app"></div>
+    <noscript><p class="noscript">The map needs JavaScript. The <a href="../">guide to the extension</a> works without it.</p></noscript>
     <div class="filterbar" id="filterbar" role="status" aria-live="polite">
       <p class="fb-head"><b id="fb-title">Default filters on</b> <span id="fb-count"></span></p>
       <p class="fb-live" id="fb-live" hidden></p>
@@ -265,6 +272,7 @@
     <h3 data-i18n="about_src_h">Sources and licences</h3>
     <ul class="sources" id="about-sources"></ul>
     <p class="fine" id="about-asof"></p>
+    <p class="more"><a href="https://apps.julietous.workers.dev/" data-i18n="more_apps">More apps</a></p>
   </div>
 </dialog>
 
@@ -302,7 +310,7 @@
 </dialog>
 
 <script src="../vendor/leaflet-1.9.4/leaflet.js"></script>
-<script src="i18n.js?v=20261226-2"></script>
-<script src="../app.js?v=20261222-1"></script>
+<script src="i18n.js?v=20261229-1"></script>
+<script src="../app.js?v=20261229-1"></script>
 </body>
 </html>

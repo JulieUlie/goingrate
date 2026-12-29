@@ -4,10 +4,10 @@
   var LANGS = ['en', 'nl', 'fr', 'es', 'it', 'de'];
   var T = {
     nl: {
-      skip: 'Naar de uitleg', nav_map: 'Kaart van Vlaanderen', lang_label: 'Taal', theme_to_light: 'Naar lichte modus', theme_to_dark: 'Naar donkere modus',
-      kicker: 'Browserextensie · gratis', h1: 'Zie de marktprijs terwijl je woningen bekijkt',
+      skip: 'Naar de uitleg', nav_map: 'Kaart van Vlaanderen', nav_map_short: 'Kaart', more_apps: 'Meer apps', lang_label: 'Taal', theme_to_light: 'Naar lichte modus', theme_to_dark: 'Naar donkere modus',
+      h1: 'Zie de marktprijs terwijl je woningen bekijkt',
       lead: 'Op Immoweb en andere Belgische vastgoedsites toont Going Rate bij elke woning wat vergelijkbare woningen in de buurt echt voor verkocht zijn, de risico’s die een lage prijs kan verbergen en de totale kosten van de aankoop. Op aanbiedingen in 18 andere eurolanden toont het de prijs per m², de officiële prijstrend en wat verhuren kan opbrengen, en kun je prijzen volgen op een volglijst.',
-      download: 'Download de extensie', download_note: 'Chrome, Edge of Brave · een zip van ongeveer 125 kB', how_install: 'Zo installeer je',
+      download: 'Download de extensie', download_note: 'Gratis · Chrome, Edge of Brave · een zip van ongeveer 135 kB', how_install: 'Zo installeer je',
       disclaimer: '<b>Geen beleggingsadvies.</b> De marktprijs is een statistische schatting op basis van eerdere verkopen, geen schatting door een expert.',
       alt_panel: 'Het Going Rate-paneel bij een woning: 12% onder de marktprijs, met prijs per m², betrouwbaarheid, risico’s en de totale kosten.', cap_panel: 'Het paneel bij een woning (verzonnen voorbeeld).',
       h_install: 'Installeren in vier stappen',
@@ -53,10 +53,10 @@
       foot_1: '<b>Geen beleggingsadvies.</b> Controleer elk detail bij de verkoper, een notaris of een expert voordat je een bod uitbrengt.', foot_2: 'Gegevens: Statbel (CC BY 4.0), Digitaal Vlaanderen, Vlaamse Milieumaatschappij.'
     },
     fr: {
-      skip: 'Aller au guide', nav_map: 'Carte de la Flandre', lang_label: 'Langue', theme_to_light: 'Passer au mode clair', theme_to_dark: 'Passer au mode sombre',
-      kicker: 'Extension de navigateur · gratuite', h1: 'Voyez le prix du marché pendant que vous consultez les annonces',
+      skip: 'Aller au guide', nav_map: 'Carte de la Flandre', nav_map_short: 'Carte', more_apps: 'Plus d’applis', lang_label: 'Langue', theme_to_light: 'Passer au mode clair', theme_to_dark: 'Passer au mode sombre',
+      h1: 'Voyez le prix du marché pendant que vous consultez les annonces',
       lead: 'Sur Immoweb et d’autres sites immobiliers belges, Going Rate affiche à côté de chaque bien ce que des biens comparables du voisinage ont réellement été vendus, les risques qu’un prix bas peut cacher et le coût total de l’achat. Sur les annonces de 18 autres pays de la zone euro, il affiche le prix au m², la tendance officielle des prix et ce que la location pourrait rapporter, et permet de suivre les prix dans une liste de suivi.',
-      download: 'Télécharger l’extension', download_note: 'Chrome, Edge ou Brave · un zip d’environ 125 ko', how_install: 'Comment l’installer',
+      download: 'Télécharger l’extension', download_note: 'Gratuit · Chrome, Edge ou Brave · un zip d’environ 135 ko', how_install: 'Comment l’installer',
       disclaimer: '<b>Pas un conseil en investissement.</b> Le prix du marché est une estimation statistique basée sur des ventes passées, pas une expertise.',
       alt_panel: 'Le panneau Going Rate sur un bien : 12 % sous le prix du marché, avec prix au m², fiabilité, risques et coût total.', cap_panel: 'Le panneau sur un bien (exemple fictif).',
       h_install: 'Installation en quatre étapes',
@@ -102,10 +102,10 @@
       foot_1: '<b>Pas un conseil en investissement.</b> Vérifiez chaque détail auprès du vendeur, d’un notaire ou d’un expert avant de faire une offre.', foot_2: 'Données : Statbel (CC BY 4.0), Digitaal Vlaanderen, Vlaamse Milieumaatschappij.'
     },
     es: {
-      skip: 'Ir a la guía', nav_map: 'Mapa de Flandes', lang_label: 'Idioma', theme_to_light: 'Cambiar a modo claro', theme_to_dark: 'Cambiar a modo oscuro',
-      kicker: 'Extensión de navegador · gratis', h1: 'Mira el precio de mercado mientras miras anuncios',
+      skip: 'Ir a la guía', nav_map: 'Mapa de Flandes', nav_map_short: 'Mapa', more_apps: 'Más aplicaciones', lang_label: 'Idioma', theme_to_light: 'Cambiar a modo claro', theme_to_dark: 'Cambiar a modo oscuro',
+      h1: 'Mira el precio de mercado mientras miras anuncios',
       lead: 'En Immoweb y otras webs inmobiliarias belgas, Going Rate muestra junto a cada vivienda lo que se han vendido realmente viviendas comparables del barrio, los riesgos que puede esconder un precio bajo y el coste total de la compra. En los anuncios de otros 18 países del euro muestra el precio por m², la tendencia oficial de precios y lo que podría aportar el alquiler, y permite seguir precios en una lista de seguimiento.',
-      download: 'Descargar la extensión', download_note: 'Chrome, Edge o Brave · un zip de unos 125 kB', how_install: 'Cómo instalarla',
+      download: 'Descargar la extensión', download_note: 'Gratis · Chrome, Edge o Brave · un zip de unos 135 kB', how_install: 'Cómo instalarla',
       disclaimer: '<b>No es asesoramiento de inversión.</b> El precio de mercado es una estimación estadística basada en ventas pasadas, no una tasación.',
       alt_panel: 'El panel de Going Rate en una vivienda: 12 % por debajo del precio de mercado, con precio por m², fiabilidad, riesgos y coste total.', cap_panel: 'El panel en una vivienda (ejemplo ficticio).',
       h_install: 'Instalación en cuatro pasos',
@@ -152,15 +152,14 @@
     },
     it: {
       skip: 'Vai alla guida',
-      nav_map: 'Mappa delle Fiandre',
+      nav_map: 'Mappa delle Fiandre', nav_map_short: 'Mappa', more_apps: 'Altre app',
       lang_label: 'Lingua',
       theme_to_light: 'Passa alla modalità chiara',
       theme_to_dark: 'Passa alla modalità scura',
-      kicker: 'Estensione per il browser · gratuita',
       h1: 'Vedi il prezzo di mercato mentre sfogli gli annunci immobiliari',
       lead: 'Su Immoweb e altri siti immobiliari belgi, Going Rate mostra accanto a ogni annuncio quanto sono state davvero vendute abitazioni simili nella zona, i rischi che un prezzo basso può nascondere e il costo totale dell’acquisto. Sugli annunci di altri 18 paesi dell’euro mostra il prezzo al m², l’andamento ufficiale dei prezzi e quanto potrebbe rendere l’affitto, e ti permette di seguire i prezzi in una lista di osservazione.',
       download: 'Scarica l’estensione',
-      download_note: 'Chrome, Edge o Brave · uno .zip di circa 125 kB',
+      download_note: 'Gratis · Chrome, Edge o Brave · uno .zip di circa 135 kB',
       how_install: 'Come installarla',
       disclaimer: '<b>Non è una consulenza sugli investimenti.</b> Il prezzo di mercato è una stima statistica basata su vendite passate, non una perizia.',
       alt_panel: 'Il pannello Going Rate su un annuncio: 12% sotto il prezzo di mercato, con il prezzo al m², l’affidabilità, i segnali di rischio e il costo totale dell’acquisto.',
@@ -232,15 +231,14 @@
     },
     de: {
       skip: 'Zur Anleitung',
-      nav_map: 'Karte von Flandern',
+      nav_map: 'Karte von Flandern', nav_map_short: 'Karte', more_apps: 'Weitere Apps',
       lang_label: 'Sprache',
       theme_to_light: 'Zum hellen Modus wechseln',
       theme_to_dark: 'Zum dunklen Modus wechseln',
-      kicker: 'Browser-Erweiterung · kostenlos',
       h1: 'Sieh den Marktpreis, während du Immobilien ansiehst',
       lead: 'Auf Immoweb und anderen belgischen Immobilienseiten zeigt Going Rate bei jedem Inserat, wofür ähnliche Objekte in der Nähe wirklich verkauft wurden, welche Risiken ein niedriger Preis verbergen kann und was der Kauf insgesamt kostet. Bei Inseraten in 18 anderen Euroländern zeigt es den Preis pro m², den offiziellen Preistrend und was eine Vermietung bringen könnte, und du kannst Preise auf einer Merkliste verfolgen.',
       download: 'Erweiterung herunterladen',
-      download_note: 'Chrome, Edge oder Brave · eine .zip-Datei mit etwa 125 kB',
+      download_note: 'Kostenlos · Chrome, Edge oder Brave · eine .zip-Datei mit etwa 135 kB',
       how_install: 'So installierst du sie',
       disclaimer: '<b>Keine Anlageberatung.</b> Der Marktpreis ist eine statistische Schätzung aus früheren Verkäufen, kein Gutachten.',
       alt_panel: 'Das Going-Rate-Panel bei einem Inserat: 12 % unter dem Marktpreis, mit Preis pro m², Verlässlichkeit, Risikohinweisen und den Gesamtkosten.',
@@ -332,6 +330,7 @@
 
   var EN = {}; // filled from the HTML on first load, so English stays exactly as written.
   var root = document.documentElement;
+  var langSelect = document.getElementById('lang-select'); // replaces the six buttons on narrow screens
 
   function remember(el, key) { if (!el.dataset.en) el.dataset.en = el[key]; return el.dataset.en; }
   // Keep the English originals before anything is translated.
@@ -355,12 +354,17 @@
       el.setAttribute('aria-label', dict && dict[k] !== undefined ? dict[k] : el.dataset.enAria);
     });
     document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+    if (langSelect) langSelect.value = lang;
+    // Links to the map keep the chosen language, also after a switch.
+    document.querySelectorAll('a[href^="map/"]').forEach(function (a) { a.href = lang === 'en' ? 'map/' : 'map/?lang=' + lang; });
     root.lang = lang;
     setTheme(root.dataset.theme || 'dark', lang);
   }
 
   function setTheme(mode, lang) {
     root.dataset.theme = mode;
+    var bar = document.querySelector('meta[name=theme-color]');
+    if (bar) bar.content = mode === 'dark' ? '#14171c' : '#f6f5f1';
     var b = document.getElementById('theme');
     if (b) {
       var k = mode === 'dark' ? 'theme_to_light' : 'theme_to_dark';
@@ -391,14 +395,12 @@
   document.querySelectorAll('[data-lang]').forEach(function (b) {
     b.addEventListener('click', function () { setLang(b.dataset.lang); });
   });
+  if (langSelect) langSelect.addEventListener('change', function () { setLang(langSelect.value); });
   var themeBtn = document.getElementById('theme');
   if (themeBtn) themeBtn.addEventListener('click', function () {
     var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
     safe(function () { localStorage.setItem('gr-theme', next); });
     setTheme(next, root.lang);
   });
-  // Links to the map keep the chosen language.
-  var lang0 = pickLang();
-  document.querySelectorAll('a[href="map/"]').forEach(function (a) { if (lang0 !== 'en') a.href = 'map/?lang=' + lang0; });
-  apply(lang0);
+  apply(pickLang());
 })();

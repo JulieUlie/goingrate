@@ -144,6 +144,7 @@ const test = base.extend<Fixtures>({
       channel: EXT_CHANNEL,
       headless: true,
       viewport: { width: 1280, height: 800 },
+      ...(process.env.GUIDE_SHOTS ? { deviceScaleFactor: 2 } : {}),   // sharp guide pictures
       args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
     });
     await use(context);
@@ -2414,18 +2415,28 @@ test('guide screenshots', async ({ context, page, api, open }) => {
   const fs = await import('node:fs');
   fs.mkdirSync(resolve(EXT, '..', 'site', 'img', 'guide'), { recursive: true });
   // Synthetic cost answer, so the guide shows the money-at-a-glance row (1.14).
-  api.handle(route => json(route, 200, scored({ costs: { extra: {
+  const flags = [   // the wording of real flags, on an invented house
+    { code: 'renovation', level: 'high', title: 'Renovation obligation (EPC E)', detail: 'A buyer must renovate it to label D or better within 6 years of the deed.' },
+    { code: 'flood_score', level: 'medium', title: 'Flood score C', detail: 'Parcel score C, building score B.' },
+    { code: 'age', level: 'low', title: 'Built in 1975', detail: 'Budget for roof, wiring and asbestos checks.' },
+  ];
+  api.handle(route => json(route, 200, scored({ flags, costs: { extra: {
     items: [{ key: 'mortgage_payment', period: 'month', amount: 1250, loan: 240000, rate_pct: 3.87, years: 25, total_interest: 135000, rate_period: '2026-10' }],
     once_total: 5112, yearly_total: 2804, monthly_total: 1484,
     all_in: { scenario: 'own_home', total: 314212, per_m2: 2095, loan: 240000, cash_needed: 74212 } } } })));
   await open(HOUSE_URL, listing());
   await expect(big(page)).toHaveText('12% under the going rate');
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.screenshot({ path: resolve(EXT, '..', 'site', 'img', 'guide', 'panel-en.png'), clip: { x: 760, y: 220, width: 520, height: 580 } });
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await page.addStyleTag({ content: 'header, main { visibility: hidden }' });
+  // The panel with an even margin around it, so its shadow is not cut off.
+  const box = (await panel(page).locator('.gr').boundingBox())!;
+  await page.screenshot({ path: resolve(EXT, '..', 'site', 'img', 'guide', 'panel-en.png'), clip: { x: box.x - 16, y: box.y - 16, width: box.width + 32, height: box.height + 32 } });
   // Search results with badges (synthetic cards, mocked scores), for the guide.
   const SEARCH = 'https://www.immoweb.be/en/search/house/for-sale?province=TEST&page=2';
   await openSearch(context, page, [{ id: 91000021, price: '€ 300.000', area: '150' }],
-    SEARCH, 'body{background:#f6f5f1;margin:0} .card__description,.sr-only{display:none} article.card--result{background:#fff;border:1px solid #ddd;border-radius:10px;margin:0;padding:12px;width:520px;height:auto}');
+    SEARCH, 'body{background:#f6f5f1;margin:0} .card__description,.sr-only{display:none} article.card--result{background:#fff;border:0;margin:0;padding:16px 20px;width:520px;height:auto;font:15px/1.4 system-ui,sans-serif} .media,.agency{display:none} .card__title{font-size:18px;margin:0 0 6px} .card__title a{color:#1d2024;text-decoration:none} .card__information,.card--result__price{margin:4px 0}');
+  await page.locator('#result_91000021 .card__title a').evaluate(a => { a.textContent = 'House with garden'; });
   await expect(page.locator('#result_91000021 .goingrate-badge button.b')).toHaveText(/12%/);
   await page.setViewportSize({ width: 560, height: 220 });
   await page.locator('#result_91000021').screenshot({ path: resolve(EXT, '..', 'site', 'img', 'guide', 'badges-en.png') });

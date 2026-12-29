@@ -630,6 +630,8 @@
       body.scrollTop = keep;
     } catch { /* keep the texts on screen */ }
   }
+  // The hash opens listings and municipalities, so the skip link moves the focus itself.
+  $('#skip').addEventListener('click', e => { e.preventDefault(); $('#main').focus(); });
   for (const b of document.querySelectorAll('#lang-switch button[data-lang]')) b.addEventListener('click', () => setLang(b.dataset.lang));
   $('#lang-select').addEventListener('change', e => setLang(e.target.value));
 

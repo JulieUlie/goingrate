@@ -149,12 +149,11 @@ Attribution: *Source: Statbel (Directorate-General Statistics – Statistics Bel
 - **A Cloudflare Worker for the live site:** the scoring model is exported as `model.json`, so the public site runs the same API without a database server to host.
 - **Listings fetched live, never stored for long:** only public, government sales are used, and real estate portals are never scraped; the extension reads the Immoweb page the visitor already has open.
 
-## What changed in v5 (30 Nov 2026): mobile polish
-
-On phones the filter inputs and sort select use 16px text (no iOS zoom) and are 44px tall, top-bar buttons and filter chips are 44px, and the page uses `100dvh` with no sideways scroll. 118 Playwright tests pass.
-
-## What changed in v15 (11 Dec 2026): Italy
-Extension 1.8 (1.8.1): Idealista.it and Immobiliare.it listings get the price per m², the ISTAT house price trend for their area (or for Rome, Milan and Turin) and the watchlist; new-build project pages with many units get the "New-build project" note (1.8.1, found in a live check). Guide, map and extension are now also in Italian. 185 Playwright tests pass.
+## What changed in v26 (29 Dec 2026): the guide page
+- **First screen:** the panel stands next to the text on wide screens, in a new sharp picture with flags as they really read (still an invented house). The label above the title is gone; "Free" moved to the line under the download button.
+- **Phone header:** one row instead of three, with a language menu. The link to the map now follows a language switch.
+- **Readability:** the badge colours, links and the map button have more contrast in both themes. On the map, "At least 0% under the going rate" is one line again.
+- **Around it:** an own 404 page in six languages, a "More apps" link, a home-screen icon, a skip link on the map, and a line on the map page for visitors without JavaScript.
 
 ## What changed in v25 (26 Dec 2026): all of Belgium, more Belgian sites
 Extension 1.17.0 scores listings in all 565 Belgian municipalities: Brussels, Wallonia and West-Vlaanderen are new. The map and its listings stay with the four Flemish provinces.
@@ -217,6 +216,13 @@ The total cost now adds the mortgage registration duty (1 % on an assumed 80 % l
 - **Tests:** the extension tests can run in Edge with `EXT_CHANNEL=msedge` when Playwright's own Chromium will not start (see Tests). 184 Playwright tests pass; the guide-screenshot test only runs with `GUIDE_SHOTS`.
 - **Tests (16 Dec):** 14 screen-format tests for the extension (see Tests), green in Chromium and Edge. 198 Playwright tests pass.
 
+## What changed in v15 (11 Dec 2026): Italy
+Extension 1.8 (1.8.1): Idealista.it and Immobiliare.it listings get the price per m², the ISTAT house price trend for their area (or for Rome, Milan and Turin) and the watchlist; new-build project pages with many units get the "New-build project" note (1.8.1, found in a live check). Guide, map and extension are now also in Italian. 185 Playwright tests pass.
+
+## What changed in v5 (30 Nov 2026): mobile polish
+
+On phones the filter inputs and sort select use 16px text (no iOS zoom) and are 44px tall, top-bar buttons and filter chips are 44px, and the page uses `100dvh` with no sideways scroll. 118 Playwright tests pass.
+
 ## Performance (22 Dec 2026)
 
 The guide pictures are recompressed without any pixel change, and browsers keep them for a day and the versioned Leaflet folder for a year (`site/_headers`).
@@ -234,8 +240,9 @@ backend/                 Python 3.14: ingestion, scoring, FastAPI
 worker/index.js          The same API on Cloudflare Workers: model.json (going rates) + live listings from KV + /api/score
 extension/               Chrome/Edge extension: Going Rate panel on Immoweb listing pages
 site/                    Leaflet front end (responsive: desktop, tablet, phone)
+site/404.html            Page for unknown addresses, self-contained, six languages
 site/vendor/             Leaflet 1.9.4 (BSD-2-Clause), unchanged from npm: the map needs no outside server to start
-tests/                   Playwright: API, scoring, desktop UI, tablet, phone, screen formats and extension (283 tests)
+tests/                   Playwright: API, scoring, desktop UI, tablet, phone, screen formats and extension (300 tests)
 ```
 
 ## Run locally
@@ -253,7 +260,7 @@ python -m venv .venv && .venv/Scripts/pip install fastapi uvicorn pytest numpy h
 cd ..
 npm install
 npm run dev                                                   # Worker + site on :8133
-npx playwright test                                           # 283 tests (starts wrangler on :8134)
+npx playwright test                                           # 300 tests (starts wrangler on :8134)
 ```
 
 ## Tests
@@ -268,8 +275,9 @@ npx playwright test                                           # 283 tests (start
   - Blocked sources.
   - Every listing adapter on synthetic pages (fictitious values), the combined run (failure isolation, cross-source dedupe) and charset decoding.
   - The API, including the EPC filter.
-- **Playwright (283, run on every push by `.github/workflows/tests.yml`, like pytest):**
+- **Playwright (300, run on every push by `.github/workflows/tests.yml`, like pytest):**
   - Screen formats: the home page and the map on 13 common phones, tablets and desktop screens.
+  - The pages around the data (17, `tests/site.spec.ts`): head tags, theme colour, 404 page, headers, the phone header in every language from 320 px, the language menu, "More apps", picture sharpness, the map's skip link, the page without JavaScript, and axe with best-practice rules on the guide, the map and the 404 page in both themes on a desktop and a phone.
   - Any day's data: the same tests run on the fixture and, with `BASE_URL` set, on the live site. They compare the map with what `/api/listings` returns at that moment, never with an assumed count. When live has no listing of the kind a test needs (say, nothing under the going rate), that test is skipped with the reason (`tests/live-data.ts`); with no listings at all the run fails, because then the daily collection is broken.
   - API filters, validation and the flags rule.
   - Desktop map, detail, filters, deep links, About and map layers.
