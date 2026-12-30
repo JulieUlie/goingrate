@@ -3,6 +3,7 @@
 // these tests, shaped like Immoweb's inline `window.classified = {...}` script) and mocks /api/score.
 // No real Immoweb page or API is contacted: every other request is aborted.
 import { test as base, expect, chromium, type BrowserContext, type Page, type Route, type Request } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
@@ -138,8 +139,24 @@ const json = (route: Route, status: number, body: Obj) =>
 // (Windows side-by-side error, Dec 2026), run with EXT_CHANNEL=msedge: Edge still loads unpacked extensions.
 const EXT_CHANNEL = process.env.EXT_CHANNEL || 'chromium';
 
-const test = base.extend<Fixtures>({
-  context: async ({}, use, testInfo) => {
+// A fresh install opens the first-use screen and does nothing until the user agrees. Every test but those about that
+// question starts as someone who agreed: the answer is saved as the screen saves it, and its tab is closed.
+async function welcomeTab(context: BrowserContext): Promise<Page> {
+  const is = (p: Page) => p.url().endsWith('/welcome/welcome.html');
+  await expect.poll(() => context.pages().some(is), { timeout: 15_000 }).toBe(true);
+  return context.pages().find(is)!;
+}
+async function agree(context: BrowserContext) {
+  const tab = await welcomeTab(context);
+  const sw = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+  await sw.evaluate(async () => { await (globalThis as any).GoingRateSettings.setConsent(true); });
+  if (context.pages().length === 1) await context.newPage();   // closing the last tab would end the browser
+  await tab.close();
+}
+
+const test = base.extend<Fixtures & { fresh: boolean }>({
+  fresh: [false, { option: true }],       // true: just installed, the question still open
+  context: async ({ fresh }, use, testInfo) => {
     const context = await chromium.launchPersistentContext(testInfo.outputPath('profile'), {
       channel: EXT_CHANNEL,
       headless: true,
@@ -147,6 +164,7 @@ const test = base.extend<Fixtures>({
       ...(process.env.GUIDE_SHOTS ? { deviceScaleFactor: 2 } : {}),   // sharp guide pictures
       args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
     });
+    if (!fresh) await agree(context);
     await use(context);
     await context.close();
   },
@@ -207,7 +225,7 @@ const test = base.extend<Fixtures>({
   // Every test page has the network fences up: the API mocks and the block-everything-else route.
   page: async ({ context, others, api, batch, trend }, use) => {
     void others; void api; void batch; void trend;
-    const page = context.pages()[0] || await context.newPage();
+    const page = context.pages().find(p => !p.url().startsWith('chrome-extension:')) || await context.newPage();
     await use(page);
   },
   open: async ({ context, page }, use) => {
@@ -598,7 +616,7 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.17.1');
+  expect(manifest.version).toBe('1.18.0');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
   for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || /^https:\/\/www\.(idealista\.it\/(\*\/)?immobile|immobiliare\.it\/(\*\/)?annunci)\/\*$/.test(m) || m === 'https://www.zimmo.be/international/*' || EU_MATCHES.includes(m) || BE_MATCHES.includes(m))).toBe(true);
   for (const m of EU_MATCHES) expect(manifest.content_scripts[3].matches).toContain(m);
@@ -658,7 +676,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.17\.1$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.18\.0$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on listing sites/ });
@@ -878,13 +896,13 @@ test.describe('1.2 refinements', () => {
     await expect(panel(page)).toHaveCount(0);                       // gone without a reload
     await expect(switchBadges(pop)).toBeDisabled();
     await expect(pop.locator('#status')).toHaveText('Switched off: no panel or badges on listings');
-    // Only the two switches are stored, nothing else and nothing in local storage.
+    // Only the two switches and the user's agreement are stored.
     const stored = await pop.evaluate(async () => {
       const c = (globalThis as any).chrome;
       return { sync: await c.storage.sync.get(null), local: await c.storage.local.get(null) };
     });
     expect(stored.sync).toEqual({ enabled: false });
-    expect(stored.local).toEqual({});
+    expect(stored.local).toEqual({ consent: { v: 1, agreed: true, at: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) } });
     // Persists: a fresh popup shows it off, and a reloaded listing shows no panel and asks nothing.
     await pop.reload();
     await expect(switchMain(pop)).not.toBeChecked();
@@ -1735,6 +1753,7 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify(ld)}</script>` : ''}
     const context = await chromium.launchPersistentContext(testInfo.outputPath('profile'), { channel: EXT_CHANNEL, headless: true,
       args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`] });
     try {
+      await agree(context);
       const sent: Obj[] = [];
       await context.route(u => u.protocol === 'https:', r => r.abort());
       await context.route(isApi, r => { sent.push(r.request().postDataJSON()); return json(r, 200, scored()); });
@@ -2359,6 +2378,10 @@ test.describe('languages', () => {
       args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--lang=fr'],
     });
     try {
+      const w = await welcomeTab(context);
+      await expect(w.getByRole('heading', { name: 'Activer Going Rate ?' })).toBeVisible();
+      await expect(w.getByRole('link', { name: 'Lire la politique de confidentialité' })).toHaveAttribute('href', `${SITE}privacy/?lang=fr`);
+      await agree(context);
       await context.route(url => url.protocol !== 'chrome-extension:', route => route.abort());
       let [sw] = context.serviceWorkers();
       if (!sw) sw = await context.waitForEvent('serviceworker');
@@ -2482,6 +2505,121 @@ test('guide screenshots', async ({ context, page, api, open }) => {
   await expect(page.locator('#result_91000021 .goingrate-badge button.b')).toHaveText(/12%/);
   await page.setViewportSize({ width: 560, height: 220 });
   await page.locator('#result_91000021').screenshot({ path: resolve(EXT, '..', 'site', 'img', 'guide', 'badges-en.png') });
+});
+
+// ------------------------------------------------------------------ 1.18: nothing is read or sent before the user agrees
+test.describe('first use', () => {
+  test.use({ fresh: true });
+  const SPAIN = 'https://www.idealista.com/inmueble/99000001/';
+  const badgeText = async (context: BrowserContext) => (context.serviceWorkers()[0] || await context.waitForEvent('serviceworker'))
+    .evaluate(() => (globalThis as any).chrome.action.getBadgeText({}) as Promise<string>);
+  const quiet = async (page: Page, api: Fixtures['api'], batch: Fixtures['batch'], trend: Fixtures['trend'], others: string[], before: number[]) => {
+    await page.waitForTimeout(1500);
+    await expect(panel(page)).toHaveCount(0);
+    await expect(page.locator('.goingrate-badge')).toHaveCount(0);
+    expect([api.calls.length, batch.calls.length, trend.calls.length, others.length, abroadCalls.length, euCalls.length]).toEqual(before);
+  };
+
+  test('before an answer: a tab asks, the icon reminds, no page is touched and no request leaves', async ({ context, page, open, api, batch, trend, others }) => {
+    const before = [0, 0, 0, 0, abroadCalls.length, euCalls.length];
+    const w = await welcomeTab(context);
+    await expect(w.getByRole('heading', { level: 1 })).toHaveText('Turn on Going Rate?');
+    await expect(w.locator('#answer')).toBeHidden();                 // nothing chosen in advance
+    await expect.poll(() => badgeText(context)).toBe('!');
+    await open(HOUSE_URL, listing());
+    await quiet(page, api, batch, trend, others, before);
+    await openSearch(context, page, [{ id: 99000011 }, { id: 99000012 }]);
+    await quiet(page, api, batch, trend, others, before);
+    await context.route(SPAIN, r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<title>Casa en venta en Pueblo</title><h1>Casa en venta en Pueblo</h1><span class="info-data-price">147.000 €</span><div class="info-features"><span>59 m²</span></div>' }));
+    await page.goto(SPAIN);
+    await quiet(page, api, batch, trend, others, before);
+    // The background worker refuses by itself too, whoever asks.
+    const refused = await (context.serviceWorkers()[0]).evaluate(async () => {
+      const g = globalThis as any;
+      return [await g.score({ property_type: 'house', asking_price: 1 }, 'en'), await g.scoreBatch([{ key: 'k1' }], 'en'), await g.trend('ES'), await g.plainGet('eu/market?country=NL')].map((r: any) => r.status);
+    });
+    expect(refused).toEqual([403, 403, 403, 403]);
+    expect(api.calls.length + batch.calls.length + trend.calls.length).toBe(0);
+  });
+
+  test('agreeing turns it on at once in an open tab; withdrawing stops it again', async ({ context, page, open, api }) => {
+    const w = await welcomeTab(context);
+    await open(HOUSE_URL, listing());
+    await page.waitForTimeout(1000);
+    expect(api.calls).toHaveLength(0);
+    await w.getByRole('button', { name: 'Agree and turn on' }).click();
+    await expect(w.getByRole('status')).toContainText('Going Rate is on');
+    await expect(big(page)).toHaveText('12% under the going rate');
+    expect(api.calls).toHaveLength(1);
+    await expect.poll(() => badgeText(context)).toBe('');
+    await w.reload();                                                // the answer is remembered
+    await expect(w.getByRole('status')).toContainText('Going Rate is on');
+    await w.getByRole('button', { name: 'Withdraw and turn off' }).click();
+    await expect(w.getByRole('status')).toContainText('Going Rate is off');
+    await expect(panel(page)).toHaveCount(0);
+    await page.reload();
+    await page.waitForTimeout(1000);
+    await expect(panel(page)).toHaveCount(0);
+    expect(api.calls).toHaveLength(1);
+  });
+
+  test('"Not now" keeps it off; the popup shows only the question and leads back to it', async ({ context, page, open, api }) => {
+    const w = await welcomeTab(context);
+    await w.getByRole('button', { name: 'Not now' }).click();
+    await expect(w.getByRole('status')).toContainText('Going Rate is off');
+    await expect.poll(() => badgeText(context)).toBe('');             // answered: no more reminder
+    await open(HOUSE_URL, listing());
+    await page.waitForTimeout(1000);
+    expect(api.calls).toHaveLength(0);
+    const p = await openPopup(context);
+    await expect(p.locator('#consent')).toContainText('Going Rate is not on yet');
+    await expect(p.getByRole('switch')).toHaveCount(0);
+    await expect(p.getByRole('button', { name: 'Score this page' })).toHaveCount(0);
+    const [again] = await Promise.all([context.waitForEvent('page'), p.getByRole('link', { name: 'See and choose' }).click()]);
+    await again.getByRole('button', { name: 'Agree and turn on' }).click();
+    await expect(p.getByRole('switch', { name: /Going Rate on listing sites/ })).toBeVisible();
+    await expect(p.getByRole('link', { name: 'Your agreement' })).toBeVisible();
+    await expect(big(page)).toHaveText('12% under the going rate');
+  });
+
+  test('an answer to an older question does not count, and a broken one neither', async ({ context }) => {
+    await welcomeTab(context);
+    const sw = context.serviceWorkers()[0];
+    const read = (consent: unknown) => sw.evaluate(async c => { const g = globalThis as any; await g.chrome.storage.local.set({ consent: c }); return g.GoingRateSettings.consent(); }, consent);
+    expect(await read({ v: 0, agreed: true })).toBeNull();
+    expect(await read({ v: 1, agreed: 'yes' })).toBeNull();
+    expect(await read(true)).toBeNull();
+    expect(await read({ v: 1, agreed: true })).toBe(true);
+  });
+
+  test('watchlist from an older version: refreshing asks first and sends nothing', async ({ context, batch }) => {
+    await welcomeTab(context);
+    const sw = context.serviceWorkers()[0];
+    await sw.evaluate(async () => { await (globalThis as any).chrome.storage.local.set({ watchlist: [{ id: 'immoweb:1', site: 'immoweb', url: 'https://www.immoweb.be/en/classified/house/for-sale/testdorp/2999/1',
+      title: 'House', price: 300000, saved_price: 300000, saved_at: '2026-12-01T10:00:00.000Z', seen_at: '2026-12-01T10:00:00.000Z', history: [], facts: { property_type: 'house', asking_price: 300000, postcode: '2999' } }] }); });
+    const p = await context.newPage();
+    await p.goto(`chrome-extension://${new URL(sw.url()).host}/watchlist/watchlist.html`);
+    await expect(p.locator('.item')).toHaveCount(1);
+    const [w] = await Promise.all([context.waitForEvent('page'), p.locator('#refresh').click()]);
+    await expect(w.getByRole('heading', { level: 1 })).toHaveText('Turn on Going Rate?');
+    expect(batch.calls).toHaveLength(0);
+  });
+
+  test('the screen: WCAG AA in both themes, keyboard, 320 px, and every language says the same', async ({ context }) => {
+    const w = await welcomeTab(context);
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await w.emulateMedia({ colorScheme });
+      const r = await new AxeBuilder({ page: w }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice']).analyze();
+      expect(r.violations.map(v => `${colorScheme} ${v.id}`)).toEqual([]);
+    }
+    await w.setViewportSize({ width: 320, height: 640 });
+    expect(await w.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await w.getByRole('button', { name: 'Not now' }).focus();
+    await w.keyboard.press('Shift+Tab');
+    await w.keyboard.press('Enter');
+    await expect(w.getByRole('status')).toContainText('Going Rate is on');
+    await expect(w.getByRole('button', { name: 'Withdraw and turn off' })).toBeFocused();
+  });
 });
 
 // store screenshots (synthetic pages only): 1280x800 pictures for the Chrome Web Store and Edge Add-ons, written to store/images/ when

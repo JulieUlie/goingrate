@@ -1,4 +1,4 @@
-# Store listing texts: Going Rate extension 1.17.1
+# Store listing texts: Going Rate extension 1.18.0
 
 Copy each block into the store form. The steps are in [README.md](README.md). Nothing in this folder is published with the site.
 
@@ -15,7 +15,7 @@ Both stores take these from `extension/manifest.json`; there is nothing to type.
 Is the asking price fair? Going Rate answers on the listing itself, while you look at a home for sale.
 
 WHAT IT SENDS, AND WHY
-To compare a Belgian listing, Going Rate sends facts about that home to its own service as soon as you open the listing: price, type, size, year, energy label and use, heating, condition, cadastral income, flood scores, address and map position. On Immoweb search results it sends the price, type, size, energy label, postcode and municipality of the homes on or near your screen. The service calculates the answer and stores nothing. It never receives the page address, photos, the seller's contact details, your name or your email. There is no account, no tracking and no advertising. You can switch Going Rate off with the toolbar button.
+To compare a Belgian listing, Going Rate sends facts about that home to its own service when you open the listing: price, type, size, year, energy label and use, heating, condition, cadastral income, flood scores, address and map position. On Immoweb search results it sends the price, type, size, energy label, postcode and municipality of the homes on or near your screen. The service calculates the answer and stores nothing. It never receives the page address, photos, the seller's contact details, your name or your email. There is no account, no tracking and no advertising. After installation Going Rate first asks for your agreement; until then it reads and sends nothing. You can switch it off with the toolbar button.
 Privacy policy: https://goingrate.julietous.workers.dev/privacy/
 
 IN BELGIUM
@@ -44,7 +44,7 @@ GOOD TO KNOW
 Is de vraagprijs eerlijk? Going Rate antwoordt op het zoekertje zelf, terwijl je een woning bekijkt.
 
 WAT HET VERSTUURT, EN WAAROM
-Om een Belgisch zoekertje te vergelijken, stuurt Going Rate gegevens over die woning naar zijn eigen dienst zodra je het zoekertje opent: prijs, type, oppervlakte, bouwjaar, energielabel en -verbruik, verwarming, staat, kadastraal inkomen, overstromingsscores, adres en ligging op de kaart. Op de zoekresultaten van Immoweb stuurt het de prijs, het type, de oppervlakte, het energielabel, de postcode en de gemeente van de woningen op of vlak bij je scherm. De dienst berekent het antwoord en bewaart niets. Hij krijgt nooit het adres van de pagina, foto's, contactgegevens van de verkoper, je naam of je e-mailadres. Er is geen account, geen tracking en geen reclame. Je zet Going Rate uit met de knop in de werkbalk.
+Om een Belgisch zoekertje te vergelijken, stuurt Going Rate gegevens over die woning naar zijn eigen dienst als je het zoekertje opent: prijs, type, oppervlakte, bouwjaar, energielabel en -verbruik, verwarming, staat, kadastraal inkomen, overstromingsscores, adres en ligging op de kaart. Op de zoekresultaten van Immoweb stuurt het de prijs, het type, de oppervlakte, het energielabel, de postcode en de gemeente van de woningen op of vlak bij je scherm. De dienst berekent het antwoord en bewaart niets. Hij krijgt nooit het adres van de pagina, foto's, contactgegevens van de verkoper, je naam of je e-mailadres. Er is geen account, geen tracking en geen reclame. Na de installatie vraagt Going Rate eerst je akkoord; tot dan leest en verstuurt het niets. Je zet het uit met de knop in de werkbalk.
 Privacybeleid: https://goingrate.julietous.workers.dev/privacy/?lang=nl
 
 IN BELGIË
@@ -73,7 +73,7 @@ GOED OM TE WETEN
 Le prix demandé est-il juste ? Going Rate répond sur l'annonce même, pendant que vous regardez un bien.
 
 CE QUI EST ENVOYÉ, ET POURQUOI
-Pour comparer une annonce belge, Going Rate envoie des données sur ce bien à son propre service dès que vous ouvrez l'annonce : prix, type, surface, année, label et consommation d'énergie, chauffage, état, revenu cadastral, scores d'inondation, adresse et position sur la carte. Sur les résultats de recherche d'Immoweb, il envoie le prix, le type, la surface, le label énergétique, le code postal et la commune des biens affichés à l'écran ou juste à côté. Le service calcule la réponse et ne stocke rien. Il ne reçoit jamais l'adresse de la page, les photos, les coordonnées du vendeur, votre nom ou votre e-mail. Il n'y a ni compte, ni suivi, ni publicité. Le bouton de la barre d'outils permet de désactiver Going Rate.
+Pour comparer une annonce belge, Going Rate envoie des données sur ce bien à son propre service quand vous ouvrez l'annonce : prix, type, surface, année, label et consommation d'énergie, chauffage, état, revenu cadastral, scores d'inondation, adresse et position sur la carte. Sur les résultats de recherche d'Immoweb, il envoie le prix, le type, la surface, le label énergétique, le code postal et la commune des biens affichés à l'écran ou juste à côté. Le service calcule la réponse et ne stocke rien. Il ne reçoit jamais l'adresse de la page, les photos, les coordonnées du vendeur, votre nom ou votre e-mail. Il n'y a ni compte, ni suivi, ni publicité. Après l'installation, Going Rate demande d'abord votre accord ; avant cela, il ne lit et n'envoie rien. Le bouton de la barre d'outils permet de le désactiver.
 Politique de confidentialité : https://goingrate.julietous.workers.dev/privacy/?lang=fr
 
 EN BELGIQUE
@@ -121,7 +121,7 @@ Going Rate helps a home buyer judge the price of the property listing they have 
 `storage`
 
 ```text
-Saves the user's two on/off switches and the watchlist: the listings the user starred, with their price history and notes. The watchlist stays in the browser and is not synchronised.
+Saves the user's answer to the first-use question, the two on/off switches and the watchlist: the listings the user starred, with their price history and notes. The watchlist stays in the browser and is not synchronised.
 ```
 
 `activeTab`
@@ -164,7 +164,7 @@ Tick **Website content**. This is the advice; the category names on screen decid
 | Personally identifiable information | No, but read the explanation on screen | Nothing about the user is sent. The address of a home for sale is sent, without the name of the owner |
 | Financial, health, authentication, personal communications, user activity | No | Not read and not sent. The price of a home is not the user's own financial data |
 
-The three statements (no sale of data, no use outside the single purpose, no use for creditworthiness or lending) are true for version 1.17.1: the code sends the facts to the Going Rate service only, which passes the address to the public address registers named in the privacy policy to find the municipality.
+The three statements (no sale of data, no use outside the single purpose, no use for creditworthiness or lending) are true for version 1.18.0: the code sends the facts to the Going Rate service only, which passes the address to the public address registers named in the privacy policy to find the municipality.
 
 ### Privacy policy address
 
@@ -176,10 +176,11 @@ https://goingrate.julietous.workers.dev/privacy/
 
 ```text
 No account or payment is needed.
-1. Open https://www.immoweb.be/en/search/house/for-sale and accept or decline the site's cookie question. A small Going Rate badge appears next to the prices near the screen.
-2. Open any house or apartment for sale. A panel appears at the bottom right with the going rate, risk flags and costs.
-3. Click the star in the panel, then the toolbar icon and the watchlist link, to see the saved listing.
-4. The toolbar popup has two switches that turn everything or only the badges off.
+1. After installation a tab opens that says what is sent. Click "Agree and turn on". Before that, the extension reads and sends nothing.
+2. Open https://www.immoweb.be/en/search/house/for-sale and accept or decline the site's cookie question. A small Going Rate badge appears next to the prices near the screen.
+3. Open any house or apartment for sale. A panel appears at the bottom right with the going rate, risk flags and costs.
+4. Click the star in the panel, then the toolbar icon and the watchlist link, to see the saved listing.
+5. The toolbar popup has two switches that turn everything or only the badges off.
 The store screenshots use an invented property site and invented homes, so that no real listing or photo is shown.
 All scripts are in the package; the only server contacted is https://goingrate.julietous.workers.dev.
 ```

@@ -1,6 +1,6 @@
 # Putting the extension in the Chrome Web Store and Edge Add-ons
 
-Prepared on 30 December 2026 for extension 1.17.1. The store rules were read that day in Google's and Microsoft's own documentation. This folder is not published with the site (only `site/` is).
+Prepared on 30 December 2026 for extension 1.18.0. The store rules were read that day in Google's and Microsoft's own documentation. This folder is not published with the site (only `site/` is).
 
 - [listing.md](listing.md): every text and answer to copy
 - `images/`: the pictures, all with an invented property site and invented homes

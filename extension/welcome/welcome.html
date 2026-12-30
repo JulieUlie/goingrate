@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Going Rate</title>
+<link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+<main class="wrap">
+  <p class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#1f4fd1"/><path d="M8 20l6-6 4 4 7-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg> Going Rate</p>
+
+  <section id="ask">
+    <h1 data-i18n="welcome.h1">Turn on Going Rate?</h1>
+    <p class="lead" data-i18n="welcome.lead"></p>
+    <h2 data-i18n="welcome.sendH">What it sends</h2>
+    <dl>
+      <div><dt data-i18n="welcome.s1h"></dt><dd data-i18n="welcome.s1"></dd></div>
+      <div><dt data-i18n="welcome.s2h"></dt><dd data-i18n="welcome.s2"></dd></div>
+      <div><dt data-i18n="welcome.s3h"></dt><dd data-i18n="welcome.s3"></dd></div>
+      <div><dt data-i18n="welcome.s4h"></dt><dd data-i18n="welcome.s4"></dd></div>
+    </dl>
+    <h2 data-i18n="welcome.useH">What happens with it</h2>
+    <p data-i18n="welcome.use"></p>
+    <p data-i18n="welcome.never"></p>
+    <p><a href="https://goingrate.julietous.workers.dev/privacy/" data-i18n-href="privacy" data-i18n="welcome.policy" target="_blank" rel="noopener noreferrer">Read the privacy policy</a></p>
+  </section>
+
+  <div class="answer" id="answer" role="status" aria-live="polite" hidden>
+    <h2 id="answer-h"></h2>
+    <p id="answer-p"></p>
+  </div>
+
+  <div class="choice">
+    <button type="button" class="yes" id="yes" data-i18n="welcome.yes">Agree and turn on</button>
+    <button type="button" id="no" data-i18n="welcome.no">Not now</button>
+  </div>
+  <p class="fine" data-i18n="welcome.later"></p>
+</main>
+<script src="../src/i18n.js"></script>
+<script src="../src/settings.js"></script>
+<script src="welcome.js"></script>
+</body>
+</html>

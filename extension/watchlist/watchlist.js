@@ -148,6 +148,7 @@
   async function refresh() {
     const todo = entries.filter(e => e.facts && e.facts.asking_price && e.facts.postcode);
     if (!todo.length) { say(t('wl.nothing')); return; }
+    if (!(await globalThis.GoingRateSettings.get()).agreed) { window.open('../welcome/welcome.html', '_blank', 'noopener'); return; }
     const btn = $('refresh');
     btn.disabled = true;
     say(t('wl.refreshing'));

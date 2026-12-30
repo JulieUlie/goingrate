@@ -499,7 +499,7 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
 
   // Live on/off from the toolbar popup.
   function apply(s) {
-    const want = !!(s.enabled && s.badges);
+    const want = !!(s.enabled && s.badges && s.agreed);
     if (want === active) return;
     active = want;
     if (!active) {

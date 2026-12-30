@@ -1,20 +1,53 @@
 // Going Rate for Immoweb: the two user switches, kept in chrome.storage.sync. Settings only:
 //   enabled  the whole extension on this browser (panel and badges)
 //   badges   the badges on search results
-// No listing data, history or scores are ever stored. Used by the popup and both content scripts.
+// and the user's agreement (first-use screen, welcome/), kept in chrome.storage.local so every browser asks for itself:
+//   consent  {v, agreed, at}: which version of the question was answered, the answer and the day
+// Until the user agrees nothing is read or sent: the content scripts stay idle and background.js refuses every request.
+// Raise CONSENT_VERSION when the extension starts to send something new; everyone is then asked again.
+// No listing data, history or scores are stored here. Used by every part of the extension.
 (function (root) {
   'use strict';
 
   const DEFAULTS = Object.freeze({ enabled: true, badges: true });
   const KEYS = Object.keys(DEFAULTS);
 
+  const CONSENT_VERSION = 1;
+
   function area() {
     try { return (root.chrome && chrome.storage && chrome.storage.sync) || null; } catch { return null; }
   }
   const clean = v => ({ enabled: !v || v.enabled !== false, badges: !v || v.badges !== false });
 
-  // Always resolves; falls back to the defaults (e.g. the extension was reloaded while the page stayed open).
-  function get() {
+  const localArea = () => { try { return (root.chrome && chrome.storage && chrome.storage.local) || null; } catch { return null; } };
+
+  // true (agreed), false ("Not now") or null (not answered yet, or answered an older question). Unreadable counts as null.
+  function consent() {
+    const s = localArea();
+    if (!s) return Promise.resolve(null);
+    return new Promise(resolve => {
+      try {
+        s.get('consent', v => {
+          let err = null;
+          try { err = chrome.runtime.lastError; } catch { /* context gone */ }
+          const c = !err && v && v.consent;
+          resolve(c && c.v === CONSENT_VERSION && typeof c.agreed === 'boolean' ? c.agreed : null);
+        });
+      } catch { resolve(null); }
+    });
+  }
+  function setConsent(agreed) {
+    const s = localArea();
+    if (!s) return Promise.reject(new Error('no storage'));
+    return s.set({ consent: { v: CONSENT_VERSION, agreed: agreed === true, at: new Date().toISOString().slice(0, 10) } });
+  }
+
+  // {enabled, badges, agreed}. Always resolves; falls back to the defaults (e.g. the extension was reloaded while the page stayed open).
+  async function get() {
+    const [v, c] = await Promise.all([switches(), consent()]);
+    return Object.assign(v, { agreed: c === true });
+  }
+  function switches() {
     const s = area();
     if (!s) return Promise.resolve(clean(null));
     return new Promise(resolve => {
@@ -37,15 +70,15 @@
     return new Promise(resolve => { try { s.set(out, () => resolve()); } catch { resolve(); } });
   }
 
-  // Calls cb(settings) whenever one of the switches changes (in any tab or the popup).
+  // Calls cb(settings) whenever one of the switches or the agreement changes (in any tab, the popup or the first-use screen).
   function onChange(cb) {
     try {
       chrome.storage.onChanged.addListener((changes, name) => {
-        if (name !== 'sync' || !KEYS.some(k => k in changes)) return;
+        if (!(name === 'sync' && KEYS.some(k => k in changes)) && !(name === 'local' && 'consent' in changes)) return;
         get().then(cb);
       });
     } catch { /* no storage: nothing to watch */ }
   }
 
-  root.GoingRateSettings = { DEFAULTS, KEYS, get, set, onChange };
+  root.GoingRateSettings = { DEFAULTS, KEYS, CONSENT_VERSION, get, set, consent, setConsent, onChange };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -203,7 +203,7 @@
   // Live on/off from the toolbar popup: no reload needed.
   function apply(s) {
     const was = enabled;
-    enabled = s.enabled;
+    enabled = s.enabled && s.agreed;   // nothing is read or sent before the user agrees
     if (enabled === was) return;
     if (!enabled) { runId++; removePanel(); }
     else run(false);   // a score already fetched on this page comes from memory, no new request

@@ -2,7 +2,24 @@
 // the content script to the Going Rate API. The extension's host permission means no CORS and no
 // page referrer, so the API only ever sees the allow-listed facts. Nothing is stored here (the two
 // on/off switches live in chrome.storage.sync; the watchlist in chrome.storage.local, this browser only).
-importScripts('extract.js');
+importScripts('extract.js', 'settings.js');
+
+// ---- The user's agreement. Asked once in a tab of its own, on installation and on the first update that brings the
+// question; a "!" on the toolbar icon reminds as long as there is no answer. Every request below checks it again.
+const S = self.GoingRateSettings;
+const REFUSED = { status: 403, data: null };      // a 4xx, so it is never retried
+const agreed = async () => (await S.consent()) === true;
+async function remind() {
+  const open = (await S.consent()) === null;
+  chrome.action.setBadgeBackgroundColor({ color: '#b86a12' });
+  chrome.action.setBadgeText({ text: open ? '!' : '' });
+  return open;
+}
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  if ((await remind()) && (reason === 'install' || reason === 'update')) chrome.tabs.create({ url: chrome.runtime.getURL('welcome/welcome.html') });
+});
+chrome.runtime.onStartup.addListener(remind);
+chrome.storage.onChanged.addListener((changes, name) => { if (name === 'local' && 'consent' in changes) remind(); });
 
 const API = 'https://goingrate.julietous.workers.dev/api/score';
 const TIMEOUT_MS = 15000;
@@ -28,6 +45,7 @@ async function score(body, lang) {
 }
 
 async function post(url, payload) {
+  if (!(await agreed())) return REFUSED;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
@@ -56,6 +74,7 @@ const TREND_API = { ES: 'https://goingrate.julietous.workers.dev/api/es/trend', 
 const ABROAD_SITES = /^https:\/\/www\.(idealista\.com|fotocasa\.es|zimmo\.be|idealista\.it|immobiliare\.it|bienici\.com|imovirtual\.com|idealista\.pt|funda\.nl|athome\.lu|daft\.ie|immobilienscout24\.de|immobilienscout24\.at|spitogatos\.gr|imot\.bg|kyero\.com|crozilla\.com|nehnutelnosti\.sk|etuovi\.com|kv\.ee|ss\.com|buysellcyprus\.com|propertymarket\.com\.mt)\//;
 const ABROAD = ['ES', 'IT', 'FR', 'PT', 'NL', 'LU', 'IE', 'DE', 'AT', 'GR', 'BG', 'HR', 'SK', 'FI', 'EE', 'LV', 'CY', 'MT'];
 async function trend(country) {
+  if (!(await agreed())) return REFUSED;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
@@ -66,6 +85,7 @@ async function trend(country) {
   } catch { return { networkError: true }; } finally { clearTimeout(timer); }
 }
 async function plainGet(path) {
+  if (!(await agreed())) return REFUSED;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {

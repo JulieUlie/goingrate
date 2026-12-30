@@ -1,0 +1,35 @@
+/* First-use screen. Same colours as the panel, popup and Going Rate site, light and dark. */
+:root {
+  --bg: #ffffff; --page: #f6f5f1; --ink: #1d2024; --ink-2: #4a5059; --line: #cfccc2; --accent: #1f4fd1; --focus: #1f4fd1;
+  --on: #1a7a43; --on-bg: #edf7f0; color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #161a20; --page: #0f1216; --ink: #e8eaed; --ink-2: #c3c8d0; --line: #3c434d; --accent: #8ab4ff; --focus: #9bbaff;
+    --on: #7fd3a0; --on-bg: #12261a; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.wrap { max-width: 720px; margin: 0 auto; padding: 28px 20px 32px; }
+.brand { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; font-weight: 600; }
+.brand svg { width: 28px; height: 28px; }
+h1 { margin: 0 0 8px; font-size: 30px; line-height: 1.2; font-weight: 600; }
+h2 { margin: 20px 0 6px; font-size: 18px; font-weight: 600; }
+p { margin: 0 0 8px; }
+.lead { font-size: 17px; }
+dl { margin: 0; border-top: 1px solid var(--line); }
+dl div { display: grid; grid-template-columns: 210px 1fr; gap: 4px 20px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+dt { font-weight: 600; }
+dd { margin: 0; }
+a { color: var(--accent); text-underline-offset: 2px; }
+.choice { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 0; padding: 12px 0; position: sticky; bottom: 0; background: var(--page); }
+.choice button { min-height: 46px; padding: 10px 22px; border: 1px solid var(--ink-2); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.choice .yes { border-color: #1f4fd1; background: #1f4fd1; color: #fff; }
+.choice .yes:hover { background: #1a43b3; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.answer { margin-top: 20px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.answer h2 { margin: 0 0 4px; }
+.answer p { margin: 0; }
+.answer.on { border-color: var(--on); background: var(--on-bg); }
+.fine { color: var(--ink-2); font-size: 15px; }
+[hidden] { display: none !important; }
+@media (max-width: 560px) { dl div { grid-template-columns: 1fr; } .choice button { flex: 1 1 100%; } h1 { font-size: 26px; } }

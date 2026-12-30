@@ -5,6 +5,12 @@ panel in the bottom-right corner that compares the asking price with the **going
 homes in that municipality sold for, from Statbel sale prices. It also lists risk flags and the total
 cost to buy, from the [Going Rate](https://goingrate.julietous.workers.dev/) service.
 
+## What's new in 1.18
+
+- **Asks first:** after installation a tab says what Going Rate sends and when. Until you click **Agree and turn on**, the
+  extension reads and sends nothing. You can change your answer with **Your agreement** in the toolbar popup.
+- After this update everyone is asked once, also people who already used Going Rate.
+
 ## What's new in 1.17.1
 
 - **Clearer about privacy:** the toolbar popup and the watchlist say exactly what is sent, and link to the
@@ -40,7 +46,8 @@ In 1.1: a small Going Rate badge on each Immoweb search result, next to its pric
 1. Download `going-rate-immoweb.zip` and unzip it into a folder you keep (Chrome loads it from there).
 2. Open `chrome://extensions` and switch on **Developer mode** (top right).
 3. Click **Load unpacked** and pick the unzipped folder (the one that contains `manifest.json`).
-4. Open a listing on www.immoweb.be, for example a house or flat for sale in Antwerpen, Limburg,
+4. In the tab that opens, read what Going Rate sends and click **Agree and turn on**.
+5. Open a listing on www.immoweb.be, for example a house or flat for sale in Antwerpen, Limburg,
    Oost-Vlaanderen or Vlaams-Brabant. The panel appears after a moment.
 
 Works in Chrome, Edge, Brave and other Chromium browsers (version 111 or later). To remove it, click
@@ -119,6 +126,8 @@ systematic copying of its listings, and this extension does not do that:
   or agent’s name or contact details, or anything about you. The request carries no cookies and no
   referrer. One exception: right after the extension updates itself, a page that was already open asks directly, and
   the browser then adds the name of the website (such as `www.immoweb.be`), never the page.
+- **Nothing happens before you agree** on the first-use screen (`welcome/`): the content scripts stay idle and the background
+  worker refuses every request. The answer is kept in `chrome.storage.local` (`consent`, with the date) and never synced.
 - In your browser it saves the two toolbar switches (`enabled` and `badges`, in `chrome.storage.sync`, so your
   browser may sync them) and your **watchlist** (`chrome.storage.local`, never synced): for each listing you star, its
   link, facts, prices with dates, score, cost estimate and your note, at most 200 listings. Other scores are kept in

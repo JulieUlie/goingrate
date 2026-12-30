@@ -23,12 +23,15 @@
     swBadges.checked = settings.badges;
     swBadges.disabled = !settings.enabled;
     swBadges.closest('.row').classList.toggle('off', !settings.enabled);
+    // Before the user agrees there is nothing to switch: only the question.
+    $('consent').hidden = settings.agreed;
+    for (const id of ['status', 'row-enabled', 'row-badges', 'choice']) $(id).hidden = !settings.agreed;
     let text;
     if (!settings.enabled) text = t('popup.status.off');
     else if (page === 'search' && !settings.badges) text = t('popup.status.badgesOff');
     else if (page) text = t('popup.status.active');
     else text = t(failed ? 'popup.askFailed' : 'popup.status.idle');
-    $('ask').hidden = !(settings.enabled && !page && tab);
+    $('ask').hidden = !(settings.agreed && settings.enabled && !page && tab);
     status.textContent = text;
     status.classList.toggle('on', !!(settings.enabled && page && (page === 'listing' || settings.badges)));
   }
