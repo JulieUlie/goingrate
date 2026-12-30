@@ -2565,6 +2565,7 @@ test.describe('first use', () => {
 
   test('"Not now" keeps it off; the popup shows only the question and leads back to it', async ({ context, page, open, api }) => {
     const w = await welcomeTab(context);
+    await w.waitForLoadState();                                       // the buttons only work once the page's scripts have run
     await w.getByRole('button', { name: 'Not now' }).click();
     await expect(w.getByRole('status')).toContainText('Going Rate is off');
     await expect.poll(() => badgeText(context)).toBe('');             // answered: no more reminder
@@ -2576,6 +2577,7 @@ test.describe('first use', () => {
     await expect(p.getByRole('switch')).toHaveCount(0);
     await expect(p.getByRole('button', { name: 'Score this page' })).toHaveCount(0);
     const [again] = await Promise.all([context.waitForEvent('page'), p.getByRole('link', { name: 'See and choose' }).click()]);
+    await again.waitForURL(/\/welcome\/welcome\.html$/);            // waits for the load too
     await again.getByRole('button', { name: 'Agree and turn on' }).click();
     await expect(p.getByRole('switch', { name: /Going Rate on listing sites/ })).toBeVisible();
     await expect(p.getByRole('link', { name: 'Your agreement' })).toBeVisible();
