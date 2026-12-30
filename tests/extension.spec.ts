@@ -598,7 +598,7 @@ test('the manifest asks for the minimum', async () => {
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.17.0');
+  expect(manifest.version).toBe('1.17.1');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
   for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || /^https:\/\/www\.(idealista\.it\/(\*\/)?immobile|immobiliare\.it\/(\*\/)?annunci)\/\*$/.test(m) || m === 'https://www.zimmo.be/international/*' || EU_MATCHES.includes(m) || BE_MATCHES.includes(m))).toBe(true);
   for (const m of EU_MATCHES) expect(manifest.content_scripts[3].matches).toContain(m);
@@ -658,7 +658,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.17\.0$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.17\.1$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on listing sites/ });
@@ -701,9 +701,29 @@ async function lowContrast(host: import('@playwright/test').Locator, sel: string
   }, [sel, min] as const);
 }
 
+test('the toolbar popup says what is sent and links to the privacy policy', async ({ context, page }) => {
+  void page;
+  const p = await openPopup(context);
+  await expect(p.locator('.fine')).toContainText('its facts (such as price, address and size) are sent to Going Rate, which stores nothing');
+  await expect(p.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', `${SITE}privacy/`);
+  expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
 test.describe('search results', () => {
   test.beforeEach(async ({ batch }) => {
     batch.handle((route, body) => json(route, 200, { results: body.items.map(batchAnswer) }));
+  });
+
+  test('open details lie over the badges of the cards below', async ({ page, context }) => {
+    await openSearch(context, page, [{ id: 91000061 }, { id: 91000062 }], SEARCH_URL, 'article.card--result{height:150px;overflow:visible;margin:0} h2,p,.card__description{margin:0}');
+    await expect(badge(page, 91000062)).toHaveText('−12% under');
+    await badge(page, 91000061).click();
+    const b = (await badge(page, 91000062).boundingBox())!, d = (await pop(page, 91000061).boundingBox())!;
+    const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+    expect(y).toBeLessThan(d.y + d.height);                          // they do overlap on this page
+    expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)!.closest('article')!.id, [x, y])).toBe('result_91000061');
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)!.closest('article')!.id, [x, y])).toBe('result_91000062');
   });
 
   test('a badge per card for each band, in one batch request', async ({ page, context, batch, api }) => {
@@ -1079,6 +1099,7 @@ test.describe('1.2 refinements', () => {
     for (const id of [92900001, 92900002, 92900003, 92900004, 92900005]) {
       await badge(page, id).click();
       expect(await lowContrast(page.locator(`#result_${id} .goingrate-badge`), popSel)).toEqual([]);
+      await page.keyboard.press('Escape');                            // open details cover the badge below
     }
     // The retry (error) badge colours.
     const host1 = page.locator('#result_92900001 .goingrate-badge');
@@ -1229,6 +1250,7 @@ test.describe('watchlist', () => {
     const e = (await stored(context)).find(x => x.id === 'immoweb:7001')!;
     expect(e.url).toBe('https://www.immoweb.be/nl/zoekertje/huis/te-koop/testdorp/2999/7001');
     expect(e.score.band).toBe('under');
+    await page.keyboard.press('Escape');                              // open details cover the badge below
     await badge(page, 7002).click();
     await expect(pop(page, 7002).locator('.wnote')).toContainText(/420\.000, now −4\.8%/);
   });
@@ -1291,6 +1313,25 @@ test.describe('watchlist', () => {
     await p.getByRole('button', { name: 'Clear all' }).click();
     await expect(p.locator('#empty')).toBeVisible();
     expect(await stored(context)).toEqual([]);
+  });
+
+  test('privacy: "Refresh going rates" sends the facts of Belgian listings only, never the link, the note or the price history', async ({ context, batch, others }) => {
+    const facts = { property_type: 'house', asking_price: 300000, postcode: '2999', locality: 'Testdorp', street: 'Verzonnenstraat', number: '12', living_area: 150 };
+    await seed(context, [
+      entry({ facts, note: 'SECRET-NOTE' }),
+      entry({ id: 'bienici:agence-1-96000001', url: 'https://www.bienici.com/annonce/vente/saint-fictif/maison/5pieces/agence-1-96000001', title: 'House · Saint-Fictif',
+        postcode: null, facts: null, note: 'SECRET-NOTE' }),
+    ].map((e, i) => (i ? { ...e, facts: { property_type: 'house', asking_price: 150000, locality: 'Saint-Fictif', living_area: 100 } } : e)));
+    const p = await context.newPage();
+    await p.goto(`chrome-extension://${await extId(context)}/watchlist/watchlist.html`);
+    await expect(p.locator('.item')).toHaveCount(2);
+    await expect(p.locator('.intro')).toContainText('sends the facts of your Belgian listings to Going Rate again');
+    await expect(p.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', `${SITE}privacy/`);
+    await p.getByRole('button', { name: 'Refresh going rates' }).click();
+    await expect(p.locator('#status')).toHaveText('Going rates refreshed for 1 listing.');
+    expect(batch.calls).toHaveLength(1);
+    expect(batch.calls[0].body).toEqual({ items: [{ key: 'w0', ...facts }] });
+    expect(others).toEqual([]);
   });
 
   test('v20: saving keeps the full cost estimate; the watchlist shows it and downloads it as text', async ({ context, page, open, api }) => {
@@ -2336,6 +2377,7 @@ test.describe('languages', () => {
       await expect(p.getByRole('button', { name: 'Actualiser les prix du marché' })).toBeVisible();
       await expect(p.locator('#empty')).toContainText('Votre liste de suivi est vide.');
       await expect(p.getByRole('link', { name: 'Comment le prix du marché est calculé' })).toHaveAttribute('href', `${SITE}?lang=fr`);
+      await expect(p.getByRole('link', { name: 'Confidentialité' })).toHaveAttribute('href', `${SITE}privacy/?lang=fr`);
     } finally {
       await context.close();
     }
@@ -2440,4 +2482,108 @@ test('guide screenshots', async ({ context, page, api, open }) => {
   await expect(page.locator('#result_91000021 .goingrate-badge button.b')).toHaveText(/12%/);
   await page.setViewportSize({ width: 560, height: 220 });
   await page.locator('#result_91000021').screenshot({ path: resolve(EXT, '..', 'site', 'img', 'guide', 'badges-en.png') });
+});
+
+// store screenshots (synthetic pages only): 1280x800 pictures for the Chrome Web Store and Edge Add-ons, written to store/images/ when
+// STORE_SHOTS=1. Invented homes on an invented site; the panel, badges and watchlist are the real extension.
+test.describe('store screenshots', () => {
+  test.skip(() => !process.env.STORE_SHOTS, 'only when rendering the store images');
+  test.use({ viewport: { width: 1280, height: 800 } });
+  const file = (n: string) => resolve(EXT, '..', 'store', 'images', n);
+  const house = (wall: string, roof: string, sky: string, wide = false) => `<svg viewBox="0 0 400 240" preserveAspectRatio="${wide ? 'xMidYMax meet' : 'xMidYMax slice'}" style="overflow:visible" aria-hidden="true"><rect x="-40" width="480" height="240" fill="${sky}"/>
+    <rect x="-40" y="196" width="480" height="44" fill="#7f9a6b"/><path d="M96 112L200 48l104 64z" fill="${roof}"/><rect x="112" y="110" width="176" height="92" fill="${wall}"/>
+    <rect x="184" y="146" width="32" height="56" fill="#3f4650"/><g fill="#dfe9f2" stroke="#fff" stroke-width="4"><rect x="130" y="132" width="36" height="34"/><rect x="234" y="132" width="36" height="34"/></g></svg>`;
+  const CSS = `*{box-sizing:border-box}body{margin:0;background:#f4f3ef;color:#23272d;font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+    .bar{height:56px;background:#fff;border-bottom:1px solid #dcd9d0;padding:0 32px;display:flex;align-items:center;font-weight:600;color:#565c66}
+    .col{width:860px;padding:24px 32px}.pic{height:460px;border-radius:10px;overflow:hidden}.pic svg{width:100%;height:100%;display:block}
+    h1{font-size:28px;margin:20px 0 2px}.price{font-size:26px;font-weight:700;margin:0 0 12px}dl{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0}
+    dl div{background:#fff;border:1px solid #e2dfd6;border-radius:8px;padding:10px 14px}dt{font-size:13px;color:#5e646e}dd{margin:0;font-weight:600}`;
+  const listingHtml = (title: string, price: string, facts: [string, string][], pic: string, extra = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title>
+    <style>${CSS}</style>${extra}</head><body><div class="bar">Example property site</div><div class="col"><div class="pic">${pic}</div>
+    <h1>${title}</h1><p class="price">${price}</p><dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></div></body></html>`;
+  const flags = [
+    { code: 'flood_score', level: 'medium', title: 'Flood score C', detail: 'Parcel score C, building score B.' },
+    { code: 'epc', level: 'low', title: 'EPC D', detail: 'No renovation obligation, but energy costs are above average.' },
+  ];
+  const PLACE = { nis: '99999', name: 'Voorbeelddorp', province: 'Antwerpen' };
+  const answer = (over: Obj = {}) => scored({ municipality: PLACE, flags, risk_level: 'medium', costs: {   // what the scorer answers for this home from 1 January 2027
+    note: 'Estimate. The own-home rate is 3 % for sales agreements from 1 Jan 2027 (2 % if signed before) and needs conditions (only home, full ownership, live there). New builds pay VAT instead.',
+    scenarios: [{ key: 'duties_standard', label: 'Standard rate (12 %)', rate: 0.12, duties: 36000, notary: { total: 3621 }, total: 339621, extra_pct: 0.1321 },
+      { key: 'duties_own_home', label: 'Only own home (3 %)', rate: 0.03, duties: 9000, notary: { total: 3467 }, total: 312467, extra_pct: 0.0416 }],
+    extra: {
+    items: [{ key: 'mortgage_duty', period: 'once', amount: 2640, loan: 240000, ltv: 0.8 },
+      { key: 'mortgage_deed', period: 'once', amount: 2472, fee: 500, admin: 855, vat: 285, mortgage_fee: 792, disbursements: 40 },
+      { key: 'energy', period: 'year', amount: 2804, kwh_m2: 350, kwh_source: 'listing', epc: 'D', area: 150, fuel: 'gas' },
+      { key: 'mortgage_payment', period: 'month', amount: 1250, loan: 240000, rate_pct: 3.87, years: 25, total_interest: 135000, rate_period: '2026-10' }],
+    once_total: 5112, yearly_total: 2804, monthly_total: 1484,
+    all_in: { scenario: 'duties_own_home', total: 317579, per_m2: 2117, loan: 240000, cash_needed: 77579 } } }, ...over });
+  const openHome = async (context: BrowserContext, page: Page) => {
+    const c = listing({ property: { location: { locality: 'Voorbeelddorp' } }, transaction: { certificates: { epcScore: 'D', primaryEnergyConsumptionPerSqm: 350 } } });
+    const html = listingHtml('House with garden in Voorbeelddorp', '€ 300.000', [['Living area', '150 m²'], ['Plot', '400 m²'], ['EPC label', 'D'], ['Built in', '1975']],
+      house('#e9dcc6', '#a4553f', '#cfe0ea', true), `<script>window.classified = ${JSON.stringify(c)};</script>`);
+    await context.route(HOUSE_URL, r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }));
+    await page.goto(HOUSE_URL);
+    await expect(big(page)).toHaveText('12% under the going rate');
+  };
+
+  test('1 the panel, 2 the costs', async ({ context, page, api }) => {
+    api.handle(route => json(route, 200, answer()));
+    await openHome(context, page);
+    await page.screenshot({ path: file('1-panel.png') });
+    await panel(page).getByRole('heading', { name: 'Price with duties and notary' }).evaluate(h => { const b = h.closest('.body')!; b.scrollTop += h.getBoundingClientRect().top - b.getBoundingClientRect().top - 12; });
+    await page.screenshot({ path: file('2-costs.png') });
+  });
+
+  test('3 search results', async ({ context, page, batch }) => {
+    batch.handle((route, body) => json(route, 200, { results: body.items.map((it: Obj) => {
+      const a = batchAnswer(it);
+      return a.covered ? { ...a, municipality: PLACE, flags } : a;
+    }) }));
+    const homes = [['House with garden', '#e9dcc6', '#a4553f', '#cfe0ea'], ['Terraced house', '#c98f73', '#4b525d', '#dde6e4'], ['Villa', '#f3f1ea', '#5d6b57', '#c6d9e6'], ['Town house', '#b9c3c9', '#7a3f35', '#e6e2d6']];
+    await openSearch(context, page, [{ id: 91000041, price: '€ 300.000', place: 'Voorbeelddorp' }, { id: 91000042, price: '€ 291.000', place: 'Voorbeelddorp', area: '140' },
+      { id: 91000043, price: '€ 400.000', place: 'Voorbeelddorp', slug: 'villa', area: '185' }, { id: 91000044, price: '€ 291.000', place: 'Voorbeelddorp', area: '135' }], SEARCH_URL,
+      `${CSS} main{padding:84px 32px 24px!important} main::before{content:"Example property site";position:absolute;inset:0 0 auto;height:56px;line-height:56px;padding:0 32px;background:#fff;border-bottom:1px solid #dcd9d0;font-weight:600;color:#565c66}
+       article.card--result{position:relative;width:820px;height:158px;margin:0 0 14px;padding:16px 20px 16px 250px;background:#fff;border:1px solid #e2dfd6;border-radius:10px}
+       .media{position:absolute;left:0;top:0;width:230px;height:156px;overflow:hidden;border-radius:9px 0 0 9px}.media svg{width:100%;height:100%;display:block}.fake-photo,.card__description,.agency{display:none}
+       .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}h2{margin:0;font-size:20px}h2 a{color:inherit;text-decoration:none}p{margin:4px 0}.card--result__price{font-size:20px;font-weight:700}`);
+    for (const [i, [title, ...c]] of homes.entries()) {
+      const card = page.locator(`#result_${91000041 + i}`);
+      await card.locator('.card__title a').evaluate((a, x) => { a.textContent = x; }, title);
+      await card.locator('.media').evaluate((m, x) => { m.innerHTML = x; }, house(c[0], c[1], c[2]));
+      await expect(card.locator('.goingrate-badge button.b')).toHaveText(/under|fair|over/);
+    }
+    await badge(page, 91000041).click();
+    await expect(pop(page, 91000041)).toBeVisible();
+    await page.screenshot({ path: file('3-search-results.png') });
+  });
+
+  test('4 the watchlist', async ({ context }) => {
+    const [sw] = context.serviceWorkers().length ? context.serviceWorkers() : [await context.waitForEvent('serviceworker')];
+    const home = (n: number, title: string, saved: number, price: number, score: Obj, extra: Obj = {}) => ({ id: `immoweb:9100005${n}`, title, property_type: 'house', postcode: '2999', locality: 'Voorbeelddorp',
+      url: `https://www.immoweb.be/en/classified/house/for-sale/voorbeelddorp/2999/9100005${n}`, living_area: 150, epc: 'D', saved_at: `2026-1${n > 2 ? 1 : 2}-0${n}T10:00:00.000Z`, saved_price: saved, price,
+      seen_at: '2026-12-20T10:00:00.000Z', history: [{ at: '2026-11-01T10:00:00.000Z', price: saved }, ...(price !== saved ? [{ at: '2026-12-20T10:00:00.000Z', price }] : [])],
+      score: { municipality: 'Voorbeelddorp', nis: '99999', at: '2026-12-20T10:00:00.000Z', ...score }, facts: { property_type: 'house', asking_price: price, postcode: '2999' }, note: '', ...extra });
+    await sw.evaluate(async l => { await (globalThis as any).chrome.storage.local.set({ watchlist: l }); }, [
+      home(2, 'House · Voorbeelddorp (2999)', 315000, 300000, { band: 'under', score: 0.12, expected_price: 340000 }, { note: 'Viewing on Saturday. Ask about the roof.' }),
+      home(1, 'House · Testdorp (2998)', 291000, 291000, { band: 'fair', score: -0.03, expected_price: 282000 }, { living_area: 140 }),
+      home(3, 'House · Modeldorp (2997)', 390000, 400000, { band: 'over', score: -0.08, expected_price: 370000 }, { living_area: 185, epc: 'B' })]);
+    const p = await context.newPage();
+    await p.setViewportSize({ width: 1280, height: 800 });
+    await p.goto(`chrome-extension://${new URL(sw.url()).host}/watchlist/watchlist.html`);
+    await expect(p.locator('.item')).toHaveCount(3);
+    await p.screenshot({ path: file('4-watchlist.png') });
+  });
+
+  test('5 a listing abroad', async ({ context, page }) => {
+    const url = 'https://www.kyero.com/en/property/96000041-house-for-sale-saint-fictif';
+    const crumbs = { '@type': 'BreadcrumbList', itemListElement: ['Home', 'France', 'Nouvelle-Aquitaine', 'Dordogne', 'Saint-Fictif'].map((name, i) => ({ '@type': 'ListItem', position: i + 1, name })) };
+    const html = listingHtml('Country house in Saint-Fictif', '€ 160,000', [['Bedrooms', '3'], ['Living area', '100 m²'], ['Plot', '900 m²'], ['Country', 'France']],
+      house('#e6d3ae', '#8a5a3c', '#d6e4ea', true), `<script type="application/ld+json">${JSON.stringify(crumbs)}</script>`).replace(/<title>.*?<\/title>/, '<title>Country house - € 160,000 | Ref: 1</title>');
+    await context.route(url, r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }));
+    await page.goto(url);
+    await expect(big(page)).toContainText('Saint-Fictif');
+    await expect(panel(page).locator('#gr-let')).toBeAttached();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: file('5-abroad.png') });
+  });
 });

@@ -1,5 +1,6 @@
 // Going Rate watchlist: listings the user chose to keep an eye on, saved ONLY in this browser
-// (chrome.storage.local: not synced, never sent anywhere). Each entry keeps the facts shown at the
+// (chrome.storage.local: not synced). Only "Refresh going rates" on the watchlist page sends anything: the
+// allow-listed facts of the saved Belgian listings, to score them again. Each entry keeps the facts shown at the
 // moment of saving plus the prices seen on later visits to that same listing, so the user can see
 // price changes. Nothing is fetched in the background: prices update only when the user opens the
 // listing again (or a search page that shows it). Used by both content scripts, the popup and the

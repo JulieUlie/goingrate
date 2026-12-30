@@ -325,14 +325,15 @@
     'popup.wlOpen': 'Open full watchlist',
     'popup.wlOpenMore': 'Open full watchlist ({n} more)',
     'popup.map': 'Going Rate map',
-    'popup.fine': 'Not investment advice. Only the switches and your watchlist are saved, in this browser; the watchlist is never sent anywhere.',
+    'popup.privacy': 'Privacy policy',
+    'popup.fine': 'Not investment advice. To score a Belgian listing, its facts (such as price, address and size) are sent to Going Rate, which stores nothing. Your watchlist is saved in this browser.',
     'popup.markedSold': '· marked sold',
     'popup.removeTitle': 'Remove from watchlist',
     'popup.removeLabel': 'Remove {title} from watchlist',
     // watchlist page
     'wl.docTitle': 'Going Rate watchlist',
     'wl.h1': 'Watchlist',
-    'wl.intro': 'Listings you starred, saved only in this browser. Prices update when you open a listing again or see it in search results; Going Rate never visits the portal for you.',
+    'wl.intro': 'Listings you starred, saved only in this browser. Prices update when you open a listing again or see it in search results; Going Rate never visits the portal for you. “Refresh going rates” sends the facts of your Belgian listings to Going Rate again.',
     'wl.actions': 'Watchlist actions',
     'wl.sortBy': 'Sort by',
     'wl.sort.saved': 'Recently saved',
@@ -691,13 +692,14 @@
     'popup.wlOpen': 'Volledige volglijst openen',
     'popup.wlOpenMore': 'Volledige volglijst openen (nog {n})',
     'popup.map': 'Going Rate-kaart',
-    'popup.fine': 'Geen beleggingsadvies. Alleen de schakelaars en je volglijst worden bewaard, in deze browser; de volglijst wordt nooit verstuurd.',
+    'popup.privacy': 'Privacybeleid',
+    'popup.fine': 'Geen beleggingsadvies. Om een Belgisch zoekertje te scoren, gaan de gegevens ervan (zoals prijs, adres en oppervlakte) naar Going Rate, dat niets bewaart. Je volglijst wordt in deze browser bewaard.',
     'popup.markedSold': '· verkocht',
     'popup.removeTitle': 'Verwijderen van volglijst',
     'popup.removeLabel': '{title} verwijderen van volglijst',
     'wl.docTitle': 'Going Rate-volglijst',
     'wl.h1': 'Volglijst',
-    'wl.intro': 'Zoekertjes die je een ster gaf, alleen bewaard in deze browser. Prijzen worden bijgewerkt als je een zoekertje opnieuw opent of het in zoekresultaten ziet; Going Rate bezoekt de vastgoedsite nooit in jouw plaats.',
+    'wl.intro': 'Zoekertjes die je een ster gaf, alleen bewaard in deze browser. Prijzen worden bijgewerkt als je een zoekertje opnieuw opent of het in zoekresultaten ziet; Going Rate bezoekt de vastgoedsite nooit in jouw plaats. ‘Marktprijzen vernieuwen’ stuurt de gegevens van je Belgische zoekertjes opnieuw naar Going Rate.',
     'wl.actions': 'Acties voor de volglijst',
     'wl.sortBy': 'Sorteren op',
     'wl.sort.saved': 'Recent bewaard',
@@ -1056,13 +1058,14 @@
     'popup.wlOpen': 'Ouvrir toute la liste',
     'popup.wlOpenMore': 'Ouvrir toute la liste ({n} de plus)',
     'popup.map': 'Carte Going Rate',
-    'popup.fine': 'Pas un conseil en investissement. Seuls les interrupteurs et votre liste de suivi sont enregistrés, dans ce navigateur ; la liste n’est jamais envoyée.',
+    'popup.privacy': 'Confidentialité',
+    'popup.fine': 'Pas un conseil en investissement. Pour évaluer une annonce belge, ses données (comme le prix, l’adresse et la surface) sont envoyées à Going Rate, qui ne stocke rien. Votre liste de suivi est enregistrée dans ce navigateur.',
     'popup.markedSold': '· marqué vendu',
     'popup.removeTitle': 'Retirer de la liste de suivi',
     'popup.removeLabel': 'Retirer {title} de la liste de suivi',
     'wl.docTitle': 'Liste de suivi Going Rate',
     'wl.h1': 'Liste de suivi',
-    'wl.intro': 'Les annonces marquées d’une étoile, enregistrées uniquement dans ce navigateur. Les prix sont mis à jour quand vous rouvrez une annonce ou la voyez dans les résultats ; Going Rate ne visite jamais le portail à votre place.',
+    'wl.intro': 'Les annonces marquées d’une étoile, enregistrées uniquement dans ce navigateur. Les prix sont mis à jour quand vous rouvrez une annonce ou la voyez dans les résultats ; Going Rate ne visite jamais le portail à votre place. « Actualiser les prix du marché » renvoie les données de vos annonces belges à Going Rate.',
     'wl.actions': 'Actions de la liste de suivi',
     'wl.sortBy': 'Trier par',
     'wl.sort.saved': 'Ajout récent',
@@ -1421,13 +1424,14 @@
     'popup.wlOpen': 'Abrir lista completa',
     'popup.wlOpenMore': 'Abrir lista completa ({n} más)',
     'popup.map': 'Mapa de Going Rate',
-    'popup.fine': 'No es asesoramiento de inversión. Solo se guardan los interruptores y tu lista de seguimiento, en este navegador; la lista nunca se envía.',
+    'popup.privacy': 'Política de privacidad',
+    'popup.fine': 'No es asesoramiento de inversión. Para puntuar un anuncio belga, sus datos (como precio, dirección y superficie) se envían a Going Rate, que no guarda nada. Tu lista de seguimiento se guarda en este navegador.',
     'popup.markedSold': '· marcado como vendido',
     'popup.removeTitle': 'Quitar de la lista de seguimiento',
     'popup.removeLabel': 'Quitar {title} de la lista de seguimiento',
     'wl.docTitle': 'Lista de seguimiento de Going Rate',
     'wl.h1': 'Lista de seguimiento',
-    'wl.intro': 'Anuncios que marcaste con una estrella, guardados solo en este navegador. Los precios se actualizan cuando vuelves a abrir un anuncio o lo ves en resultados de búsqueda; Going Rate nunca visita el portal por ti.',
+    'wl.intro': 'Anuncios que marcaste con una estrella, guardados solo en este navegador. Los precios se actualizan cuando vuelves a abrir un anuncio o lo ves en resultados de búsqueda; Going Rate nunca visita el portal por ti. «Actualizar precios de mercado» envía de nuevo los datos de tus anuncios belgas a Going Rate.',
     'wl.actions': 'Acciones de la lista de seguimiento',
     'wl.sortBy': 'Ordenar por',
     'wl.sort.saved': 'Guardados recientemente',
@@ -1722,13 +1726,14 @@
     'popup.wlOpen': 'Apri la lista completa',
     'popup.wlOpenMore': 'Apri la lista completa (altri {n})',
     'popup.map': 'Mappa di Going Rate',
-    'popup.fine': 'Non è una consulenza d’investimento. Vengono salvati solo gli interruttori e la tua lista di osservazione, in questo browser; la lista non viene mai inviata.',
+    'popup.privacy': 'Privacy',
+    'popup.fine': 'Non è una consulenza d’investimento. Per valutare un annuncio belga, i suoi dati (come prezzo, indirizzo e superficie) vengono inviati a Going Rate, che non salva nulla. La tua lista di osservazione è salvata in questo browser.',
     'popup.markedSold': '· segnato come venduto',
     'popup.removeTitle': 'Rimuovi dalla lista di osservazione',
     'popup.removeLabel': 'Rimuovi {title} dalla lista di osservazione',
     'wl.docTitle': 'Lista di osservazione di Going Rate',
     'wl.h1': 'Lista di osservazione',
-    'wl.intro': 'Gli annunci che hai segnato con la stella, salvati solo in questo browser. I prezzi si aggiornano quando riapri un annuncio o lo vedi nei risultati di ricerca; Going Rate non visita mai il portale al posto tuo.',
+    'wl.intro': 'Gli annunci che hai segnato con la stella, salvati solo in questo browser. I prezzi si aggiornano quando riapri un annuncio o lo vedi nei risultati di ricerca; Going Rate non visita mai il portale al posto tuo. «Aggiorna i prezzi di mercato» invia di nuovo a Going Rate i dati dei tuoi annunci belgi.',
     'wl.actions': 'Azioni della lista di osservazione',
     'wl.sortBy': 'Ordina per',
     'wl.sort.saved': 'Salvati di recente',
@@ -2150,13 +2155,14 @@
     'popup.wlOpen': 'Ganze Merkliste öffnen',
     'popup.wlOpenMore': 'Ganze Merkliste öffnen ({n} weitere)',
     'popup.map': 'Going-Rate-Karte',
-    'popup.fine': 'Keine Anlageberatung. Nur die Schalter und deine Merkliste werden in diesem Browser gespeichert; die Merkliste wird nie verschickt.',
+    'popup.privacy': 'Datenschutz',
+    'popup.fine': 'Keine Anlageberatung. Um ein belgisches Inserat zu bewerten, werden seine Angaben (etwa Preis, Adresse und Fläche) an Going Rate gesendet, das nichts speichert. Deine Merkliste wird in diesem Browser gespeichert.',
     'popup.markedSold': '· als verkauft markiert',
     'popup.removeTitle': 'Von der Merkliste entfernen',
     'popup.removeLabel': '{title} von der Merkliste entfernen',
     'wl.docTitle': 'Going-Rate-Merkliste',
     'wl.h1': 'Merkliste',
-    'wl.intro': 'Inserate, die du markiert hast, nur in diesem Browser gespeichert. Preise werden aktualisiert, wenn du ein Inserat wieder öffnest oder in Suchergebnissen siehst; Going Rate besucht das Portal nie für dich.',
+    'wl.intro': 'Inserate, die du markiert hast, nur in diesem Browser gespeichert. Preise werden aktualisiert, wenn du ein Inserat wieder öffnest oder in Suchergebnissen siehst; Going Rate besucht das Portal nie für dich. „Marktpreise aktualisieren“ sendet die Angaben deiner belgischen Inserate erneut an Going Rate.',
     'wl.actions': 'Aktionen für die Merkliste',
     'wl.sortBy': 'Sortieren nach',
     'wl.sort.saved': 'Zuletzt gespeichert',
@@ -2297,18 +2303,19 @@
 
   // Links to the Going Rate site: the guide (root, ?lang= for other languages) and the map (/map/).
   const guideUrl = code => { const L = clean(code || lang); return L === 'en' ? SITE : `${SITE}?lang=${L}`; };
+  const privacyUrl = () => (lang === 'en' ? `${SITE}privacy/` : `${SITE}privacy/?lang=${lang}`);
   const mapUrl = hash => `${SITE}map/${hash || ''}`;
 
   // Extension pages: fill elements marked data-i18n (text), data-i18n-aria (aria-label), data-i18n-href
-  // ("guide" or "map").
+  // ("guide", "map" or "privacy").
   function applyDom(doc) {
     const d = doc || root.document;
     if (!d) return;
     d.documentElement.lang = lang;
     for (const el of d.querySelectorAll('[data-i18n]')) el.textContent = t(el.getAttribute('data-i18n'));
     for (const el of d.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
-    for (const el of d.querySelectorAll('[data-i18n-href]')) el.href = el.getAttribute('data-i18n-href') === 'map' ? mapUrl() : guideUrl();
+    for (const el of d.querySelectorAll('[data-i18n-href]')) el.href = { map: () => mapUrl(), privacy: privacyUrl }[el.getAttribute('data-i18n-href')]?.() || guideUrl();
   }
 
-  root.GoingRateI18n = { LANGS, SITE, DICT, lang, t, langFromUrl, uiLang, eurFormat, intFormat, date, pct, guideUrl, mapUrl, applyDom };
+  root.GoingRateI18n = { LANGS, SITE, DICT, lang, t, langFromUrl, uiLang, eurFormat, intFormat, date, pct, guideUrl, mapUrl, privacyUrl, applyDom };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

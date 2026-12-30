@@ -39,7 +39,7 @@
     <span>Going Rate</span>
   </a>
   <nav class="tools" aria-label="Page settings">
-    <a class="maplink" href="map/"><span class="wide" data-i18n="nav_map">Map of Flanders</span><span class="narrow" data-i18n="nav_map_short">Map</span></a>
+    <a class="maplink" href="map/" data-keep-lang><span class="wide" data-i18n="nav_map">Map of Flanders</span><span class="narrow" data-i18n="nav_map_short">Map</span></a>
     <div class="langs wide" role="group" aria-label="Language" data-i18n-aria="lang_label">
       <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
       <button type="button" data-lang="nl" lang="nl" aria-pressed="false">NL</button>
@@ -137,7 +137,7 @@
   <section id="watchlist" aria-labelledby="h-watchlist">
     <h2 id="h-watchlist"><span class="n">5</span><span data-i18n="h_watchlist">Keep a watchlist</span></h2>
     <p data-i18n-html="watchlist_1">Click the <b>☆</b> in the panel or in a badge's details to keep a listing on your watchlist. Each time you open it again, Going Rate notes whether the price went up or down. Open the full watchlist from the toolbar button to add notes, remove listings or export them as a CSV file.</p>
-    <p class="note" data-i18n="watchlist_2">Your watchlist stays in this browser. It is never sent anywhere.</p>
+    <p class="note" data-i18n="watchlist_2">Your watchlist is saved in this browser only, and your notes and links never leave it. Only when you click “Refresh going rates” are the facts of your saved Belgian listings sent to Going Rate, to score them again.</p>
   </section>
 
   <section id="where" aria-labelledby="h-where">
@@ -188,11 +188,13 @@
   <section id="privacy" aria-labelledby="h-privacy">
     <h2 id="h-privacy" data-i18n="h_privacy">What it reads and sends</h2>
     <ul class="ticks">
-      <li data-i18n="privacy_1">It only reads the page you opened yourself. It never opens, crawls or prefetches other pages and never copies listings.</li>
-      <li data-i18n="privacy_2">For a score it sends only the facts needed: type, asking price, place, areas, building year, EPC label, sale type and flood scores. No photos, description, seller details, listing number or anything about you.</li>
+      <li data-i18n="privacy_1">It only reads the page you opened yourself. It never opens, crawls or prefetches other pages, and keeps nothing of a listing unless you put it on your watchlist.</li>
+      <li data-i18n="privacy_2">To score a Belgian listing it sends Going Rate only these facts, if the page shows them: type, asking price, postcode and municipality, street, house number and map position, living and plot area, facades, building year, EPC label and energy use, heating, condition, cadastral income, sale type and flood scores. No link, photos, description, listing number, seller details or anything about you.</li>
       <li data-i18n="privacy_3">On websites outside Belgium nothing about the listing is sent: the price per m² is worked out in your browser, and the figures for the country are plain requests that are the same for everyone. For French listings the request also names the department.</li>
-      <li data-i18n="privacy_4">It saves only its two switches and your watchlist, in your own browser.</li>
+      <li data-i18n="privacy_4">It saves its two switches and your watchlist in your own browser. If you sync your browser, the switches go along; the watchlist does not.</li>
+      <li data-i18n="privacy_5">If you click “Refresh going rates” on your watchlist, it sends the same facts again for the Belgian listings you saved.</li>
     </ul>
+    <p><a href="privacy/" data-keep-lang data-i18n="privacy_more">Read the full privacy policy</a></p>
   </section>
 
   <section id="method" aria-labelledby="h-method">
@@ -203,15 +205,15 @@
   <section id="map" class="mapcard" aria-labelledby="h-map">
     <h2 id="h-map" data-i18n="h_map">Also: the map of public sales</h2>
     <p data-i18n="map_1">Property sold by the federal and Flemish government, cities and housing bodies in Flanders, refreshed every morning and scored the same way.</p>
-    <a class="btn ghost" href="map/" id="maplink2" data-i18n="map_btn">Open the map</a>
+    <a class="btn ghost" href="map/" data-keep-lang id="maplink2" data-i18n="map_btn">Open the map</a>
   </section>
 </main>
 
 <footer class="foot">
   <p data-i18n-html="foot_1"><b>Not investment advice.</b> Check every detail with the seller, a notary or a surveyor before you make an offer.</p>
   <p data-i18n="foot_2">Data: Statbel (CC BY 4.0), Digitaal Vlaanderen, Vlaamse Milieumaatschappij.</p>
-  <p><a href="https://apps.julietous.workers.dev/" data-i18n="more_apps">More apps</a></p>
+  <p><a href="privacy/" data-keep-lang data-i18n="foot_privacy">Privacy policy</a> · <a href="https://apps.julietous.workers.dev/" data-i18n="more_apps">More apps</a></p>
 </footer>
-<script src="guide.js?v=20261229-1"></script>
+<script src="guide.js?v=20261230-1"></script>
 </body>
 </html>

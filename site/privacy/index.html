@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy policy · Going Rate</title>
+<meta name="description" content="What the Going Rate browser extension reads and sends, who receives it, what stays in your browser and how to delete it. No account, no tracking, no advertising.">
+<meta name="theme-color" content="#14171c">
+<link rel="canonical" href="https://goingrate.julietous.workers.dev/privacy/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    try { var t = localStorage.getItem('gr-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (t === 'light') document.querySelector('meta[name=theme-color]').content = '#f6f5f1'; } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="../guide.css?v=20261229-1">
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to the policy</a>
+<header class="top" id="top">
+  <a class="brand" href="../" data-keep-lang aria-label="Going Rate">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f4fd1"/><path d="M8 20l6-6 4 4 7-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Going Rate</span>
+  </a>
+  <nav class="tools" aria-label="Page settings">
+    <a class="maplink" href="../map/" data-keep-lang><span class="wide" data-i18n="nav_map">Map of Flanders</span><span class="narrow" data-i18n="nav_map_short">Map</span></a>
+    <div class="langs wide" role="group" aria-label="Language" data-i18n-aria="lang_label">
+      <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="nl" lang="nl" aria-pressed="false">NL</button>
+      <button type="button" data-lang="fr" lang="fr" aria-pressed="false">FR</button>
+      <button type="button" data-lang="es" lang="es" aria-pressed="false">ES</button>
+      <button type="button" data-lang="it" lang="it" aria-pressed="false">IT</button>
+      <button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button>
+    </div>
+    <select class="lang-select narrow" id="lang-select" aria-label="Language" data-i18n-aria="lang_label">
+      <option value="en" lang="en">English</option>
+      <option value="nl" lang="nl">Nederlands</option>
+      <option value="fr" lang="fr">Français</option>
+      <option value="es" lang="es">Español</option>
+      <option value="it" lang="it">Italiano</option>
+      <option value="de" lang="de">Deutsch</option>
+    </select>
+    <button type="button" class="theme" id="theme" aria-label="Switch to light mode" data-i18n-aria="theme_to_light">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
+    </button>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <h1 data-i18n="p_h1">Privacy policy</h1>
+    <p class="cta-note" data-i18n-html="p_date">For the Going Rate browser extension (version 1.17.1 and later) and this website. Last changed on 30 December 2026.</p>
+  </section>
+  <p class="note" data-i18n-html="p_short"><b>In short:</b> to compare a Belgian listing with the going rate, the extension sends facts about that home, including its address, to the Going Rate service. The service answers and stores nothing. There is no account, no tracking and no advertising, and nothing is sold.</p>
+
+  <h2 data-i18n="h_read">What the extension reads</h2>
+  <p data-i18n-html="p_read">Only the property page you opened yourself, on the websites listed in the guide, or on another Belgian property site after you click “Score this page”. It opens no other pages and does not follow you to other websites.</p>
+
+  <h2 data-i18n="h_send">What it sends to Going Rate, and when</h2>
+  <ul class="ticks">
+    <li data-i18n-html="s_be"><b>When you open a Belgian listing,</b> these facts, if the page shows them: property type, asking price, sale type and kind of price, postcode, municipality, street, house number, map position, living area, plot area, number of facades, building year, EPC label, energy use per m², heating, condition, cadastral income and the P and G flood scores.</li>
+    <li data-i18n-html="s_search"><b>On Immoweb’s search results,</b> for the cards on or near your screen: property type, asking price, sale type, postcode, municipality, living area and EPC label.</li>
+    <li data-i18n-html="s_refresh"><b>When you click “Refresh going rates” on your watchlist,</b> the facts from the first two points again, for each Belgian listing you saved. Not your notes, the links or the price history.</li>
+    <li data-i18n-html="s_abroad"><b>When you open a listing in another country,</b> only the country code and, for France, the department number. The price per m² is worked out in your browser.</li>
+  </ul>
+  <p data-i18n-html="p_send">A request also carries the language for the answer. It never contains the page’s address, the listing number, photos, the description, the seller’s or agent’s name or contact details, cookies, or your name or email address. Just after the extension updates itself, a page that was already open sends its request directly; the browser then adds the name of the website (such as www.immoweb.be), not the page.</p>
+
+  <h2 data-i18n="h_use">What it is used for, and who receives it</h2>
+  <p data-i18n-html="p_use">The facts are used for one thing: to work out the going rate, the risk flags and the costs you see on that page. The Going Rate service does not save them and does not write them to a log. They are sent over an encrypted connection (HTTPS). Three parties are involved:</p>
+  <ul class="ticks">
+    <li data-i18n-html="r_cf"><b>Cloudflare</b> hosts the service and this website. Like any host it handles your IP address and technical details of the connection, under <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">its own privacy policy</a>.</li>
+    <li data-i18n-html="r_dv"><b>Digitaal Vlaanderen</b> (geo.api.vlaanderen.be), for homes in Flanders: the postcode and, for an opened listing, the street, number and place, to find the municipality.</li>
+    <li data-i18n-html="r_best"><b>BeST</b> (best.pr.fedservices.be), the federal address register, for homes in Brussels and Wallonia: the postcode and, for an opened listing, the street and number.</li>
+  </ul>
+  <p data-i18n-html="p_ask">Going Rate’s server asks the two address services, so they do not see your IP address. Nobody else receives the data.</p>
+
+  <h2 data-i18n="h_saved">What is saved in your browser</h2>
+  <ul class="ticks">
+    <li data-i18n-html="k_switch"><b>The two switches</b> of the toolbar button. If you sync your browser, its maker (Google or Microsoft, for example) copies them to your other devices.</li>
+    <li data-i18n-html="k_watch"><b>Your watchlist,</b> only for listings you add yourself (at most 200): the link, the facts above, the prices and dates on which you saw it, the score, the cost estimate and your note. It is not synced.</li>
+  </ul>
+  <p data-i18n-html="p_delete">You decide how long it stays: remove one listing or clear the whole watchlist, or remove the extension, which deletes both from this browser. With the first switch in the toolbar menu you stop the extension from reading and sending anything on the websites in the guide.</p>
+
+  <h2 data-i18n="h_limited">Limited use</h2>
+  <p data-i18n-html="p_limited">Going Rate’s use of information received from the extension complies with the <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use" rel="noopener">Chrome Web Store User Data Policy, including the Limited Use requirements</a>. The data is used only for the comparison you see. It is not sold, not used for advertising, not used to judge anyone’s creditworthiness, and not read by people.</p>
+
+  <h2 data-i18n="h_site">This website</h2>
+  <p data-i18n-html="p_site">The website sets no cookies and has no visitor statistics. It remembers your language, your light or dark mode and whether you closed the notice on the map, in your own browser. The fonts come from <a href="https://developers.google.com/fonts/faq/privacy" rel="noopener">Google Fonts</a>, and the map loads its pictures from <a href="https://osmfoundation.org/wiki/Privacy_Policy" rel="noopener">OpenStreetMap</a> and from map services of the Flemish government. Those services receive your IP address and see which part of the map you look at.</p>
+
+  <h2 data-i18n="h_contact">Questions and your rights</h2>
+  <p data-i18n-html="p_contact">Going Rate is a free personal project by Julie Toussaint, in Belgium. Ask a question on <a href="https://github.com/JulieUlie/goingrate/issues" rel="noopener">the project’s GitHub page</a>; it is public, so leave out personal details. Under the GDPR you may ask what is held about you, and have it corrected or deleted. As the service stores nothing, all of it is in your own browser. You can also turn to the <a href="https://www.dataprotectionauthority.be/" rel="noopener">Belgian Data Protection Authority</a>.</p>
+  <p data-i18n-html="p_change">If the extension starts to handle data differently, this page changes first, with a new date at the top.</p>
+</main>
+
+<footer class="foot">
+  <p><a href="../" data-keep-lang data-i18n="p_back">Back to the guide</a></p>
+</footer>
+<script src="privacy.js?v=20261230-1"></script>
+<script src="../guide.js?v=20261230-1"></script>
+</body>
+</html>

@@ -163,7 +163,8 @@ test('Immoweb dialog offers the extension download and explains what it sends', 
   const dlg = page.getByRole('dialog', { name: 'Going Rate on Immoweb' });
   await expect(dlg).toBeVisible();
   await expect(dlg.getByRole('link', { name: /Download the extension/ })).toHaveAttribute('href', '../downloads/going-rate-immoweb.zip');
-  await expect(dlg).toContainText('never copies, stores or publishes Immoweb listings');
+  await expect(dlg).toContainText('To score a Belgian listing it sends Going Rate only these facts');
+  await expect(dlg).toContainText('street and house number');
 });
 
 test('no invented listings anywhere', async ({ page, request }) => {

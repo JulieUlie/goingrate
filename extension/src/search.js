@@ -239,8 +239,9 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
 
   function closePop(refocus) {
     if (!openPop) return;
-    const { btn, pop } = openPop;
+    const { host, btn, pop } = openPop;
     pop.hidden = true;
+    host.style.zIndex = '';
     btn.setAttribute('aria-expanded', 'false');
     openPop = null;
     if (refocus) btn.focus();
@@ -248,9 +249,10 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
 
   function openPopFor(badge) {
     closePop(false);
-    const { btn, pop } = badge;
+    const { host, btn, pop } = badge;
     pop.classList.remove('up', 'end');
     pop.hidden = false;
+    host.style.zIndex = '6';   // above the badges of the cards below, which come later in the page
     btn.setAttribute('aria-expanded', 'true');
     openPop = badge;
     // Keep it on screen: open upwards near the bottom, align right near the right edge.

@@ -1,6 +1,7 @@
 // The pages around the data: the guide (home page), the head of both pages, the 404 page and the header on phones.
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
 
 const LANGS = ['en', 'nl', 'fr', 'es', 'it', 'de'];
 const PORTAL = 'https://apps.julietous.workers.dev/';
@@ -52,7 +53,7 @@ for (const [label, viewport] of [['desktop', DESKTOP], ['phone', PHONE]] as cons
     test(`no accessibility violations, best practice included: ${label}, ${theme}`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.addInitScript(t => localStorage.setItem('gr-theme', t), theme);
-      for (const path of ['/', '/map/', '/no-such-page']) {
+      for (const path of ['/', '/map/', '/privacy/', '/no-such-page']) {
         await ready(page, path);
         await expect(page.locator('h1')).toHaveCount(1);
         expect(await violations(page), path).toEqual([]);
@@ -150,6 +151,43 @@ test('the guide pictures are sharp and never stretched', async ({ page }) => {
       await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
       expect(await img.evaluate((i: HTMLImageElement) => i.clientWidth / i.naturalWidth)).toBeLessThanOrEqual(1);
     }
+  }
+});
+
+test('privacy policy: linked from the guide, complete in every language, with the Limited Use statement', async ({ page }) => {
+  const names = { en: 'Privacy policy', nl: 'Privacybeleid', fr: 'Politique de confidentialité', es: 'Política de privacidad', it: 'Informativa sulla privacy', de: 'Datenschutzerklärung' };
+  const seen = new Map<string, string>();
+  for (const [lang, name] of Object.entries(names)) {
+    await page.goto(`/?lang=${lang}`);
+    await expect(page.locator('#privacy a')).toHaveAttribute('href', lang === 'en' ? 'privacy/' : `privacy/?lang=${lang}`);
+    await page.getByRole('contentinfo').getByRole('link', { name, exact: true }).click();
+    await expect(page).toHaveURL(lang === 'en' ? /\/privacy\/$/ : new RegExp(`/privacy/\\?lang=${lang}$`));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+    await expect(page).toHaveTitle(`${name} · Going Rate`);
+    await expect(page.getByRole('main')).toContainText('Limited Use');
+    // No text left in another language: every translated element differs from the other languages.
+    for (const [key, text] of await page.locator('main [data-i18n], main [data-i18n-html]').evaluateAll(els => els.map(e =>
+      [(e as HTMLElement).dataset.i18n || (e as HTMLElement).dataset.i18nHtml!, e.textContent!]))) {
+      expect(seen.get(key + text), `${key} in ${lang}`).toBeUndefined();
+      seen.set(key + text, lang);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+});
+
+test('privacy policy: names every fact the extension can send', async ({ page }) => {
+  const words: Record<string, string> = { property_type: 'property type', asking_price: 'asking price', postcode: 'postcode', locality: 'municipality', street: 'street',
+    number: 'house number', living_area: 'living area', plot_area: 'plot area', facades: 'facades', build_year: 'building year', epc: 'EPC label', sale_type: 'sale type',
+    price_kind: 'kind of price', lat: 'map position', lon: 'map position', flood_p: 'P and G flood scores', flood_g: 'P and G flood scores', epc_kwh_m2: 'energy use per m²',
+    heating: 'heating', condition: 'condition', cadastral_income: 'cadastral income' };
+  const source = readFileSync(new URL('../extension/src/extract.js', import.meta.url), 'utf8');
+  const fields = /ALLOWED_FIELDS = \[([^\]]+)\]/.exec(source)![1].match(/\w+/g)!;
+  expect(fields.length).toBeGreaterThan(15);
+  await page.goto('/privacy/');
+  const text = (await page.locator('[data-i18n-html=s_be]').textContent())!;
+  for (const f of fields) {
+    expect(words[f], `${f} is new: name it on the privacy page, in the guide and in extension/README.md`).toBeTruthy();
+    expect(text, f).toContain(words[f]);
   }
 });
 

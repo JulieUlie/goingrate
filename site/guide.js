@@ -32,22 +32,25 @@
       toolbar_1: '<b>Going Rate op vastgoedsites:</b> het paneel en de labels, overal.', toolbar_2: '<b>Labels op zoekresultaten:</b> alleen de labels op zoekpagina’s.',
       toolbar_more: 'Je ziet er ook of Going Rate actief is op de pagina die je open hebt, en je volglijst.',
       h_watchlist: 'Houd een volglijst bij', watchlist_1: 'Klik op de <b>☆</b> in het paneel of in de details van een label om een woning op je volglijst te zetten. Elke keer dat je de woning opnieuw opent, zie je of de prijs is gestegen of gedaald. Via de werkbalkknop open je de volledige volglijst om notities toe te voegen, woningen te verwijderen of ze als CSV te exporteren.',
-      watchlist_2: 'Je volglijst blijft in deze browser. Hij wordt nergens naartoe gestuurd.',
+      watchlist_2: 'Je volglijst wordt alleen in deze browser bewaard; je notities en links verlaten hem nooit. Alleen als je op ‘Marktprijzen vernieuwen’ klikt, gaan de gegevens van je bewaarde Belgische zoekertjes naar Going Rate, om ze opnieuw te scoren.',
       h_where: 'Waar het werkt', th_site: 'Website', th_area: 'Gebied', th_get: 'Wat je krijgt',
       where_immoweb_area: 'Heel België', where_be: 'Marktprijs, risico’s, totale kosten, volglijst', where_any: 'Elke andere Belgische vastgoedsite', where_click: 'Hetzelfde paneel, na een klik op ‘Scoor deze pagina’. Geen volglijst.',
       toolbar_ask: 'Op elke andere Belgische vastgoedsite open je één zoekertje en klik je daar op <b>Scoor deze pagina</b>. Going Rate leest alleen die pagina.', where_full: 'Marktprijs, risico’s, totale kosten, labels op zoekresultaten, volglijst',
       where_spain: 'Spanje', where_m2: 'Prijs per m², regionale prijstrend (INE), volglijst', where_zimmo_area: 'Spaanse aanbiedingen',
       where_italy: 'Italië', where_m2_it: 'Prijs per m², regionale prijstrend (ISTAT), volglijst', where_note: 'In Brussel en Wallonië rekent Going Rate met de registratierechten en de EPC-schaal van dat gewest. De correcties voor grootte, EPC-label en leeftijd zijn bepaald voor Vlaamse woningen, dus de betrouwbaarheid is daar hoogstens gemiddeld. Sommige sites, zoals 2dehands, tonen geen postcode bij een zoekertje; dan is er geen score. Spanje publiceert geen officiële prijs per m² die Going Rate mag laden, dus Spaanse aanbiedingen worden niet vergeleken met een marktprijs. Het paneel toont in de plaats de prijstrend van de regio uit de woningprijsindex van INE, live geladen en altijd het laatste kwartaal. Het werkt op elke taalversie van deze sites. Italië werkt op dezelfde manier, met de woningprijsindex van ISTAT per landsdeel (noordwest, noordoost, centrum, zuid en eilanden) en voor Rome, Milaan en Turijn.',
       h_privacy: 'Wat het leest en verstuurt',
-      privacy_1: 'Het leest alleen de pagina die je zelf opent. Het opent, doorzoekt of laadt nooit andere pagina’s en kopieert geen aanbiedingen.',
-      privacy_2: 'Voor een score stuurt het alleen de nodige gegevens: type, vraagprijs, plaats, oppervlakten, bouwjaar, EPC-label, verkoopvorm en overstromingsscores. Geen foto’s, beschrijving, verkopergegevens, woningnummer of iets over jou.',
+      privacy_1: 'Het leest alleen de pagina die je zelf opent. Het opent, doorzoekt of laadt nooit andere pagina’s, en bewaart niets van een zoekertje tenzij je het op je volglijst zet.',
+      privacy_2: 'Om een Belgisch zoekertje te scoren stuurt het alleen deze gegevens naar Going Rate, als de pagina ze toont: type, vraagprijs, postcode en gemeente, straat, huisnummer en ligging op de kaart, bewoonbare en perceeloppervlakte, gevels, bouwjaar, EPC-label en energieverbruik, verwarming, staat, kadastraal inkomen, verkoopvorm en overstromingsscores. Geen link, foto’s, beschrijving, zoekertjesnummer, verkopergegevens of iets over jou.',
       privacy_3: 'Op websites buiten België wordt niets over het zoekertje verstuurd: de prijs per m² wordt in je browser berekend, en de cijfers voor het land zijn gewone vragen die voor iedereen dezelfde zijn. Bij Franse zoekertjes staat ook het departement in de vraag.',
       where_hr: 'Kroatië', where_sk: 'Slowakije', where_fi: 'Finland', where_ee: 'Estland', where_lv: 'Letland', where_cy: 'Cyprus', where_mt: 'Malta', where_kyero_area: 'Spanje, Portugal, Frankrijk, Italië', where_kyero: 'Prijs per m², de officiële cijfers voor dat land, deel over verhuren, volglijst',
       where_fr: 'Frankrijk', where_pt: 'Portugal', where_nl: 'Nederland', where_lu: 'Luxemburg', where_ie: 'Ierland', where_de: 'Duitsland', where_at: 'Oostenrijk', where_gr: 'Griekenland', where_bg: 'Bulgarije',
       where_local: 'Officiële lokale mediaanprijs per m², verwachte huur en rendement, volglijst',
       where_trend: 'Prijs per m², nationale prijs- en huurtrend, deel over verhuren, volglijst',
       where_note_eu: 'In de andere eurolanden heeft het paneel ook een deel voor wie de woning wil verhuren: de huur die de maandkost dekt, hoe de huurprijzen evolueren en de belangrijkste verhuurregel. Frankrijk en Portugal publiceren officiële lokale prijzen en huren, dus daar zie je ook de mediaan van de gemeente, de verwachte huur en het brutorendement. Die medianen zijn niet aangepast voor grootte of staat. Elders zie je de nationale trend van Eurostat.',
-      privacy_4: 'Het bewaart alleen zijn twee schakelaars en je volglijst, in je eigen browser.',
+      privacy_4: 'Het bewaart zijn twee schakelaars en je volglijst in je eigen browser. Als je je browser synchroniseert, gaan de schakelaars mee; de volglijst niet.',
+      privacy_5: 'Klik je op je volglijst op ‘Marktprijzen vernieuwen’, dan stuurt het dezelfde gegevens opnieuw voor de Belgische zoekertjes die je bewaarde.',
+      privacy_more: 'Lees het volledige privacybeleid',
+      foot_privacy: 'Privacybeleid',
       h_method: 'Hoe de marktprijs wordt berekend', method_1: 'Het uitgangspunt zijn de mediane verkoopprijzen per gemeente van Statbel, uit notariële akten. Going Rate trekt die door naar de huidige prijstrend en past ze aan voor woonoppervlakte, EPC-label, leeftijd van het gebouw en perceelgrootte, en corrigeert voor het gebruikelijke verschil tussen vraag- en verkoopprijs. Waar een gemeente weinig verkopen heeft, steunt de schatting op naburige gemeenten of de provincie, en dat wordt gezegd.',
       h_map: 'Ook: de kaart met openbare verkopen', map_1: 'Woningen die de federale en Vlaamse overheid, steden en woonorganisaties in Vlaanderen verkopen, elke ochtend ververst en op dezelfde manier gescoord.', map_btn: 'Open de kaart',
       foot_1: '<b>Geen beleggingsadvies.</b> Controleer elk detail bij de verkoper, een notaris of een expert voordat je een bod uitbrengt.', foot_2: 'Gegevens: Statbel (CC BY 4.0), Digitaal Vlaanderen, Vlaamse Milieumaatschappij.'
@@ -81,22 +84,25 @@
       toolbar_1: '<b>Going Rate sur les sites immobiliers :</b> le panneau et les badges, partout.', toolbar_2: '<b>Badges sur les résultats :</b> seulement les badges des pages de recherche.',
       toolbar_more: 'Il indique aussi si Going Rate est actif sur la page ouverte, et affiche votre liste de suivi.',
       h_watchlist: 'Suivre des annonces', watchlist_1: 'Cliquez sur la <b>☆</b> dans le panneau ou dans les détails d’un badge pour ajouter un bien à votre liste de suivi. À chaque nouvelle ouverture, vous voyez si le prix a monté ou baissé. Depuis le bouton de la barre d’outils, ouvrez la liste complète pour ajouter des notes, retirer des biens ou exporter un fichier CSV.',
-      watchlist_2: 'Votre liste de suivi reste dans ce navigateur. Elle n’est envoyée nulle part.',
+      watchlist_2: 'Votre liste de suivi est enregistrée uniquement dans ce navigateur ; vos notes et vos liens n’en sortent jamais. Ce n’est que si vous cliquez sur « Actualiser les prix du marché » que les données de vos annonces belges enregistrées sont envoyées à Going Rate, pour un nouveau score.',
       h_where: 'Où ça fonctionne', th_site: 'Site', th_area: 'Zone', th_get: 'Ce que vous obtenez',
       where_immoweb_area: 'Toute la Belgique', where_be: 'Prix du marché, risques, coût total, liste de suivi', where_any: 'Tout autre site immobilier belge', where_click: 'Le même panneau, après un clic sur « Évaluer cette page ». Pas de liste de suivi.',
       toolbar_ask: 'Sur tout autre site immobilier belge, ouvrez une annonce et cliquez-y sur <b>Évaluer cette page</b>. Going Rate ne lit que cette page.', where_full: 'Prix du marché, risques, coût total, badges sur les résultats, liste de suivi',
       where_spain: 'Espagne', where_m2: 'Prix au m², tendance régionale des prix (INE), liste de suivi', where_zimmo_area: 'Annonces espagnoles',
       where_italy: 'Italie', where_m2_it: 'Prix au m², tendance régionale des prix (ISTAT), liste de suivi', where_note: 'À Bruxelles et en Wallonie, Going Rate utilise les droits d’enregistrement et l’échelle PEB de la région. Ses corrections pour la surface, le label PEB et l’âge ont été établies pour des logements flamands : la fiabilité y est donc au plus moyenne. Certains sites, comme 2ememain, n’affichent pas de code postal ; il n’y a alors pas de score. L’Espagne ne publie pas de prix officiel au m² que Going Rate peut charger : les annonces espagnoles ne sont donc pas comparées à un prix du marché. Le panneau affiche à la place la tendance des prix de la région, tirée de l’indice des prix des logements de l’INE, chargée en direct et toujours pour le dernier trimestre. Cela fonctionne sur chaque version linguistique de ces sites. L’Italie fonctionne de la même façon, avec l’indice des prix des logements de l’ISTAT par grande zone (nord-ouest, nord-est, centre, sud et îles) et pour Rome, Milan et Turin.',
       h_privacy: 'Ce qu’il lit et envoie',
-      privacy_1: 'Il ne lit que la page que vous ouvrez vous-même. Il n’ouvre, n’explore ni ne précharge jamais d’autres pages et ne copie aucune annonce.',
-      privacy_2: 'Pour un score, il n’envoie que le nécessaire : type, prix demandé, lieu, surfaces, année de construction, label PEB, type de vente et scores d’inondation. Ni photos, ni description, ni coordonnées du vendeur, ni numéro d’annonce, ni rien sur vous.',
+      privacy_1: 'Il ne lit que la page que vous ouvrez vous-même. Il n’ouvre, n’explore ni ne précharge jamais d’autres pages, et ne garde rien d’une annonce sauf si vous l’ajoutez à votre liste de suivi.',
+      privacy_2: 'Pour évaluer une annonce belge, il n’envoie à Going Rate que ces données, si la page les affiche : type, prix demandé, code postal et commune, rue, numéro et position sur la carte, surfaces habitable et du terrain, façades, année de construction, label PEB et consommation d’énergie, chauffage, état, revenu cadastral, type de vente et scores d’inondation. Ni lien, ni photos, ni description, ni numéro d’annonce, ni coordonnées du vendeur, ni rien sur vous.',
       privacy_3: 'Sur les sites hors de Belgique, rien sur l’annonce n’est envoyé : le prix au m² est calculé dans votre navigateur, et les chiffres du pays sont de simples requêtes, les mêmes pour tout le monde. Pour les annonces françaises, la requête indique aussi le département.',
       where_hr: 'Croatie', where_sk: 'Slovaquie', where_fi: 'Finlande', where_ee: 'Estonie', where_lv: 'Lettonie', where_cy: 'Chypre', where_mt: 'Malte', where_kyero_area: 'Espagne, Portugal, France, Italie', where_kyero: 'Prix au m², chiffres officiels de ce pays, partie sur la location, liste de suivi',
       where_fr: 'France', where_pt: 'Portugal', where_nl: 'Pays-Bas', where_lu: 'Luxembourg', where_ie: 'Irlande', where_de: 'Allemagne', where_at: 'Autriche', where_gr: 'Grèce', where_bg: 'Bulgarie',
       where_local: 'Prix médian local officiel au m², loyer attendu et rendement, liste de suivi',
       where_trend: 'Prix au m², tendance nationale des prix et des loyers, partie sur la location, liste de suivi',
       where_note_eu: 'Dans les autres pays de la zone euro, le panneau a aussi une partie pour ceux qui veulent louer le bien : le loyer qui couvre le coût mensuel, l’évolution des loyers et la principale règle de location. La France et le Portugal publient des prix et loyers locaux officiels : vous y voyez aussi la médiane de la commune, le loyer attendu et le rendement brut. Ces médianes ne sont pas corrigées pour la taille ou l’état. Ailleurs, vous voyez la tendance nationale d’Eurostat.',
-      privacy_4: 'Il ne conserve que ses deux interrupteurs et votre liste de suivi, dans votre propre navigateur.',
+      privacy_4: 'Il enregistre ses deux interrupteurs et votre liste de suivi dans votre propre navigateur. Si vous synchronisez votre navigateur, les interrupteurs suivent ; la liste de suivi, non.',
+      privacy_5: 'Si vous cliquez sur « Actualiser les prix du marché » dans votre liste de suivi, il envoie à nouveau les mêmes données pour les annonces belges que vous avez enregistrées.',
+      privacy_more: 'Lire la politique de confidentialité complète',
+      foot_privacy: 'Politique de confidentialité',
       h_method: 'Comment le prix du marché est calculé', method_1: 'Le point de départ est le prix de vente médian par commune de Statbel, issu des actes notariés. Going Rate le met à jour avec la tendance des prix et l’ajuste selon la surface habitable, le label PEB, l’âge du bâtiment et la taille du terrain, puis corrige l’écart habituel entre prix demandé et prix de vente. Quand une commune compte peu de ventes, l’estimation s’appuie sur les communes voisines ou la province, et cela est indiqué.',
       h_map: 'Aussi : la carte des ventes publiques', map_1: 'Biens vendus par les autorités fédérales et flamandes, les villes et les organismes de logement en Flandre, mis à jour chaque matin et notés de la même manière.', map_btn: 'Ouvrir la carte',
       foot_1: '<b>Pas un conseil en investissement.</b> Vérifiez chaque détail auprès du vendeur, d’un notaire ou d’un expert avant de faire une offre.', foot_2: 'Données : Statbel (CC BY 4.0), Digitaal Vlaanderen, Vlaamse Milieumaatschappij.'
@@ -130,22 +136,25 @@
       toolbar_1: '<b>Going Rate en webs inmobiliarias:</b> el panel y las insignias, en todas partes.', toolbar_2: '<b>Insignias en resultados:</b> solo las insignias de las páginas de búsqueda.',
       toolbar_more: 'También indica si Going Rate está activo en la página abierta y muestra tu lista de seguimiento.',
       h_watchlist: 'Sigue viviendas', watchlist_1: 'Haz clic en la <b>☆</b> del panel o en los detalles de una insignia para guardar una vivienda en tu lista de seguimiento. Cada vez que la vuelves a abrir, ves si el precio ha subido o bajado. Desde el botón de la barra abre la lista completa para añadir notas, quitar viviendas o exportarla en CSV.',
-      watchlist_2: 'Tu lista de seguimiento se queda en este navegador. No se envía a ningún sitio.',
+      watchlist_2: 'Tu lista de seguimiento se guarda solo en este navegador; tus notas y enlaces nunca salen de él. Solo si haces clic en «Actualizar precios de mercado» se envían a Going Rate los datos de tus anuncios belgas guardados, para puntuarlos de nuevo.',
       h_where: 'Dónde funciona', th_site: 'Web', th_area: 'Zona', th_get: 'Qué obtienes',
       where_immoweb_area: 'Toda Bélgica', where_be: 'Precio de mercado, riesgos, coste total, lista de seguimiento', where_any: 'Cualquier otra web inmobiliaria belga', where_click: 'El mismo panel, tras un clic en «Puntuar esta página». Sin lista de seguimiento.',
       toolbar_ask: 'En cualquier otra web inmobiliaria belga, abre un anuncio y haz clic allí en <b>Puntuar esta página</b>. Going Rate solo lee esa página.', where_full: 'Precio de mercado, riesgos, coste total, insignias en resultados, lista de seguimiento',
       where_spain: 'España', where_m2: 'Precio por m², tendencia regional de precios (INE), lista de seguimiento', where_zimmo_area: 'Anuncios españoles',
       where_italy: 'Italia', where_m2_it: 'Precio por m², tendencia regional de precios (ISTAT), lista de seguimiento', where_note: 'En Bruselas y Valonia, Going Rate usa el impuesto de compra y la escala energética de esa región. Sus correcciones por superficie, etiqueta y antigüedad se fijaron para viviendas flamencas, así que allí la fiabilidad es como mucho media. Algunas webs, como 2dehands, no muestran código postal; entonces no hay puntuación. España no publica un precio oficial por m² que Going Rate pueda cargar, así que los anuncios españoles no se comparan con un precio de mercado. En su lugar, el panel muestra la tendencia de precios de la región según el Índice de Precios de Vivienda del INE, cargada en directo y siempre del último trimestre. Funciona en todas las versiones de idioma de estos sitios. Italia funciona igual, con el índice de precios de vivienda del ISTAT por zona (noroeste, noreste, centro, sur e islas) y para Roma, Milán y Turín.',
       h_privacy: 'Qué lee y qué envía',
-      privacy_1: 'Solo lee la página que tú abres. Nunca abre, rastrea ni precarga otras páginas, ni copia anuncios.',
-      privacy_2: 'Para una puntuación envía solo lo necesario: tipo, precio pedido, lugar, superficies, año de construcción, certificado energético, tipo de venta y puntuaciones de inundación. Ni fotos, ni descripción, ni datos del vendedor, ni número de anuncio, ni nada sobre ti.',
+      privacy_1: 'Solo lee la página que tú abres. Nunca abre, rastrea ni precarga otras páginas, y no guarda nada de un anuncio salvo que lo añadas a tu lista de seguimiento.',
+      privacy_2: 'Para puntuar un anuncio belga envía a Going Rate solo estos datos, si la página los muestra: tipo, precio pedido, código postal y municipio, calle, número y posición en el mapa, superficie habitable y de parcela, fachadas, año de construcción, certificado y consumo de energía, calefacción, estado, renta catastral, tipo de venta y puntuaciones de inundación. Ni enlace, ni fotos, ni descripción, ni número de anuncio, ni datos del vendedor, ni nada sobre ti.',
       privacy_3: 'En las webs de fuera de Bélgica no se envía nada del anuncio: el precio por m² se calcula en tu navegador y las cifras del país son simples peticiones, iguales para todos. En los anuncios franceses la petición indica también el departamento.',
       where_hr: 'Croacia', where_sk: 'Eslovaquia', where_fi: 'Finlandia', where_ee: 'Estonia', where_lv: 'Letonia', where_cy: 'Chipre', where_mt: 'Malta', where_kyero_area: 'España, Portugal, Francia, Italia', where_kyero: 'Precio por m², cifras oficiales de ese país, apartado sobre alquilar, lista de seguimiento',
       where_fr: 'Francia', where_pt: 'Portugal', where_nl: 'Países Bajos', where_lu: 'Luxemburgo', where_ie: 'Irlanda', where_de: 'Alemania', where_at: 'Austria', where_gr: 'Grecia', where_bg: 'Bulgaria',
       where_local: 'Precio mediano local oficial por m², alquiler esperado y rentabilidad, lista de seguimiento',
       where_trend: 'Precio por m², tendencia nacional de precios y alquileres, apartado sobre alquilar, lista de seguimiento',
       where_note_eu: 'En los demás países del euro, el panel también tiene un apartado para quien quiera alquilar la vivienda: el alquiler que cubre el coste mensual, cómo evolucionan los alquileres y la principal norma de alquiler. Francia y Portugal publican precios y alquileres locales oficiales, así que allí también ves la mediana del municipio, el alquiler esperado y la rentabilidad bruta. Esas medianas no están ajustadas por tamaño ni estado. En los demás países ves la tendencia nacional de Eurostat.',
-      privacy_4: 'Solo guarda sus dos interruptores y tu lista de seguimiento, en tu propio navegador.',
+      privacy_4: 'Guarda sus dos interruptores y tu lista de seguimiento en tu propio navegador. Si sincronizas el navegador, los interruptores se sincronizan; la lista de seguimiento, no.',
+      privacy_5: 'Si haces clic en «Actualizar precios de mercado» en tu lista de seguimiento, envía de nuevo los mismos datos de los anuncios belgas que guardaste.',
+      privacy_more: 'Leer la política de privacidad completa',
+      foot_privacy: 'Política de privacidad',
       h_method: 'Cómo se calcula el precio de mercado', method_1: 'El punto de partida son los precios medianos de venta por municipio de Statbel, a partir de escrituras notariales. Going Rate los actualiza con la tendencia de precios y los ajusta por superficie habitable, certificado energético, antigüedad del edificio y tamaño de la parcela, y corrige la diferencia habitual entre precio pedido y precio de venta. Cuando un municipio tiene pocas ventas, la estimación se apoya en municipios vecinos o en la provincia, y se indica.',
       h_map: 'También: el mapa de ventas públicas', map_1: 'Viviendas que vende el gobierno federal y flamenco, ciudades y organismos de vivienda en Flandes, actualizadas cada mañana y puntuadas del mismo modo.', map_btn: 'Abrir el mapa',
       foot_1: '<b>No es asesoramiento de inversión.</b> Comprueba cada detalle con el vendedor, un notario o un técnico antes de hacer una oferta.', foot_2: 'Datos: Statbel (CC BY 4.0), Digitaal Vlaanderen, Vlaamse Milieumaatschappij.'
@@ -199,7 +208,7 @@
       toolbar_more: 'Ti dice anche se Going Rate è attivo sulla pagina che hai aperto, e mostra la tua lista di osservazione.',
       h_watchlist: 'Tieni una lista di osservazione',
       watchlist_1: 'Clicca la <b>☆</b> nel pannello o nei dettagli di un badge per mettere un annuncio nella tua lista di osservazione. Ogni volta che lo riapri, Going Rate annota se il prezzo è salito o sceso. Apri la lista completa dal pulsante nella barra degli strumenti per aggiungere note, rimuovere annunci o esportarli in un file CSV.',
-      watchlist_2: 'La tua lista di osservazione resta in questo browser. Non viene mai inviata da nessuna parte.',
+      watchlist_2: 'La tua lista di osservazione è salvata solo in questo browser; le tue note e i tuoi link non ne escono mai. Solo se clicchi su «Aggiorna i prezzi di mercato» i dati dei tuoi annunci belgi salvati vengono inviati a Going Rate, per un nuovo punteggio.',
       h_where: 'Dove funziona',
       th_site: 'Sito web',
       th_area: 'Zona',
@@ -212,15 +221,18 @@
       where_zimmo_area: 'Annunci spagnoli',
       where_italy: 'Italia', where_m2_it: 'Prezzo al m², andamento regionale dei prezzi (ISTAT), lista di osservazione', where_note: 'A Bruxelles e in Vallonia Going Rate usa l’imposta d’acquisto e la scala energetica di quella regione. Le correzioni per superficie, classe energetica ed età sono state fissate per case fiamminghe, quindi lì l’affidabilità è al massimo media. Alcuni siti, come 2dehands, non mostrano il codice postale; in quel caso non c’è punteggio. La Spagna non pubblica un prezzo al m² ufficiale che Going Rate possa caricare, quindi gli annunci spagnoli non vengono confrontati con un prezzo di mercato. Il pannello mostra invece l’andamento dei prezzi nella regione dell’annuncio, dall’indice dei prezzi delle abitazioni dell’INE, caricato in tempo reale e sempre aggiornato all’ultimo trimestre. Funziona su ogni versione linguistica di questi siti. L’Italia funziona allo stesso modo, con l’indice dei prezzi delle abitazioni dell’ISTAT per ripartizione (nord-ovest, nord-est, centro, sud e isole) e per Roma, Milano e Torino.',
       h_privacy: 'Cosa legge e cosa invia',
-      privacy_1: 'Legge solo la pagina che hai aperto tu. Non apre, esplora o precarica mai altre pagine e non copia mai annunci.',
-      privacy_2: 'Per un punteggio invia solo i dati necessari: tipo, prezzo richiesto, località, superfici, anno di costruzione, classe EPC, tipo di vendita e punteggi di alluvione. Niente foto, descrizione, dati del venditore, numero dell’annuncio o informazioni su di te.',
+      privacy_1: 'Legge solo la pagina che hai aperto tu. Non apre, esplora o precarica mai altre pagine, e non conserva nulla di un annuncio a meno che tu non lo aggiunga alla lista di osservazione.',
+      privacy_2: 'Per valutare un annuncio belga invia a Going Rate solo questi dati, se la pagina li mostra: tipo, prezzo richiesto, codice postale e comune, via, numero civico e posizione sulla mappa, superficie abitabile e del terreno, facciate, anno di costruzione, classe EPC e consumo di energia, riscaldamento, stato, reddito catastale, tipo di vendita e punteggi di alluvione. Niente link, foto, descrizione, numero dell’annuncio, dati del venditore o informazioni su di te.',
       privacy_3: 'Sui siti fuori dal Belgio non viene inviato nulla sull’annuncio: il prezzo al m² viene calcolato nel tuo browser e le cifre del paese sono semplici richieste, uguali per tutti. Per gli annunci francesi la richiesta indica anche il dipartimento.',
       where_hr: 'Croazia', where_sk: 'Slovacchia', where_fi: 'Finlandia', where_ee: 'Estonia', where_lv: 'Lettonia', where_cy: 'Cipro', where_mt: 'Malta', where_kyero_area: 'Spagna, Portogallo, Francia, Italia', where_kyero: 'Prezzo al m², cifre ufficiali di quel paese, sezione sull’affitto, lista di osservazione',
       where_fr: 'Francia', where_pt: 'Portogallo', where_nl: 'Paesi Bassi', where_lu: 'Lussemburgo', where_ie: 'Irlanda', where_de: 'Germania', where_at: 'Austria', where_gr: 'Grecia', where_bg: 'Bulgaria',
       where_local: 'Prezzo mediano locale ufficiale al m², affitto atteso e rendimento, lista di osservazione',
       where_trend: 'Prezzo al m², andamento nazionale di prezzi e affitti, sezione sull’affitto, lista di osservazione',
       where_note_eu: 'Negli altri paesi dell’euro il pannello ha anche una sezione per chi vuole affittare la casa: l’affitto che copre il costo mensile, l’andamento degli affitti e la principale regola sull’affitto. Francia e Portogallo pubblicano prezzi e affitti locali ufficiali, quindi lì vedi anche la mediana del comune, l’affitto atteso e il rendimento lordo. Queste mediane non sono corrette per dimensione o stato. Altrove vedi l’andamento nazionale di Eurostat.',
-      privacy_4: 'Salva solo i suoi due interruttori e la tua lista di osservazione, nel tuo browser.',
+      privacy_4: 'Salva i suoi due interruttori e la tua lista di osservazione nel tuo browser. Se sincronizzi il browser, gli interruttori vengono sincronizzati; la lista di osservazione no.',
+      privacy_5: 'Se clicchi su «Aggiorna i prezzi di mercato» nella lista di osservazione, invia di nuovo gli stessi dati per gli annunci belgi che hai salvato.',
+      privacy_more: 'Leggi l’informativa completa sulla privacy',
+      foot_privacy: 'Informativa sulla privacy',
       h_method: 'Come viene calcolato il prezzo di mercato',
       method_1: 'Il punto di partenza sono i prezzi di vendita mediani per comune di Statbel, ricavati dagli atti notarili. Going Rate li porta a oggi con l’andamento dei prezzi e li corregge per superficie abitabile, classe EPC, età dell’edificio e dimensioni del terreno, poi tiene conto del consueto scarto tra prezzo richiesto e prezzo di vendita. Dove un comune ha poche vendite, si appoggia ai comuni vicini o alla provincia, e lo dice.',
       h_map: 'Inoltre: la mappa delle vendite pubbliche',
@@ -278,7 +290,7 @@
       toolbar_more: 'Du siehst dort auch, ob Going Rate auf der geöffneten Seite aktiv ist, und deine Merkliste.',
       h_watchlist: 'Eine Merkliste führen',
       watchlist_1: 'Klicke auf das <b>☆</b> im Panel oder in den Details eines Labels, um ein Inserat auf deine Merkliste zu setzen. Jedes Mal, wenn du es wieder öffnest, notiert Going Rate, ob der Preis gestiegen oder gesunken ist. Über den Knopf in der Symbolleiste öffnest du die ganze Merkliste, um Notizen hinzuzufügen, Inserate zu entfernen oder sie als CSV-Datei zu exportieren.',
-      watchlist_2: 'Deine Merkliste bleibt in diesem Browser. Sie wird nirgendwohin gesendet.',
+      watchlist_2: 'Deine Merkliste wird nur in diesem Browser gespeichert; deine Notizen und Links verlassen ihn nie. Nur wenn du auf „Marktpreise aktualisieren“ klickst, werden die Angaben deiner gespeicherten belgischen Inserate an Going Rate gesendet, um sie neu zu bewerten.',
       h_where: 'Wo es funktioniert',
       th_site: 'Website',
       th_area: 'Gebiet',
@@ -305,10 +317,13 @@
       where_trend: 'Preis pro m², landesweiter Preis- und Mietentrend, Abschnitt zum Vermieten, Merkliste',
       where_note_eu: 'In den anderen Euroländern hat das Panel auch einen Abschnitt für alle, die das Objekt vermieten wollen: die Miete, die die monatlichen Kosten deckt, wie sich die Mieten entwickeln und die wichtigste Mietregel. Frankreich und Portugal veröffentlichen offizielle lokale Preise und Mieten, daher siehst du dort auch den Median der Gemeinde, die erwartete Miete und die Bruttorendite. Diese Mediane sind nicht nach Größe oder Zustand angepasst. Anderswo siehst du den landesweiten Trend von Eurostat.',
       h_privacy: 'Was es liest und sendet',
-      privacy_1: 'Es liest nur die Seite, die du selbst geöffnet hast. Es öffnet, durchsucht oder lädt nie andere Seiten und kopiert nie Inserate.',
-      privacy_2: 'Für eine Bewertung sendet es nur die nötigen Angaben: Art, Angebotspreis, Ort, Flächen, Baujahr, EPC-Klasse, Verkaufsart und Überschwemmungswerte. Keine Fotos, keine Beschreibung, keine Angaben zum Verkäufer, keine Inseratsnummer und nichts über dich.',
+      privacy_1: 'Es liest nur die Seite, die du selbst geöffnet hast. Es öffnet, durchsucht oder lädt nie andere Seiten und behält nichts von einem Inserat, außer du setzt es auf deine Merkliste.',
+      privacy_2: 'Um ein belgisches Inserat zu bewerten, sendet es nur diese Angaben an Going Rate, wenn die Seite sie zeigt: Art, Angebotspreis, Postleitzahl und Gemeinde, Straße, Hausnummer und Kartenposition, Wohn- und Grundstücksfläche, Fassaden, Baujahr, EPC-Klasse und Energieverbrauch, Heizung, Zustand, Katastereinkommen, Verkaufsart und Überschwemmungswerte. Keinen Link, keine Fotos, keine Beschreibung, keine Inseratsnummer, keine Angaben zum Verkäufer und nichts über dich.',
       privacy_3: 'Auf Websites außerhalb Belgiens wird nichts über das Inserat gesendet: Der Preis pro m² wird in deinem Browser berechnet, und die Zahlen für das Land sind einfache Anfragen, die für alle gleich sind. Bei französischen Inseraten nennt die Anfrage auch das Département.',
-      privacy_4: 'Es speichert nur seine zwei Schalter und deine Merkliste, in deinem eigenen Browser.',
+      privacy_4: 'Es speichert seine zwei Schalter und deine Merkliste in deinem eigenen Browser. Wenn du deinen Browser synchronisierst, werden die Schalter mitgenommen; die Merkliste nicht.',
+      privacy_5: 'Wenn du auf deiner Merkliste auf „Marktpreise aktualisieren“ klickst, sendet es dieselben Angaben erneut für die belgischen Inserate, die du gespeichert hast.',
+      privacy_more: 'Die vollständige Datenschutzerklärung lesen',
+      foot_privacy: 'Datenschutzerklärung',
       h_method: 'So wird der Marktpreis berechnet',
       method_1: 'Ausgangspunkt sind die medianen Verkaufspreise pro Gemeinde von Statbel, aus notariellen Urkunden. Going Rate schreibt sie mit dem Preistrend fort und passt sie nach Wohnfläche, EPC-Klasse, Alter und Grundstücksgröße an. Danach wird der übliche Abstand zwischen Angebots- und Verkaufspreis berücksichtigt. Wo eine Gemeinde wenige Verkäufe hat, stützt sich die Schätzung auf Nachbargemeinden oder die Provinz, und das steht dabei.',
       h_map: 'Außerdem: die Karte der öffentlichen Verkäufe',
@@ -327,6 +342,9 @@
       where_kyero: 'Preis pro m², offizielle Zahlen für dieses Land, Abschnitt zum Vermieten, Merkliste'
     }
   };
+
+  // A page may add its own texts before this script (site/privacy/privacy.js).
+  Object.keys(window.GR_TEXT || {}).forEach(function (l) { Object.assign(T[l], window.GR_TEXT[l]); });
 
   var EN = {}; // filled from the HTML on first load, so English stays exactly as written.
   var root = document.documentElement;
@@ -355,8 +373,13 @@
     });
     document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
     if (langSelect) langSelect.value = lang;
-    // Links to the map keep the chosen language, also after a switch.
-    document.querySelectorAll('a[href^="map/"]').forEach(function (a) { a.href = lang === 'en' ? 'map/' : 'map/?lang=' + lang; });
+    // Links to our own pages (map, guide, privacy policy) keep the chosen language, also after a switch.
+    document.querySelectorAll('a[data-keep-lang]').forEach(function (a) {
+      var path = a.getAttribute('href').split('?')[0];
+      a.setAttribute('href', lang === 'en' ? path : path + '?lang=' + lang);
+    });
+    if (!root.dataset.enTitle) root.dataset.enTitle = document.title;
+    document.title = (dict && dict.doc_title) || root.dataset.enTitle;
     root.lang = lang;
     setTheme(root.dataset.theme || 'dark', lang);
   }

@@ -5,6 +5,12 @@ panel in the bottom-right corner that compares the asking price with the **going
 homes in that municipality sold for, from Statbel sale prices. It also lists risk flags and the total
 cost to buy, from the [Going Rate](https://goingrate.julietous.workers.dev/) service.
 
+## What's new in 1.17.1
+
+- **Clearer about privacy:** the toolbar popup and the watchlist say exactly what is sent, and link to the
+  [privacy policy](https://goingrate.julietous.workers.dev/privacy/). What the extension sends has not changed.
+- **Fixed:** open badge details no longer disappear behind the badges of the results below.
+
 ## What's new in 1.17
 
 - **All of Belgium:** Brussels, Wallonia and West-Vlaanderen too, with the purchase tax and energy label scale of the region.
@@ -95,23 +101,28 @@ systematic copying of its listings, and this extension does not do that:
 - It only runs on an Immoweb listing or search results page **you opened yourself**, in your own browser. It does not
   crawl, open, prefetch or read any other page, and on search pages it never loads more results or
   other result pages: it only reads the cards already shown to you.
-- From that one page it reads only the facts needed for a score and sends them to the Going Rate API
-  (`https://goingrate.julietous.workers.dev/api/score`): property type, asking price, postcode,
-  municipality, street and house number, living area, plot area, number of facades, building year, EPC
-  label, sale type (private or auction, and whether the price is a starting bid), map position, and the
-  P and G flood scores if the listing shows them.
-- On search pages it sends, per result card, only the facts on that card (property type, asking price,
-  postcode, municipality, living area, EPC label, sale type) to `/api/score/batch`, with a random per-page
-  key to match the answers. Not the listing number, link, title, photos, description or agency.
-- Going Rate uses the address only to look up the municipality with the Digitaal Vlaanderen
-  geolocation service (`geo.api.vlaanderen.be`). It stores nothing it receives.
+- **On a Belgian listing** it reads only the facts needed for a score and sends them to the Going Rate API
+  (`https://goingrate.julietous.workers.dev/api/score`), when the page shows them: property type, asking price, sale
+  type and kind of price (private or auction, starting bid), postcode, municipality, street and house number, map
+  position, living area, plot area, number of facades, building year, EPC label, energy use per m², heating,
+  condition, cadastral income, and the P and G flood scores.
+- **On Immoweb search pages** it sends, per result card, only the facts on that card (property type, asking price,
+  postcode, municipality, living area, EPC label, sale type) to `/api/score/batch`, with a counter (k1, k2, …) to
+  match the answers. Not the listing number, link, title, photos, description or agency.
+- **On a listing abroad** it sends only the country code and, for France, the department number.
+- **“Refresh going rates” on the watchlist** sends the saved facts of your Belgian listings again. Not your notes,
+  the links or the price history.
+- The service uses the address only to look up the municipality: with Digitaal Vlaanderen
+  (`geo.api.vlaanderen.be`) for Flanders and the federal register BeST (`best.pr.fedservices.be`) for Brussels and
+  Wallonia. It stores nothing it receives.
 - It never sends the page address, the Immoweb listing number, photos, the description, the seller’s
   or agent’s name or contact details, or anything about you. The request carries no cookies and no
-  referrer.
-- It stores no listing data and no history. A score is kept in memory only for the page you are on and
-  is gone when you leave it or close the tab. The only thing saved (in `chrome.storage.sync`, so Chrome
-  may sync it to your other browsers) is the position of the two toolbar switches: `enabled` and
-  `badges`, each true or false.
+  referrer. One exception: right after the extension updates itself, a page that was already open asks directly, and
+  the browser then adds the name of the website (such as `www.immoweb.be`), never the page.
+- In your browser it saves the two toolbar switches (`enabled` and `badges`, in `chrome.storage.sync`, so your
+  browser may sync them) and your **watchlist** (`chrome.storage.local`, never synced): for each listing you star, its
+  link, facts, prices with dates, score, cost estimate and your note, at most 200 listings. Other scores are kept in
+  memory only for the page you are on.
 - It never retries on its own more than once, and never asks for results you have not scrolled near.
 - Permissions: `storage` (for the two switches and the watchlist), `activeTab` and `scripting` (for **Score this page**: the
   browser opens up the tab in front only, only after your click) and access to the Going Rate site (to ask for the score).
@@ -150,5 +161,6 @@ systematic copying of its listings, and this extension does not do that:
   `src/net.js` does the one retry (network error, 5xx, 429 with `Retry-After` up to 30 s; never 4xx).
   `popup/` is the toolbar popup.
 - Tests: `npx playwright test --project=extension` from `apps/goingrate` (synthetic pages, mocked API).
+- Store texts, answers and pictures: `store/`.
 - Package: `node scripts/pack-extension.mjs` writes `site/downloads/going-rate-immoweb.zip`
   (`--icons` re-renders the PNG icons from `icons/icon.svg`).
