@@ -8,7 +8,7 @@ Prepared on 30 December 2026 for extension 1.17.1. The store rules were read tha
 
 ## First, for both stores
 
-1. **Deploy the site.** The privacy policy and the link to it in the extension only work once `/privacy/` is live. Then open https://goingrate.julietous.workers.dev/privacy/ and read it.
+1. **Read the privacy policy** at https://goingrate.julietous.workers.dev/privacy/ (live since 30 December 2026). You sign for it. After a later change to the site, deploy before you submit.
 2. **Check Cloudflare:** Workers & Pages › goingrate › Settings › Observability. Workers Logs should be off, because the policy says requests are not written to a log.
 
 ## Chrome Web Store

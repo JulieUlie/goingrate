@@ -149,7 +149,9 @@ Attribution: *Source: Statbel (Directorate-General Statistics – Statistics Bel
 - **A Cloudflare Worker for the live site:** the scoring model is exported as `model.json`, so the public site runs the same API without a database server to host.
 - **Listings fetched live, never stored for long:** only public, government sales are used, and real estate portals are never scraped; the extension reads the Immoweb page the visitor already has open.
 
-## What changed in extension 1.17.1 (30 Dec 2026): privacy and the stores
+## What changed in v27 (30 Dec 2026): privacy
+With extension 1.17.1.
+
 - **Privacy texts:** the guide, the map, the popup and the watchlist now say exactly what the extension sends, in every language. Some said that no listing data was sent, or left out facts such as the address, heating and cadastral income. The code sends the same as before.
 - **Privacy policy:** a page of its own at `/privacy/` in six languages, linked from the guide and the extension. A test checks that it names every fact the extension can send.
 - **Stores:** texts, answers and pictures for the Chrome Web Store and Edge Add-ons are in `store/`. Not submitted yet.
