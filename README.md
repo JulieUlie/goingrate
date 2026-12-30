@@ -151,7 +151,7 @@ Attribution: *Source: Statbel (Directorate-General Statistics – Statistics Bel
 - **Listings fetched live, never stored for long:** only public, government sales are used, and real estate portals are never scraped; the extension reads the Immoweb page the visitor already has open.
 
 ## What changed in v28 (30 Dec 2026): asks before it starts
-With extension 1.18.0. After installation a tab says what the extension sends and asks for agreement; until then it reads and sends nothing. The answer can be changed in the toolbar popup. People who already use the extension are asked once after the update. The guide, the map and the privacy policy describe this step.
+With extension 1.18.0. After installation a tab says what the extension sends and asks for agreement; until then it reads and sends nothing. The answer can be changed in the toolbar popup. People who already use the extension are asked once after the update. The guide, the map and the privacy policy describe this step. The first-use tab and the watchlist also show the Going Rate icon in the browser tab.
 
 ## What changed in v27 (30 Dec 2026): privacy
 With extension 1.17.1.
