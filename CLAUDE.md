@@ -6,6 +6,15 @@ Flemish property "deal map": live public-sector sale listings scored against Sta
 
 `README.md` is the full product/data documentation; read it before changing sources, scoring rules or user-facing text.
 
+## Purpose and customer needs
+
+Draft of 30 Dec 2026, inferred from the docs; not yet confirmed by the owner or tested with users. A change should serve the goal or a need below. If it does not, say so before building it. If it touches "Not for", ask first.
+
+- **Goal:** help a home buyer judge, on the listing itself, whether the price is fair, what risks it hides and what buying costs in total.
+- **Customer:** private buyers in Belgium. Second: people comparing homes abroad.
+- **Needs:** a comparison they can trust, with its confidence; the risks; the full cost; no need to leave Immoweb.
+- **Not for:** investment advice, scraping portals, or presenting a bargain without its risks.
+
 ## Commands (run from `apps/goingrate`, Windows paths)
 
 ```powershell
