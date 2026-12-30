@@ -2,7 +2,12 @@
 
 **Live:** https://goingrate.julietous.workers.dev
 
-A map of property listings in Flanders where every listing shows how its price compares with the **going rate**: what similar homes recently sold for nearby, based on Statbel's notarial sale prices. Every score comes with the risks a low price can hide: zoning, flood maps, EPC and the renovation obligation, auctions, ownership limits and scam patterns.
+Shows how the price of a property listing compares with the **going rate**: what similar homes recently sold for nearby, based on Statbel's notarial sale prices. It comes in two parts:
+
+- **A browser extension** (Chrome and Edge, version 1.18.0) that scores the listing you have open, all over Belgium and on property sites in 18 other euro countries. It asks for your agreement before it reads or sends anything. [Download the zip](https://goingrate.julietous.workers.dev/downloads/going-rate-immoweb.zip).
+- **A [map of Flanders](https://goingrate.julietous.workers.dev/map/)** with sales by public bodies, collected every day.
+
+Every score comes with the risks a low price can hide: zoning, flood maps, EPC and the renovation obligation, auctions, ownership limits and scam patterns.
 
 > **Not investment, legal or tax advice.** Going Rate is a listings-and-data tool. A score is a statistical estimate and can be wrong. Always visit the property, read the sale conditions and ask a notary.
 
@@ -300,7 +305,7 @@ npx playwright test                                           # 315 tests (start
   - Tablet and phone: drawer, bottom sheet, no sideways scrolling, tap targets.
   - Extension (145, of which 5 only make pictures and are skipped without `GUIDE_SHOTS` or `STORE_SHOTS`): loaded unpacked into Chromium, on synthetic pages with a mocked API. If Playwright's Chromium will not start on a machine, run them in Edge: `EXT_CHANNEL=msedge npx playwright test --project=extension` (Edge still loads unpacked extensions; branded Chrome no longer does).
   - Screen formats (14 of the 145): the listing panel and the search badges load and stay fully on screen at the most used desktop and laptop sizes, as the page area inside the browser: Full HD, Full HD at 125% scaling, 1366×768, MacBook Air 1440×900, 1280×720 (HD at 150%), QHD 2560×1440 and a half-screen window. Short or narrow windows start collapsed; opened, the panel's last line can still be scrolled into view. Phones and tablets are not covered because mobile Chrome and Safari take no extensions.
-- **Postman / Newman (35 requests, 184 assertions):** `postman/goingrate.postman_collection.json`, generated from readable JS by `npm run build:postman` (`scripts/build-collection.mjs`).
+- **Postman / Newman (37 requests, 192 assertions):** `postman/goingrate.postman_collection.json`, generated from readable JS by `npm run build:postman` (`scripts/build-collection.mjs`).
   - Folders: meta, listings (filters, bounding box, detail), municipalities, score, batch score, live price trends (INE, ISTAT), buying and letting in the euro area and errors (400, 404, 405).
   - Every response: status, JSON schema, the business rules (every result respects its filter, score = (going rate − asking price) / going rate, the cost scenarios add up, a bad batch item fails alone), the time budget and CORS.
   - Requests are chained through collection variables: the first listing of the list is opened in the detail request, which must carry every flag the list counted.
