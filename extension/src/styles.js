@@ -66,7 +66,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .lang { border-color: transparent; }
 .lang[aria-expanded="true"] { border-color: var(--accent); }
 .gr.collapsed .lang, .gr.collapsed .prefs { display: none; }
-.card > .prefs { flex: none; padding: 7px 11px; border-bottom: 1px solid var(--line); background: var(--soft); }
+.card > .prefs { flex: none; padding: 4px 11px; border-bottom: 1px solid var(--line); background: var(--soft); }
 .watchinfo { margin: 0 0 10px; padding: 7px 10px; border-radius: 8px; background: var(--soft); border: 1px solid var(--line); font-size: 13px; }
 .watchinfo b { font-weight: 600; }
 .watchinfo .down { color: var(--under); font-weight: 600; }
@@ -101,9 +101,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .score.over { background: var(--over-bg); border-color: var(--over-line); }
 .score.not_comparable { background: var(--bg); border: 1.5px dashed var(--nc); }
 .why { margin: 2px 0 0; color: var(--ink-2); font-size: 13px; }
-.note { margin: 6px 0 0; color: var(--ink-3); font-size: 13px; }
+.note { margin: 6px 0 0; color: var(--ink-3); font-size: 13px; line-height: 1.38; }
 table { color: inherit; width: 100%; border-collapse: collapse; font-size: 13px; margin: 0; }
-th, td { padding: 3px 0; vertical-align: top; }
+th, td { padding: 2px 0; line-height: 1.4; vertical-align: top; }
 th { text-align: left; font-weight: 400; color: var(--ink-2); }
 td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 8px; }
 thead th { font-size: 12px; color: var(--ink-3); text-align: right; }
@@ -139,6 +139,8 @@ h3 { font-size: 13px; font-weight: 600; margin: 12px 0 6px; text-transform: none
 .extra .grp + tr th, .extra .grp + tr td { padding-top: 5px; }
 .apply { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); display: grid; gap: 2px; }
 .x-sub { display: block; font-weight: 400; font-size: 12px; line-height: 1.35; color: var(--ink-3); }
+/* The explanation also uses the room under its amount, which takes one line. */
+.extra .x-sub { margin-right: -54px; }
 .cost-total .x-sub { font-weight: 400; }
 .msg { margin: 0; }
 .msg-title { font-weight: 600; font-size: 16px; margin: 0 0 4px; }

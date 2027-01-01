@@ -13,7 +13,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
-body { width: 360px; font: 14px/1.4 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+body { width: 360px; font: 14px/1.37 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 .pop { padding: 10px 14px 8px; }
 .head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .logo { width: 20px; height: 20px; flex: none; }
@@ -50,9 +50,9 @@ input[role="switch"]:checked::after { left: 18px; }
 input[role="switch"]:disabled { cursor: default; opacity: .5; }
 input[role="switch"]:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { input[role="switch"]::after { transition: none; } }
-.links { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 0 4px; border-top: 1px solid var(--line); font-size: 13px; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 0 2px; border-top: 1px solid var(--line); font-size: 13px; }
 .links a { color: var(--accent); text-underline-offset: 2px; }
-.fine { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); }
+.fine { margin: 2px 0 0; font-size: 12px; line-height: 1.33; color: var(--ink-2); }
 
 .wl { border-top: 1px solid var(--line); padding: 6px 0; }
 .wl h2 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }

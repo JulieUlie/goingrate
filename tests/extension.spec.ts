@@ -2804,7 +2804,11 @@ test.describe('1.19', () => {
       for (const ask of [false, true]) {
         await expect(async () => {     // the popup may still be drawing itself in the new language
           await p.evaluate(async a => { const g = globalThis as any; document.getElementById('ask')!.hidden = !a; g.GoingRatePopup.renderWatchlist(await g.GoingRateWatchlist.list()); }, ask);
-          expect([await p.locator('#ask').isVisible(), await p.locator('.wl-item').count()]).toEqual([ask, ask ? 2 : 3]);
+          expect(await p.locator('#ask').isVisible()).toBe(ask);
+          const shown = await p.locator('.wl-item').count();       // one fewer where the system font is wide
+          expect(shown).toBeLessThanOrEqual(ask ? 2 : 3);
+          expect(shown).toBeGreaterThanOrEqual(ask ? 1 : 2);
+          expect(await p.locator('#wl-open').innerText()).toContain(String(8 - shown));
         }).toPass({ timeout: 5000 });
         expect(await p.evaluate(() => document.querySelector('main')!.offsetHeight), `${name} ${ask}`).toBeLessThanOrEqual(600);
         expect(await p.evaluate(() => document.body.scrollWidth - document.body.clientWidth)).toBeLessThanOrEqual(0);

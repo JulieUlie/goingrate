@@ -129,8 +129,13 @@
       li.append(txt, rm);
       ul.append(li);
     }
-    if (list.length > PREVIEW) $('wl-open').textContent = t('popup.wlOpenMore', { n: String(list.length - PREVIEW) });
-    else $('wl-open').textContent = t('popup.wlOpen');
+    const link = () => {
+      const more = list.length - ul.children.length;
+      $('wl-open').textContent = more > 0 ? t('popup.wlOpenMore', { n: String(more) }) : t('popup.wlOpen');
+    };
+    link();
+    // A browser shows at most 600 px. Where the system font is wider (Linux), a longer text can need the room of a listing.
+    while (ul.children.length > 1 && document.querySelector('main').offsetHeight > 600) { ul.lastChild.remove(); link(); }
   }
   if (W) { W.list().then(renderWatchlist); W.onChange(renderWatchlist); }
 
