@@ -1,6 +1,6 @@
 # Putting the extension in the Chrome Web Store and Edge Add-ons
 
-Prepared on 30 December 2026 for extension 1.18.0. The store rules were read that day in Google's and Microsoft's own documentation. This folder is not published with the site (only `site/` is).
+Prepared on 30 December 2026 for extension 1.18.0, updated on 1 January 2027 for 1.19.0. The store rules were read that day in Google's and Microsoft's own documentation. This folder is not published with the site (only `site/` is).
 
 - [listing.md](listing.md): every text and answer to copy
 - `images/`: the pictures, all with an invented property site and invented homes
@@ -16,7 +16,7 @@ Prepared on 30 December 2026 for extension 1.18.0. The store rules were read tha
 1. Go to https://chrome.google.com/webstore/devconsole and register with the Google account you want to keep: its email address cannot be changed later. There is a one-time fee, shown on screen.
 2. In the account settings, fill in and verify the contact email and answer the trader question. That is a legal statement about you; Google explains the terms there.
 3. **Add new item** and upload the zip.
-4. **Store listing:** paste the English description, choose the category and language, and upload `icon-store-128.png`, screenshots 1 to 5 and `promo-440x280.png` (small promo tile). Fill in the website and support address.
+4. **Store listing:** paste the English description, choose the category and language, then switch the language of the listing to Dutch and to French and paste those descriptions, and upload `icon-store-128.png`, screenshots 1 to 5 and `promo-440x280.png` (small promo tile). Fill in the website and support address.
 5. **Privacy:** paste the single purpose and the reason for each permission, answer "No" to remote code, tick the data, read and tick the three statements, and paste the privacy policy address.
 6. **Distribution:** free, public, and the regions.
 7. **Test instructions:** paste the notes for the reviewer.

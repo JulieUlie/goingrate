@@ -23,7 +23,7 @@
 <!-- Loaded without blocking: a slow font server must not hold up the map. -->
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="../vendor/leaflet-1.9.4/leaflet.css">
-<link rel="stylesheet" href="../style.css?v=20261229-1">
+<link rel="stylesheet" href="../style.css?v=20270101-1">
 </head>
 <body>
 <a class="skip" id="skip" href="#main" data-i18n="skip">Skip to the listings</a>
@@ -50,12 +50,12 @@
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
     </button>
     <div class="lang-switch hide-xs" id="lang-switch" role="group" aria-label="Language" data-i18n-attr="aria-label:lang_label">
-      <button type="button" data-lang="en" lang="en" aria-pressed="true" title="English">EN<span class="sr"> English</span></button>
-      <button type="button" data-lang="nl" lang="nl" aria-pressed="false" title="Nederlands">NL<span class="sr"> Nederlands</span></button>
-      <button type="button" data-lang="fr" lang="fr" aria-pressed="false" title="Français">FR<span class="sr"> Français</span></button>
-      <button type="button" data-lang="es" lang="es" aria-pressed="false" title="Español">ES<span class="sr"> Español</span></button>
-      <button type="button" data-lang="it" lang="it" aria-pressed="false" title="Italiano">IT<span class="sr"> Italiano</span></button>
-      <button type="button" data-lang="de" lang="de" aria-pressed="false" title="Deutsch">DE<span class="sr"> Deutsch</span></button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="true" title="English" aria-label="English"><img src="../flags/en.svg" alt="" width="24" height="16"></button>
+      <button type="button" data-lang="nl" lang="nl" aria-pressed="false" title="Nederlands" aria-label="Nederlands"><img src="../flags/nl.svg" alt="" width="24" height="16"></button>
+      <button type="button" data-lang="fr" lang="fr" aria-pressed="false" title="Français" aria-label="Français"><img src="../flags/fr.svg" alt="" width="24" height="16"></button>
+      <button type="button" data-lang="es" lang="es" aria-pressed="false" title="Español" aria-label="Español"><img src="../flags/es.svg" alt="" width="24" height="16"></button>
+      <button type="button" data-lang="it" lang="it" aria-pressed="false" title="Italiano" aria-label="Italiano"><img src="../flags/it.svg" alt="" width="24" height="16"></button>
+      <button type="button" data-lang="de" lang="de" aria-pressed="false" title="Deutsch" aria-label="Deutsch"><img src="../flags/de.svg" alt="" width="24" height="16"></button>
     </div>
     <span class="lang-pick only-xs">
       <select id="lang-select" aria-label="Language" data-i18n-attr="aria-label:lang_label">
@@ -310,7 +310,8 @@
 </dialog>
 
 <script src="../vendor/leaflet-1.9.4/leaflet.js"></script>
-<script src="i18n.js?v=20261230-2"></script>
-<script src="../app.js?v=20261229-1"></script>
+<script src="i18n.js?v=20270101-1"></script>
+<script src="texts.js?v=20270101-1"></script>
+<script src="../app.js?v=20270101-1"></script>
 </body>
 </html>

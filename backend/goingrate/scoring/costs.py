@@ -4,9 +4,10 @@ Every rate lives in RULES with its source, so it can be re-verified in one place
 Two duty scenarios are always shown, because the reduced rate depends on the buyer.
 Sources (checked 25 Nov 2026):
 - 12 % general rate: https://www.vlaanderen.be/algemeen-tarief-in-het-verkooprecht
-- 2 % only own home (not building land, full ownership, natural persons):
+- 3 % only own home for sales agreements from 1 Jan 2027, 2 % before (not building land, full ownership, natural
+  persons); the page says the Flemish Parliament decided this on 17 December (checked 1 Jan 2027):
   https://www.vlaanderen.be/verlaagd-tarief-in-het-verkooprecht-voor-de-aankoop-van-de-enige-eigen-woning
-- 3 % announced from 1 Jan 2027 (SP 26021, not yet a decree): https://www.vlaanderen.be/vlaamse-belastingdienst/sp26021
+- The agreement date decides which rate applies (SP 26021): https://www.vlaanderen.be/vlaamse-belastingdienst/sp26021
 - Wallonia 12.5 %, 3 % for the only own home (also building land for it), since 1 Jan 2025 (checked 26 Dec 2026):
   https://www.notaire.be/actualites/reduction-des-droits-denregistrement-en-wallonie-3-approuve-au-parlement
 - Brussels 12.5 %, first EUR 200,000 free for the own home up to EUR 600,000; for building land EUR 100,000 up to
@@ -18,8 +19,7 @@ Check a real case with the notaries' calculator; disbursements are an estimate.
 Extra costs (v17, verified 16 Dec 2026), scaled by the property's own facts (living area, EPC, heating):
 - Mortgage establishment duty 1 % of the secured sum (loan + accessories, banks add 5-10 %):
   https://www.vlaanderen.be/belastingen-en-begroting/vlaamse-belastingen/registratiebelasting/recht-op-hypotheekvestiging
-- 3 % own-home rate for sales agreements from 1 Jan 2027 (agreement date counts; administrative position,
-  pending decree): https://www.vlaanderen.be/vlaamse-belastingdienst/sp26021
+- 3 % own-home rate for sales agreements from 1 Jan 2027 (agreement date counts): https://www.vlaanderen.be/vlaamse-belastingdienst/sp26021
 - Renovation to label D: CFP Green Buildings cost per model home (F -> D, excl. VAT, 6 % VAT assumed),
   ING Belgie / Realo / CFP study, March 2024: terraced 145 m2 EUR 7,000; detached 175 m2 EUR 8,000;
   apartment 95 m2 EUR 20,000. Here per m2 of living area.
@@ -115,7 +115,7 @@ def notary_costs(price: float, scale: str = "J") -> dict:
 
 
 def own_home_rate(today: Optional[date] = None) -> float:
-    """2 % for sales agreements before 1 Jan 2027, 3 % from then on (announced, SP 26021)."""
+    """2 % for sales agreements before 1 Jan 2027, 3 % from then on (SP 26021)."""
     if today is not None and today.isoformat() >= RULES["own_home_2027_from"]:
         return RULES["duties_own_home_2027"]
     return RULES["duties_own_home"]
@@ -187,7 +187,7 @@ def total_cost(price: float, property_type: str, sale_type: str = "private",
                           "extra_pct": round((duties + notary["total"]) / price, 4)})
     if own == RULES["duties_own_home"]:
         note = ("Estimate. The 2 % rate needs conditions (only home, full ownership, live there). Sales agreements "
-                "signed from 1 Jan 2027 are announced to pay 3 %. New builds pay VAT instead.")
+                "signed from 1 Jan 2027 pay 3 %. New builds pay VAT instead.")
     else:
         note = ("Estimate. The own-home rate is 3 % for sales agreements from 1 Jan 2027 (2 % if signed before) and "
                 "needs conditions (only home, full ownership, live there). New builds pay VAT instead.")

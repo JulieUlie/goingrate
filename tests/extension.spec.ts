@@ -254,9 +254,13 @@ test('under: shows the discount, prices, confidence, sorted flags and two cost s
   await expect(rows.nth(1)).toContainText('€ 340.000');
   await expect(rows.nth(1)).toContainText('€ 2.267/m²');
   await expect(p.locator('.conf')).toHaveText('Medium confidence · 84 local sales · Testdorp');
+  await expect(p.locator('.top .row')).toHaveText(['Risk flags (4)', /High flag title/, /Medium flag title/]);   // the worst two at a glance
+  await p.locator('.top').click();
+  await expect(p.getByRole('tab', { name: 'Risks 4' })).toBeFocused();
   await expect(p.getByRole('heading', { name: 'Risk flags (4)' })).toBeVisible();
   await expect(p.locator('.flag')).toHaveText([/High flag title/, /Medium flag title/, /Low flag title/, /Info flag title/]);
   await expect(p.locator('.flag').first()).toHaveClass(/high/);
+  await p.getByRole('tab', { name: 'Buying' }).click();
   await expect(p.getByRole('heading', { name: 'Price with duties and notary' })).toBeVisible();
   await expect(p.locator('.sum')).toHaveCount(0);   // no costs.extra in this answer: no money-at-a-glance row
   await expect(p.locator('.cost-total')).toHaveCount(2);
@@ -570,7 +574,7 @@ test('panel sits bottom-right, leaves the page usable, and is readable in dark m
   expect(box.x + box.width).toBeGreaterThan(1280 - 40);
   expect(box.y + box.height).toBeGreaterThan(800 - 40);
   expect(box.width).toBeLessThanOrEqual(342);
-  expect(box.height).toBeLessThanOrEqual(520);
+  expect(box.height).toBeLessThanOrEqual(560);
   // Stays under the page's own overlays (header, photo viewer, cookie banner).
   expect(Number(await panel(page).locator('.gr').evaluate(el => getComputedStyle(el).zIndex))).toBeLessThan(1800);
   await page.locator('#contact').click();    // the page's own bottom-left button stays clickable
@@ -611,12 +615,19 @@ test('the manifest asks for the minimum', async () => {
   // "storage" for the switches and the watchlist; activeTab + scripting for "Score this page" (one tab, after a click,
   // no install warning). No tabs, no access to listing sites beyond the content scripts.
   expect(manifest.permissions).toEqual(['storage', 'activeTab', 'scripting']);
-  expect(manifest.description.length).toBeLessThanOrEqual(132);   // the store's limit
+  // Name and description in English, Dutch and French, within the store's limits (75 and 132 characters).
+  expect([manifest.default_locale, manifest.name, manifest.description]).toEqual(['en', '__MSG_extName__', '__MSG_extDescription__']);
+  for (const [lang, name] of [['en', 'Going Rate for Belgian property'], ['nl', 'Going Rate voor Belgisch vastgoed'], ['fr', 'Going Rate pour l’immobilier belge']]) {
+    const m = JSON.parse(readFileSync(resolve(EXT, '_locales', lang, 'messages.json'), 'utf8'));
+    expect(m.extName.message).toBe(name);
+    expect(m.extDescription.message.length).toBeLessThanOrEqual(132);
+    expect(m.extDescription.message).toMatch(/Statbel.*18/);
+  }
   expect(manifest.optional_permissions).toBeUndefined();
   expect(manifest.optional_host_permissions).toBeUndefined();
   // Content scripts put the panel on Immoweb listing pages; no host permission for Immoweb is needed.
   expect(manifest.host_permissions).toEqual(['https://goingrate.julietous.workers.dev/*']);
-  expect(manifest.version).toBe('1.18.0');
+  expect(manifest.version).toBe('1.19.0');
   expect(manifest.action.default_popup).toBe('popup/popup.html');
   for (const cs of manifest.content_scripts) expect(cs.matches.every((m: string) => m.startsWith('https://www.immoweb.be/') || m === 'https://www.idealista.com/inmueble/*' || m === 'https://www.idealista.com/*/inmueble/*' || m === 'https://www.fotocasa.es/*/comprar/*' || m === 'https://www.fotocasa.es/*/buy/*' || /^https:\/\/www\.(idealista\.it\/(\*\/)?immobile|immobiliare\.it\/(\*\/)?annunci)\/\*$/.test(m) || m === 'https://www.zimmo.be/international/*' || EU_MATCHES.includes(m) || BE_MATCHES.includes(m))).toBe(true);
   for (const m of EU_MATCHES) expect(manifest.content_scripts[3].matches).toContain(m);
@@ -676,7 +687,7 @@ async function openPopup(context: BrowserContext): Promise<Page> {
   const id = new URL(sw.url()).host;
   const p = await context.newPage();
   await p.goto(`chrome-extension://${id}/popup/popup.html`);
-  await expect(p.locator('#ver')).toHaveText(/^v1\.18\.0$/);
+  await expect(p.locator('#ver')).toHaveText(/^v1\.19\.0$/);
   return p;
 }
 const switchMain = (p: Page) => p.getByRole('switch', { name: /Going Rate on listing sites/ });
@@ -2183,9 +2194,9 @@ test.describe('1.14 cost layout', () => {
     await expect(sum.locator('.s')).toHaveText(['own money', 'loan + costs', '€ 4.053/m²']);
     await expect(sum.locator('.note')).toHaveText('Loan of € 1.000.000 over 25 years at 3.87 %; duties: Only home, reduced rate.');
     // order: score, tiles, flags, duties, breakdown
-    const order = await panel(page).evaluate(el => [...el.shadowRoot!.querySelector('.body')!.children].map(c => c.className || c.querySelector('h3')?.id || c.tagName));
+    const order = await panel(page).evaluate(el => [...el.shadowRoot!.querySelector('.view')!.children].map(c => c.className || c.querySelector('h3')?.id || c.tagName));
     expect(order.indexOf('sum')).toBe(order.indexOf('score under') + 1);
-    expect(order.indexOf('sum')).toBeLessThan(order.indexOf('gr-flags'));
+    expect(order.indexOf('sum')).toBeLessThan(order.indexOf('top'));
     // every amount fits its tile, also the seven-figure one
     const overflow = await sum.locator('.tile').evaluateAll(els => els.map(e => e.scrollWidth - e.clientWidth));
     expect(overflow).toEqual([0, 0, 0]);
@@ -2199,7 +2210,7 @@ test.describe('1.14 cost layout', () => {
     // one-off includes the renovation due within 6 years; a group of one has no subtotal
     await expect(ex.locator('.grp td')).toHaveText(['€ 23.579', '', '€ 2.790 per year']);
     await expect(ex.locator('.grp-once tr:not(.grp) th')).toHaveText([/^Mortgage duty/, /^Mortgage deed/, /^Renovation to EPC D/]);
-    await expect(ex.locator('.grp-month tr:not(.grp) td')).toHaveText(['€ 5.207 per month']);
+    await expect(ex.locator('.grp-month tr:not(.grp) td')).toHaveText(['€ 5.207']);
     await expect(ex.locator('.grp-year tr:not(.grp) th')).toHaveText([/^Energy/, /^Property tax/]);
     await expect(ex.locator('.cost-total')).toHaveCount(0);
     await expect(panel(page)).not.toContainText('Own money needed at signing');
@@ -2232,7 +2243,7 @@ test.describe('1.14 cost layout', () => {
     await expect(sum.locator('.note')).toContainText('Lening van € 1.000.000 over 25 jaar aan 3,87 %');
     await expect(sum.locator('.note')).toContainText('Gebaseerd op de marktprijs');
     await expect(panel(page).locator('table.extra .grp th')).toHaveText(['Eenmalig', 'Elke maand', 'Elk jaar']);
-    await expect(panel(page).locator('table.extra .grp-month td').last()).toHaveText('€ 5.207 per maand');
+    await expect(panel(page).locator('table.extra .grp-month td').last()).toHaveText('€ 5.207');
   });
 });
 
@@ -2288,8 +2299,10 @@ test.describe('languages', () => {
     await expect(rows.nth(0)).toContainText(/2\s000\s€\/m²/);
     await expect(rows.nth(1)).toContainText('Prix du marché');
     await expect(p.locator('.conf')).toHaveText('Fiabilité moyenne · 84 ventes locales · Testdorp');
+    await p.getByRole('tab', { name: 'Risques 4' }).click();
     await expect(p.getByRole('heading', { name: 'Signaux de risque (4)' })).toBeVisible();
     await expect(p.locator('.flag em').first()).toHaveText('élevé');
+    await p.getByRole('tab', { name: 'Achat' }).click();
     await expect(p.getByRole('heading', { name: 'Prix avec droits et notaire' })).toBeVisible();
     await expect(p.locator('.cost-total').nth(0)).toContainText(/\(\+3,0\s%\)/);
     await expect(p.locator('.cost-total').nth(0)).toContainText('Only home, reduced rate');   // API text, passed through as is
@@ -2367,6 +2380,7 @@ test.describe('languages', () => {
     await open(APT_URL, listing({ id: 90000002 }));
     await expect(big(page)).toHaveText('12% onder de marktprijs');
     await expect(panel(page).locator('.score tbody tr').nth(0)).toContainText('Vraagprijs');
+    await panel(page).getByRole('tab', { name: 'Aankoop' }).click();
     await expect(panel(page).getByRole('heading', { name: 'Prijs met registratierechten en notaris' })).toBeVisible();
     await expect(panel(page)).toContainText('Geen beleggingsadvies');
     expect(api.calls[0].lang).toBe('nl');
@@ -2379,6 +2393,7 @@ test.describe('languages', () => {
     });
     try {
       const w = await welcomeTab(context);
+      expect(await w.evaluate(() => (globalThis as any).chrome.runtime.getManifest().name)).toBe('Going Rate pour l’immobilier belge');
       await expect(w.getByRole('heading', { name: 'Activer Going Rate ?' })).toBeVisible();
       await expect(w.getByRole('link', { name: 'Lire la politique de confidentialité' })).toHaveAttribute('href', `${SITE}privacy/?lang=fr`);
       await agree(context);
@@ -2624,6 +2639,194 @@ test.describe('first use', () => {
   });
 });
 
+// ------------------------------------------------------------------ 1.19: whole popups, light or dark, language flags
+test.describe('1.19', () => {
+  const full = (): Obj => scored({
+    flags: [   // the service's own, longest usual texts
+      { code: 'renovation', level: 'high', title: 'Renovation obligation (EPC F)', detail: 'A buyer of a home with label E or F must renovate it to label D or better within 6 years of the deed (fines of €500–5,000).' },
+      { code: 'flood', level: 'medium', title: 'In a flood-prone area', detail: 'The VMM flood map marks this spot as flood-prone from rivers, heavy rain. Ask for the flood report (P- and G-score), check insurance and past floods.' },
+      { code: 'zoning', level: 'medium', title: 'Zoning not checked', detail: 'Look up the zoning plan before relying on building rights.' },
+      { code: 'age', level: 'low', title: 'Built in 1930', detail: 'Budget for roof, wiring and asbestos checks.' },
+      { code: 'location', level: 'low', title: 'Approximate location', detail: 'The pin shows the street or municipality, not the exact address.' }],
+    costs: { note: 'Estimate. The own-home rate is 3 % for sales agreements from 1 Jan 2027 (2 % if signed before) and needs conditions (only home, full ownership, live there). New builds pay VAT instead.',
+      scenarios: [{ key: 'duties_standard', label: 'Standard rate (12 %)', total: 339621, extra_pct: 0.1321 }, { key: 'duties_own_home', label: 'Only own home (3 %)', total: 312467, extra_pct: 0.0416 }],
+      extra: { items: [
+        { key: 'mortgage_duty', period: 'once', amount: 2640, loan: 240000, ltv: 0.8 }, { key: 'mortgage_deed', period: 'once', amount: 2472, fee: 500, admin: 855, vat: 285, mortgage_fee: 792 },
+        { key: 'renovation', period: 'within_6_years', amount: 7268, per_m2: 48, area: 150, epc: 'F' }, { key: 'energy', period: 'year', amount: 2804, kwh_m2: 350, kwh_source: 'listing', epc: 'F', area: 150, fuel: 'gas' },
+        { key: 'property_tax', period: 'year', amount: 1252, cadastral_income: 1150, tax_year: new Date().getFullYear() - 1 },
+        { key: 'mortgage_payment', period: 'month', amount: 1250, loan: 240000, rate_pct: 3.87, years: 25, total_interest: 135000, rate_period: '2026-10' },
+        { key: 'home_insurance', period: 'year', amount: 763, survey_year: 2020 }, { key: 'loan_insurance', period: 'year', amount: 328, age: 35, total: 8205 }],
+      once_total: 12380, yearly_total: 5147, monthly_total: 1679, not_included: ['general_renovation', 'upkeep'],
+      all_in: { scenario: 'duties_own_home', total: 324847, per_m2: 2166, loan: 240000, cash_needed: 84847 } } } });
+  const tabs = (page: Page) => panel(page).getByRole('tab');
+  const prefs = (page: Page) => panel(page).getByRole('button', { name: /Language and colours|Taal en kleuren|Sprache und Farben/ });
+  const ink = (page: Page) => panel(page).locator('.card').evaluate(el => getComputedStyle(el).backgroundColor);
+
+  test('the panel shows every view whole, on a laptop screen, in every language', async ({ page, api, open }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    api.handle(route => json(route, 200, full()));
+    await open(HOUSE_URL, listing());
+    await expect(tabs(page)).toHaveText(['Overview', 'Risks 5', 'Buying', 'Running']);
+    await prefs(page).click();
+    for (const lang of ['en', 'nl', 'fr', 'es', 'it', 'de']) {
+      await panel(page).locator(`[data-lang=${lang}]`).click();
+      await expect(panel(page).locator('.gr')).toHaveAttribute('lang', lang);
+      for (let i = 0; i < 4; i++) {
+        await tabs(page).nth(i).click();
+        await expect(tabs(page).nth(i)).toHaveAttribute('aria-selected', 'true');
+        await expect(panel(page).getByRole('tabpanel')).toHaveCount(1);
+        const m = await panel(page).locator('.card').evaluate(c => { const b = c.querySelector('.body')!, r = c.getBoundingClientRect(), t = c.querySelector('.tabs')!;
+          return { hidden: b.scrollHeight - b.clientHeight, side: t.scrollWidth - t.clientWidth, top: r.top, share: r.width * r.height / (innerWidth * innerHeight) }; });
+        expect(m.hidden, `${lang} view ${i} scrolls`).toBeLessThanOrEqual(0);
+        expect(m.side).toBeLessThanOrEqual(0);
+        expect(m.top).toBeGreaterThanOrEqual(0);
+        expect(m.share).toBeLessThan(0.25);   // most of the page stays free
+      }
+    }
+    expect(api.calls).toHaveLength(1);        // another language asks nothing new
+  });
+
+  test('risks, costs and reasons of the service are shown in the chosen language', async ({ page, api, open }) => {
+    api.handle(route => json(route, 200, full()));
+    await open(HOUSE_URL, listing());
+    await prefs(page).click();
+    for (const [lang, risk, flood, duty] of [['nl', 'Renovatieplicht (EPC F)', 'rivieren, hevige regen', 'Enige eigen woning (3 %)'], ['de', 'Sanierungspflicht (EPC F)', 'Flüsse, Starkregen', 'Einziges Eigenheim (3 %)'], ['en', 'Renovation obligation (EPC F)', 'rivers, heavy rain', 'Only own home (3 %)']]) {
+      await panel(page).locator(`[data-lang=${lang}]`).click();
+      await tabs(page).nth(1).click();
+      await expect(panel(page).getByRole('tabpanel')).toContainText(risk);
+      await expect(panel(page).getByRole('tabpanel')).toContainText(flood);
+      await tabs(page).nth(2).click();
+      await expect(panel(page).getByRole('tabpanel')).toContainText(duty);
+    }
+  });
+
+  test('tabs: arrow keys, the same place under the pointer, and WCAG AA in both colours', async ({ page, api, open }) => {
+    api.handle(route => json(route, 200, full()));
+    await open(HOUSE_URL, listing());
+    const y = (await tabs(page).first().boundingBox())!.y;
+    await tabs(page).first().focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(tabs(page).nth(1)).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(tabs(page).nth(3)).toBeFocused();
+    await expect(panel(page).getByRole('tabpanel')).toContainText(new Date().getFullYear() + ' not complete yet');
+    await page.keyboard.press('ArrowRight');
+    await expect(tabs(page).first()).toBeFocused();
+    await tabs(page).nth(3).click();
+    expect(Math.abs((await tabs(page).first().boundingBox())!.y - y)).toBeLessThanOrEqual(1);
+    await prefs(page).click();
+    for (const theme of ['light', 'dark']) {
+      await panel(page).locator(`[data-theme=${theme}]`).click();
+      await expect.poll(() => ink(page)).toBe(theme === 'dark' ? 'rgb(22, 26, 32)' : 'rgb(255, 255, 255)');
+      for (let i = 0; i < 4; i++) {
+        await tabs(page).nth(i).click();
+        const r = await new AxeBuilder({ page }).include('#goingrate-extension').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+        expect(r.violations.map(v => `${theme} ${i} ${v.id} ${v.nodes[0].target}`)).toEqual([]);
+      }
+    }
+  });
+
+  test('light or dark: picked in the panel, kept everywhere, whatever the browser says', async ({ page, context, open }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await open(HOUSE_URL, listing());
+    await expect(big(page)).toBeVisible();
+    expect(await ink(page)).toBe('rgb(22, 26, 32)');               // auto follows the browser
+    await prefs(page).click();
+    await panel(page).getByRole('button', { name: 'Light', exact: true }).click();
+    await expect.poll(() => ink(page)).toBe('rgb(255, 255, 255)');
+    const pop = await openPopup(context);
+    await pop.emulateMedia({ colorScheme: 'dark' });
+    await expect(pop.getByRole('button', { name: 'Light', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const body = () => pop.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(await body()).toBe('rgb(255, 255, 255)');
+    await pop.emulateMedia({ colorScheme: 'light' });
+    await pop.getByRole('button', { name: 'Dark', exact: true }).click();
+    await expect.poll(body).toBe('rgb(22, 26, 32)');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect.poll(() => ink(page)).toBe('rgb(22, 26, 32)');    // the open panel follows at once
+    await pop.reload();
+    await expect.poll(body).toBe('rgb(22, 26, 32)');
+  });
+
+  test('language: a flag in the panel or popup changes everything at once, "page" goes back', async ({ page, context, api, open }) => {
+    await open(APT_URL, listing({ id: 90000002 }));
+    await expect(big(page)).toHaveText('12% onder de marktprijs');
+    await prefs(page).click();
+    await panel(page).getByRole('button', { name: 'Deutsch' }).click();
+    await expect(panel(page).locator('.gr')).toHaveAttribute('lang', 'de');
+    await expect(panel(page).getByRole('button', { name: 'Deutsch' })).toBeFocused();
+    await expect(panel(page).getByRole('button', { name: 'Deutsch' })).toHaveAttribute('aria-pressed', 'true');
+    const pop = await openPopup(context);
+    await expect(pop.locator('html')).toHaveAttribute('lang', 'de');
+    await expect(pop.locator('#wl-title')).toContainText('Merkliste');
+    await pop.getByRole('button', { name: 'English' }).click();
+    await expect(pop.locator('#wl-title')).toContainText('Watchlist');
+    await expect(big(page)).toHaveText('12% under the going rate');
+    await pop.getByRole('button', { name: 'Language of the page' }).click();
+    await expect(big(page)).toHaveText('12% onder de marktprijs');
+    expect(api.calls).toHaveLength(1);
+  });
+
+  test('search badges and their details follow the language and the dark choice', async ({ page, context, batch }) => {
+    await openSearch(context, page, [{ id: 92900001, price: '€ 300.000' }, { id: 92900002, price: 'Prijs op aanvraag' }]);
+    await expect(badge(page, 92900001)).toHaveText(/under|onder/);
+    const calls = batch.calls.length;
+    const sw = context.serviceWorkers()[0];
+    await sw.evaluate(() => (globalThis as any).GoingRateSettings.set({ lang: 'de', theme: 'dark' }));
+    await expect(badge(page, 92900001)).toHaveText(/unter/);
+    await badge(page, 92900001).click();
+    const host = page.locator('#result_92900001 .goingrate-badge');
+    await expect(host.locator('.pop')).toContainText('Marktpreis');
+    expect(await host.locator('.pop').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(22, 26, 32)');
+    expect(await lowContrast(host, '.pop h3, .pop p, .pop th, .pop td, .pop a, .pop li, .pop button')).toEqual([]);
+    const b = (await host.locator('.pop').boundingBox())!, v = page.viewportSize()!;
+    expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= v.width && b.y + b.height <= v.height).toBe(true);
+    expect(batch.calls.length).toBe(calls);
+  });
+
+  test('only known choices are saved; anything else reads as auto', async ({ context }) => {
+    const sw = context.serviceWorkers()[0];
+    const r = await sw.evaluate(async () => { const g = globalThis as any;
+      await g.GoingRateSettings.set({ theme: 'pink', lang: 'xx' }); const a = await g.chrome.storage.sync.get(null);
+      await g.chrome.storage.sync.set({ theme: 'pink', lang: 7 }); const b = await g.GoingRateSettings.get(); return [a, b.theme, b.lang]; });
+    expect(r).toEqual([{}, 'auto', 'auto']);
+  });
+
+  test('the toolbar popup stays under the 600 px a browser allows, in every language', async ({ context }) => {
+    const p = await openPopup(context);
+    await p.setViewportSize({ width: 800, height: 600 });
+    await p.evaluate(async () => { const W = (globalThis as any).GoingRateWatchlist;
+      for (let i = 0; i < 8; i++) await W.add(W.entryFrom({ id: `immoweb:9100000${i}`, url: `https://www.immoweb.be/en/classified/house/for-sale/testdorp/2999/9100000${i}`, title: `House ${i}`, body: { property_type: 'house', asking_price: 300000, living_area: 150 }, data: {} })); });
+    await expect(p.locator('#wl-count')).toHaveText('(8)');
+    for (const name of ['English', 'Nederlands', 'Français', 'Español', 'Italiano', 'Deutsch']) {
+      await p.getByRole('button', { name }).click();
+      await expect(p.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+      for (const ask of [false, true]) {
+        await expect(async () => {     // the popup may still be drawing itself in the new language
+          await p.evaluate(async a => { const g = globalThis as any; document.getElementById('ask')!.hidden = !a; g.GoingRatePopup.renderWatchlist(await g.GoingRateWatchlist.list()); }, ask);
+          expect([await p.locator('#ask').isVisible(), await p.locator('.wl-item').count()]).toEqual([ask, ask ? 2 : 3]);
+        }).toPass({ timeout: 5000 });
+        expect(await p.evaluate(() => document.querySelector('main')!.offsetHeight), `${name} ${ask}`).toBeLessThanOrEqual(600);
+        expect(await p.evaluate(() => document.body.scrollWidth - document.body.clientWidth)).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+
+  test.describe('first-use screen', () => {
+    test.use({ fresh: true });
+    test('fits a laptop window without scrolling, in every language', async ({ context }) => {
+      const w = await welcomeTab(context);
+      await w.setViewportSize({ width: 1366, height: 650 });
+      for (const name of ['English', 'Nederlands', 'Français', 'Español', 'Italiano', 'Deutsch']) {
+        await w.getByRole('button', { name }).click();
+        await expect(w.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+        expect(await w.evaluate(() => document.documentElement.scrollHeight - innerHeight), name).toBeLessThanOrEqual(0);
+      }
+      await expect(w.getByRole('button', { name: 'Zustimmen und einschalten' })).toBeVisible();   // still a question: nothing was agreed
+    });
+  });
+});
+
 // store screenshots (synthetic pages only): 1280x800 pictures for the Chrome Web Store and Edge Add-ons, written to store/images/ when
 // STORE_SHOTS=1. Invented homes on an invented site; the panel, badges and watchlist are the real extension.
 test.describe('store screenshots', () => {
@@ -2670,7 +2873,7 @@ test.describe('store screenshots', () => {
     api.handle(route => json(route, 200, answer()));
     await openHome(context, page);
     await page.screenshot({ path: file('1-panel.png') });
-    await panel(page).getByRole('heading', { name: 'Price with duties and notary' }).evaluate(h => { const b = h.closest('.body')!; b.scrollTop += h.getBoundingClientRect().top - b.getBoundingClientRect().top - 12; });
+    await panel(page).getByRole('tab', { name: 'Buying' }).click();
     await page.screenshot({ path: file('2-costs.png') });
   });
 

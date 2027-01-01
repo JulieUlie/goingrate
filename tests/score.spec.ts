@@ -1,9 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { scoreListing } from '../worker/score.js';
+import { parsePage, parseRates, propertyTax } from '../worker/ov-rates.js';
 
 // JS port of the Python scorer (worker/score.js) and the /api/score endpoint for the extension.
 const read = (rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8'));
+const readText = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
 const model = read('../worker/model.json');
 const parity = read('./fixtures/parity.json');
 
@@ -316,6 +319,38 @@ test.describe('property tax (v18)', () => {
   });
 });
 
+test.describe('property tax at the change of year (v29)', () => {
+  // A sheet like the official one: a column per year, 250 municipalities and five provinces.
+  const sheet = (towns2027: number, provinces2027 = true) => [
+    { A: 'Gemeente', B: '2026', C: '2027' },
+    ...Array.from({ length: 250 }, (_, i) => ({ A: `Dorp${String.fromCharCode(97 + i % 26)}${String.fromCharCode(97 + Math.floor(i / 26))}`, B: '900', ...(i < towns2027 ? { C: '950' } : {}) })),
+    { A: 'Provincie', B: '2026', C: '2027' },
+    ...['Antwerpen', 'Limburg', 'Oost-Vlaanderen', 'Vlaams-Brabant', 'West-Vlaanderen'].map(p => ({ A: `Provincie ${p}`, B: '150', ...(provinces2027 ? { C: '160' } : {}) }))];
+  const index = { 2026: 2.3 }, both = { 2026: 2.3, 2027: 2.35 };
+  const tax = (r: any) => propertyTax(1000, { nis: '11999', name: 'Dorpaa' }, r);
+
+  test('the new year is used only when its index, municipalities and provinces are all there', () => {
+    expect(parseRates(sheet(250), both)).toMatchObject({ year: 2027, index: 2.35 });
+    for (const r of [parseRates(sheet(250), index), parseRates(sheet(120), both), parseRates(sheet(250, false), both)]) {
+      expect(r).toMatchObject({ year: 2026, index: 2.3 });
+      expect(tax(r)).toMatchObject({ tax_year: 2026, amount: Math.round(2300 * 0.0397 * (1 + 1050 / 100)) });   // never a missing line
+    }
+    expect(() => parseRates(sheet(0), { 2030: 3 })).toThrow('unexpected file layout');
+  });
+  test('the link and the index come from the page, with the known ones as fallback', () => {
+    const html = '<a href="https://assets.vlaanderen.be/raw/upload/v1800000000/OV_OverzichtOpcentiemen_nieuw.xlsx">x</a><tr><td><p>2019</p></td><td><p>1,8230</p></td></tr><tr><td>2027</td><td>2,3510</td></tr><tr><td>2028</td><td>9,9999</td></tr>';
+    const p = parsePage(html);
+    expect(p.source).toContain('_nieuw.xlsx');
+    expect(p.index).toMatchObject({ 2019: 1.823, 2026: 2.3, 2027: 2.351 });
+    expect(p.index).not.toHaveProperty('2028');        // not a believable index
+    expect(parsePage('').source).toContain('OV_OverzichtOpcentiemen');
+    expect(parsePage('').index).toMatchObject({ 2026: 2.3 });
+  });
+  test('a copy cached before this version still works', () => {
+    expect(tax({ year: 2026, municipal: { dorpaa: 900 }, provincial: { antwerpen: 150 } })).toMatchObject({ index: 2.3, tax_year: 2026 });
+  });
+});
+
 test.describe('mortgage (v20)', () => {
   test('deed costs, own money at signing and a monthly repayment from the live ECB rate', async ({ request }) => {
     const r = await (await request.post('/api/score', { data: { property_type: 'house', asking_price: 300000, nis: '41002',
@@ -364,5 +399,46 @@ test.describe('insurance (v21)', () => {
       if (d.insurance) { expect(d.insurance.home.amount).toBeGreaterThan(0); expect(Object.keys(d.insurance.qx).length).toBeGreaterThanOrEqual(25); }
     }
     expect((await request.get('/api/abroad/costs?country=US')).status()).toBe(400);
+  });
+});
+
+// The service writes English; extension/src/texts.js (copied to site/map/) translates it in the browser.
+test.describe('texts of the service in five more languages (v29)', () => {
+  const T = () => { const g: any = { Intl, Date }; g.globalThis = g; runInNewContext(readText('extension/src/texts.js'), g); return g.GoingRateTexts; };
+  const KEYED = /^(Mortgage registration duty|Mortgage deed:|Energy for heating|Renovation to EPC|Mortgage repayment|Home insurance|Debt balance)|^EPC D$/;   // the panel has its own words for these
+
+  test('every row is complete and keeps its values; the map has the same table', () => {
+    for (const r of T().ROWS) {
+      expect(r, r[0]).toHaveLength(6);
+      const values = (x: string) => (x.match(/\{\w+\}/g) || []).sort();
+      for (const x of r.slice(1)) {
+        expect(x.trim(), r[0]).not.toBe('');
+        if (!/closed\)\.$/.test(r[0])) expect(values(x), r[0]).toEqual(values(r[0]));
+      }
+    }
+    expect(readText('site/map/texts.js')).toBe(readText('extension/src/texts.js'));
+  });
+
+  test('every risk, cost name, note and reason in the scorer has a translation', () => {
+    const { tr, LANGS } = T();
+    const seen = new Set<string>();
+    const walk = (o: any, k = '') => {
+      if (typeof o === 'string') { if (['title', 'detail', 'label', 'note', 'comparable_reason'].includes(k)) seen.add(o); }
+      else if (o && typeof o === 'object') for (const [a, b] of Object.entries(o)) walk(b, a);
+    };
+    walk(parity.cases.map((c: any) => ({ ...c, listing: null })));
+    const src = readText('worker/score.js');
+    for (const m of src.matchAll(/add\('\w+', [^,]+?, '((?:[^'\\]|\\.)+)'/g)) seen.add(m[1]);
+    for (const m of src.matchAll(/return '([A-Z][^']+\.)';/g)) seen.add(m[1]);
+    expect(seen.size).toBeGreaterThan(70);
+    for (const text of seen) if (!KEYED.test(text)) for (const lang of LANGS) expect(tr(text, lang), `${lang}: ${text}`).not.toBe(text);
+  });
+
+  test('values follow the language; an unknown text stays whole English', () => {
+    const { tr } = T();
+    expect(tr('Bids close 29 Dec 2026 (in 1 days).', 'nl')).toBe('Bieden kan tot 29 december 2026 (nog 1 dag).');
+    expect(tr('Own home (12.5 %, first €200,000 free)', 'de')).toBe('Eigenheim (12,5\u00a0%, erste 200.000\u00a0€ frei)');
+    expect(tr('You cannot build a home on it. Something new.', 'fr')).toBe('You cannot build a home on it. Something new.');
+    expect(tr('Public sale', 'en')).toBe('Public sale');
   });
 });

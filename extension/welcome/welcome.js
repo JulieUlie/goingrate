@@ -5,7 +5,6 @@
   const S = globalThis.GoingRateSettings;
   const I = globalThis.GoingRateI18n;
   const $ = id => document.getElementById(id);
-  I.applyDom(document);
 
   function render(answer) {
     $('answer').hidden = answer === null;
@@ -26,6 +25,7 @@
   }
   $('yes').addEventListener('click', () => choose(true));
   $('no').addEventListener('click', () => choose(false));
-  S.onChange(() => S.consent().then(render));   // answered in another tab
-  S.consent().then(render);
+  const show = () => S.consent().then(render);
+  S.onChange(show);   // answered in another tab
+  globalThis.GoingRatePrefs.page($('prefs'), show);
 })();

@@ -511,7 +511,14 @@
     });
   } catch { /* no runtime */ }
   if (W) W.onChange(() => refreshWatch());
-  function apply(s) { const on = s.enabled && s.agreed; if (on === enabled) return; enabled = on; run(); }
+  function apply(s) { 
+    const on = s.enabled && s.agreed;
+    const other = P.choose(s);   // another language: draw the panel again
+    if (on === enabled && !(other && on)) return;
+    enabled = on;
+    if (other && panel) { panel.destroy(); panel = null; current = null; }
+    run();
+  }
   S.onChange(apply);
   S.get().then(apply);
   globalThis.GoingRateSpain = { extract, typeOf, regionOf, cityOf, countryOf, trendNote, costsNote, abroadAmounts };

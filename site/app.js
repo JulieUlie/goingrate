@@ -5,7 +5,7 @@
   const $ = s => document.querySelector(s);
 
   // ---------------------------------------------------------------- language
-  // UI texts live in window.GRi18n (i18n.js). /api/* gets lang=, so the worker translates its own texts too.
+  // UI texts live in window.GRi18n (i18n.js). The service writes English; GoingRateTexts (map/texts.js) translates that.
   const GRI = window.GRi18n || { LANGS: ['en'], dict: { en: {} }, NUM_LOCALE: { en: 'nl-BE' }, DATE_LOCALE: { en: 'en-GB' }, pick: () => 'en' };
   let lang = GRI.pick();
   // t('key', { name: value }) fills {name}. A missing text falls back to English, then to the key itself.
@@ -14,6 +14,7 @@
     if (vars) for (const k of Object.keys(vars)) s = s.split(`{${k}}`).join(vars[k]);
     return s;
   };
+  const tx = s => (window.GoingRateTexts ? window.GoingRateTexts.tr(s, lang) : s);   // a text from the service
   // base_one / base_other, chosen by the count.
   const plural = (base, n, extra = {}) => t(`${base}_${n === 1 ? 'one' : 'other'}`, { n, ...extra });
   let eur, int;
@@ -332,17 +333,17 @@
     const c = d.costs;
     if (!c?.scenarios?.length) return '';
     const rows = c.scenarios.map(s => {
-      if (!s.notary) return `<div><h4>${esc(s.label)}</h4><table class="kv">
+      if (!s.notary) return `<div><h4>${esc(tx(s.label))}</h4><table class="kv">
         <tr><th>${c.basis === 'expected' ? t('c_price_expected') : t('c_price')}</th><td>${eur.format(c.price)}</td></tr>
         <tr><th>${t('c_duties_notary', { p: Math.round(s.extra_pct * 100) })}</th><td>${eur.format(s.total - c.price)}</td></tr>
         <tr class="total"><th>${t('c_total')}</th><td>${eur.format(s.total)}</td></tr></table></div>`;
-      return `<div><h4>${esc(s.label)}</h4><table class="kv">
+      return `<div><h4>${esc(tx(s.label))}</h4><table class="kv">
         <tr><th>${t('c_price')}</th><td>${eur.format(c.price)}</td></tr>
         <tr><th>${t('c_duty')}</th><td>${eur.format(s.duties)}</td></tr>
         <tr><th>${t('c_notary')}</th><td>${eur.format(s.notary.total)}</td></tr>
         <tr class="total"><th>${t('c_total_pct', { p: (s.extra_pct * 100).toFixed(1) })}</th><td>${eur.format(s.total)}</td></tr></table></div>`;
     }).join('');
-    return `<section class="section"><h3>${t('costs_h')}</h3><div class="costs">${rows}</div><p class="note">${esc(c.note)}</p></section>${extraHtml(c.extra)}`;
+    return `<section class="section"><h3>${t('costs_h')}</h3><div class="costs">${rows}</div><p class="note">${esc(tx(c.note))}</p></section>${extraHtml(c.extra)}`;
   }
 
   // Costs beyond duties and notary, scaled by the home's living area, EPC and heating (API costs.extra).
@@ -363,7 +364,7 @@
         t(i.kwh_source === 'label' ? 'x_kwhLabel' : 'x_energyBasis', { kwh: int.format(i.kwh_m2), area: int.format(i.area), fuel: fuel(i), epc: i.epc || '' }));
       if (i.key === 'mortgage_deed') return row(t('x_mortgageDeed'), eur.format(i.amount),
         t('x_mortgageDeedBasis', { notary: eur.format(i.fee + i.admin + i.vat), fee: eur.format(i.mortgage_fee) }));
-      if (i.key === 'property_tax') return row(t('x_propertyTax'), t('x_perYear', { v: eur.format(i.amount) }), t('x_propertyTaxBasis', { ki: eur.format(i.cadastral_income), year: i.tax_year || '' }));
+      if (i.key === 'property_tax') return row(t('x_propertyTax'), t('x_perYear', { v: eur.format(i.amount) }), t(i.tax_year && i.tax_year < new Date().getFullYear() ? 'x_propertyTaxOlder' : 'x_propertyTaxBasis', { now: new Date().getFullYear(), ki: eur.format(i.cadastral_income), year: i.tax_year || '' }));
       return row(i.label || i.key, eur.format(i.amount));
     });
     if (num(x.all_in?.total)) rows.push(row(t('x_allIn'), eur.format(x.all_in.total), num(x.all_in.per_m2) ? `${eur.format(x.all_in.per_m2)}/m²` : '', 'total'));
@@ -407,7 +408,7 @@
       <p class="d-sub">${d.address ? `${esc(d.address)} · ` : ''}${areaLine} · ${esc(saleName(d.sale_type))}</p>
       <div class="scorecard ${d.band}">
         <div class="big">${esc(scoreSentence(d))}</div>
-        ${d.comparable_reason ? `<p class="why">${esc(d.comparable_reason)}</p>` : ''}
+        ${d.comparable_reason ? `<p class="why">${esc(tx(d.comparable_reason))}</p>` : ''}
         ${d.band === 'not_comparable' && d.price_kind === 'minimum_bid' && d.score != null
           ? `<p class="why">${t(d.score >= 0 ? 'mb_below' : 'mb_above', { p: Math.round(Math.abs(d.score) * 100) })}</p>` : ''}
         ${d.band === 'under' && highCount(d) ? `<p class="why warn-line">${plural('warn_flags', highCount(d))}</p>` : ''}
@@ -421,7 +422,7 @@
       </div>
       <section class="section" aria-labelledby="flags-h">
         <h3 id="flags-h">${t('flags_h', { n: d.flags.length })}</h3>
-        <ul class="flags">${d.flags.map(f => `<li class="flag ${f.level}"><b><em>${esc(levelName(f.level))}</em>${esc(f.title)}</b><span>${esc(f.detail)}</span></li>`).join('')}</ul>
+        <ul class="flags">${d.flags.map(f => `<li class="flag ${f.level}"><b><em>${esc(levelName(f.level))}</em>${esc(tx(f.title))}</b><span>${esc(tx(f.detail))}</span></li>`).join('')}</ul>
       </section>
       ${costsHtml(d)}
       ${contextHtml(d)}
@@ -610,7 +611,7 @@
     if (sourcesDlg.open) renderSources();
     refreshLang(next);
   }
-  // Texts the worker translates (flags, costs, reasons, meta) are fetched again in the new language.
+  // The list and the open listing are drawn again in the new language.
   async function refreshLang(now) {
     try {
       const m = await api('/api/meta');

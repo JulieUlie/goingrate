@@ -5,6 +5,15 @@ panel in the bottom-right corner that compares the asking price with the **going
 homes in that municipality sold for, from Statbel sale prices. It also lists risk flags and the total
 cost to buy, from the [Going Rate](https://goingrate.julietous.workers.dev/) service.
 
+## What's new in 1.19
+
+- **No more scrolling in the panel:** overview, risks, buying and running costs each have their own tab and are shown whole.
+  The toolbar popup, the first-use screen and the badge details fit their window too.
+- **Light or dark:** pick it in the toolbar popup or with the flag button in the panel, or let it follow the browser.
+- **Your language:** six flags in the same place. By default the panel still follows the language of the page.
+- **Risks and cost names translated:** these were always in English; they now follow your language too.
+- **Property tax** says which year's rates it uses while those of the new year are not complete yet.
+
 ## What's new in 1.18
 
 - **Asks first:** after installation a tab says what Going Rate sends and when. Until you click **Agree and turn on**, the

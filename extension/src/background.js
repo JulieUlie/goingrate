@@ -26,8 +26,7 @@ const TIMEOUT_MS = 15000;
 
 const BATCH_API = API + '/batch';
 const MAX_BATCH = 60;
-// The API translates the texts it writes (flags, cost scenarios, reasons, errors): ?lang= with the
-// language of the page (or of the watchlist page). Only these four codes; anything else (Italian, German) is English.
+// ?lang= names the reader's language. The service answers in English; src/texts.js translates that on the page.
 const LANGS = ['en', 'nl', 'fr', 'es'];
 const langOf = v => (LANGS.includes(v) ? v : 'en');
 

@@ -8,8 +8,6 @@
   // The watchlist page follows the browser's UI language (nl, fr, es, else English).
   const I = globalThis.GoingRateI18n;
   const t = I.t;
-  I.applyDom(document);
-  document.title = t('wl.docTitle');
   const $ = id => document.getElementById(id);
   const eur = I.eurFormat();
   const int = I.intFormat();
@@ -195,6 +193,7 @@
   $('export').addEventListener('click', exportCsv);
   $('clear').addEventListener('click', clearAll);
   W.onChange(load);
-  W.list().then(load);
+  const redraw = () => { document.title = t('wl.docTitle'); return W.list().then(load); };
+  globalThis.GoingRatePrefs.page($('prefs'), redraw);
   globalThis.GoingRateWatchlistPage = { load, refresh, estimateText };
 })();

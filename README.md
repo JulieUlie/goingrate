@@ -4,7 +4,7 @@
 
 Shows how the price of a property listing compares with the **going rate**: what similar homes recently sold for nearby, based on Statbel's notarial sale prices. It comes in two parts:
 
-- **A browser extension** (Chrome and Edge, version 1.18.0) that scores the listing you have open, all over Belgium and on property sites in 18 other euro countries. It asks for your agreement before it reads or sends anything. [Download the zip](https://goingrate.julietous.workers.dev/downloads/going-rate-immoweb.zip).
+- **A browser extension** (Chrome and Edge, version 1.19.0) that scores the listing you have open, all over Belgium and on property sites in 18 other euro countries. It asks for your agreement before it reads or sends anything. [Download the zip](https://goingrate.julietous.workers.dev/downloads/going-rate-immoweb.zip).
 - **A [map of Flanders](https://goingrate.julietous.workers.dev/map/)** with sales by public bodies, collected every day.
 
 Every score comes with the risks a low price can hide: zoning, flood maps, EPC and the renovation obligation, auctions, ownership limits and scam patterns.
@@ -120,7 +120,7 @@ The region is recognised from the place names on the page (province, region, isl
 
 ### Total cost
 Every listing shows the registration duties and notary costs:
-- **Duties:** 12% standard rate, 2% only-own-home (not building land; announced to become 3% from 2027).
+- **Duties:** 12% standard rate, 3% only-own-home (not building land; 2% for sales agreements signed before 1 January 2027).
 - **Notary:** fee scales J/Jbis from the 2026 fee decree, plus €855 admin costs, VAT and estimated disbursements.
 - **Public sales:** about 15% on top.
 
@@ -154,6 +154,15 @@ Attribution: *Source: Statbel (Directorate-General Statistics – Statistics Bel
 - **Python for the data work:** ingestion and scoring (statistics, geodata) are easiest to write and test in Python with FastAPI and PostGIS.
 - **A Cloudflare Worker for the live site:** the scoring model is exported as `model.json`, so the public site runs the same API without a database server to host.
 - **Listings fetched live, never stored for long:** only public, government sales are used, and real estate portals are never scraped; the extension reads the Immoweb page the visitor already has open.
+
+## What changed in v29 (1 Jan 2027): whole popups, light or dark, language flags, ready for 2027
+With extension 1.19.0.
+- **The panel shows each part whole.** Four tabs (overview, risks, buying, running) replace one long list you had to scroll. The toolbar popup, the first-use screen and the badge details fit their window too.
+- **Light or dark, and six languages by flag,** in the panel, the toolbar popup, the watchlist and the first-use screen. By default both still follow the browser and the page. The guide and the map show flags as well.
+- **Risks, cost names and reasons in the chosen language.** The service writes them in English; `extension/src/texts.js` translates them in the browser, for the panel, the badges and the map (`site/map/texts.js` is a copy made by `pack-extension.mjs`). Switching language asks the service nothing.
+- **Property tax in a new year:** the index and the link to the official rates are read from the government page. A new year is used once its index, municipalities and provinces are all published; until then the line stays and names the year of its rates.
+- **Own-home duty:** the texts say 3 %, and 2 % for sales agreements signed before 1 January 2027.
+- **Store texts in Dutch and French:** the extension's name and short description (`extension/_locales/`).
 
 ## What changed in v28 (30 Dec 2026): asks before it starts
 With extension 1.18.0. After installation a tab says what the extension sends and asks for agreement; until then it reads and sends nothing. The answer can be changed in the toolbar popup. People who already use the extension are asked once after the update. The guide, the map and the privacy policy describe this step. The first-use tab and the watchlist also show the Going Rate icon in the browser tab.
@@ -261,7 +270,7 @@ site/privacy/            Privacy policy of the extension and the site, six langu
 site/404.html            Page for unknown addresses, self-contained, six languages
 site/vendor/             Leaflet 1.9.4 (BSD-2-Clause), unchanged from npm: the map needs no outside server to start
 store/                   Texts, answers and pictures for the browser stores (not published with the site)
-tests/                   Playwright: API, scoring, desktop UI, tablet, phone, screen formats and extension (315 tests)
+tests/                   Playwright: API, scoring, desktop UI, tablet, phone, screen formats and extension (330 tests)
 ```
 
 ## Run locally
@@ -279,7 +288,7 @@ python -m venv .venv && .venv/Scripts/pip install fastapi uvicorn pytest numpy h
 cd ..
 npm install
 npm run dev                                                   # Worker + site on :8133
-npx playwright test                                           # 315 tests (starts wrangler on :8134)
+npx playwright test                                           # 330 tests (starts wrangler on :8134)
 ```
 
 ## Tests
@@ -294,7 +303,7 @@ npx playwright test                                           # 315 tests (start
   - Blocked sources.
   - Every listing adapter on synthetic pages (fictitious values), the combined run (failure isolation, cross-source dedupe) and charset decoding.
   - The API, including the EPC filter.
-- **Playwright (315, run on every push by `.github/workflows/tests.yml`, like pytest):**
+- **Playwright (330, run on every push by `.github/workflows/tests.yml`, like pytest):**
   - Screen formats: the home page and the map on 13 common phones, tablets and desktop screens.
   - The pages around the data (19, `tests/site.spec.ts`): head tags, theme colour, 404 page, headers, the phone header in every language from 320 px, the language menu, "More apps", picture sharpness, the map's skip link, the page without JavaScript, and axe with best-practice rules on the guide, the privacy policy, the map and the 404 page in both themes on a desktop and a phone.
   - Any day's data: the same tests run on the fixture and, with `BASE_URL` set, on the live site. They compare the map with what `/api/listings` returns at that moment, never with an assumed count. When live has no listing of the kind a test needs (say, nothing under the going rate), that test is skipped with the reason (`tests/live-data.ts`); with no listings at all the run fails, because then the daily collection is broken.
@@ -303,8 +312,8 @@ npx playwright test                                           # 315 tests (start
   - The map with every outside server (fonts, tiles) refusing or not answering: pins, filters and the going-rate layer still work.
   - Default filters visible on entry, dark/light theme, and axe accessibility scans in both themes.
   - Tablet and phone: drawer, bottom sheet, no sideways scrolling, tap targets.
-  - Extension (145, of which 5 only make pictures and are skipped without `GUIDE_SHOTS` or `STORE_SHOTS`): loaded unpacked into Chromium, on synthetic pages with a mocked API. If Playwright's Chromium will not start on a machine, run them in Edge: `EXT_CHANNEL=msedge npx playwright test --project=extension` (Edge still loads unpacked extensions; branded Chrome no longer does).
-  - Screen formats (14 of the 145): the listing panel and the search badges load and stay fully on screen at the most used desktop and laptop sizes, as the page area inside the browser: Full HD, Full HD at 125% scaling, 1366×768, MacBook Air 1440×900, 1280×720 (HD at 150%), QHD 2560×1440 and a half-screen window. Short or narrow windows start collapsed; opened, the panel's last line can still be scrolled into view. Phones and tablets are not covered because mobile Chrome and Safari take no extensions.
+  - Extension (154, of which 5 only make pictures and are skipped without `GUIDE_SHOTS` or `STORE_SHOTS`): loaded unpacked into Chromium, on synthetic pages with a mocked API. If Playwright's Chromium will not start on a machine, run them in Edge: `EXT_CHANNEL=msedge npx playwright test --project=extension` (Edge still loads unpacked extensions; branded Chrome no longer does).
+  - Screen formats (14 of the 154): the listing panel and the search badges load and stay fully on screen at the most used desktop and laptop sizes, as the page area inside the browser: Full HD, Full HD at 125% scaling, 1366×768, MacBook Air 1440×900, 1280×720 (HD at 150%), QHD 2560×1440 and a half-screen window. Short or narrow windows start collapsed; opened, the panel's last line can still be scrolled into view. Phones and tablets are not covered because mobile Chrome and Safari take no extensions.
 - **Postman / Newman (37 requests, 192 assertions):** `postman/goingrate.postman_collection.json`, generated from readable JS by `npm run build:postman` (`scripts/build-collection.mjs`).
   - Folders: meta, listings (filters, bounding box, detail), municipalities, score, batch score, live price trends (INE, ISTAT), buying and letting in the euro area and errors (400, 404, 405).
   - Every response: status, JSON schema, the business rules (every result respects its filter, score = (going rate − asking price) / going rate, the cost scenarios add up, a bad batch item fails alone), the time budget and CORS.

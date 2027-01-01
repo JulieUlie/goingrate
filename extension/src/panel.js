@@ -7,12 +7,30 @@
   const t = I.t;
   const eur = I.eurFormat();
   const int = I.intFormat();
+  const api = s => root.GoingRateTexts.tr(s, I.lang);   // a text from the service, in the reader's language
   const LEVEL_ORDER = { high: 0, medium: 1, low: 2, info: 3 };
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   // Fixed texts for the states that have no score: [title, text] in the page's language.
   const KINDS = ['price_on_request', 'project', 'sold', 'life_annuity', 'no_postcode', 'unreadable', 'stale'];
-  const MESSAGES = Object.fromEntries(KINDS.map(k => [k, [t(`msg.${k}.title`), t(`msg.${k}.text`)]]));
+  const MESSAGES = Object.defineProperties({}, Object.fromEntries(KINDS.map(k => [k, { enumerable: true, get: () => [t(`msg.${k}.title`), t(`msg.${k}.text`)] }])));
+
+  // Kept while this page is open, so that a panel drawn again (another language) looks as the user left it.
+  const S = root.GoingRateSettings, F = root.GoingRatePrefs;
+  const kept = { collapsed: null, view: 'overview', prefs: false, focus: null };
+  let chosen = { lang: 'auto', theme: 'auto' };
+  let boxes = [];
+  // The saved choices. True when the language changed: the caller then draws its panel again.
+  function choose(s) {
+    chosen = { lang: s.lang || 'auto', theme: s.theme || 'auto' };
+    boxes = boxes.filter(b => b.isConnected);
+    boxes.forEach(paint);
+    return I.setLang(chosen.lang);
+  }
+  function paint(box) {
+    box.classList.toggle('light', chosen.theme === 'light');
+    box.classList.toggle('dark', chosen.theme === 'dark');
+  }
 
   function h(tag, attrs, ...children) {
     const el = document.createElement(tag);
@@ -70,7 +88,7 @@
     style.textContent = root.GoingRateStyles || '';
 
     // Small or short windows start collapsed (score chip only) so Immoweb's own buttons stay free.
-    let collapsed = (root.innerWidth || 1280) < 1024 || (root.innerHeight || 800) < 700;
+    let collapsed = kept.collapsed !== null ? kept.collapsed : (root.innerWidth || 1280) < 1024 || (root.innerHeight || 800) < 700;
     const chip = h('span', { class: 'chip', hidden: true });
     const toggle = h('button', { type: 'button', class: 'toggle', 'aria-controls': 'gr-body' }, chevron());
     // Watchlist star: hidden until the content script knows whether this listing can be saved.
@@ -79,13 +97,25 @@
     watchBtn.addEventListener('click', () => { if (handlers.onWatch) handlers.onWatch(watchBtn.getAttribute('aria-pressed') !== 'true'); });
     const status = h('p', { class: 'sr', role: 'status', 'aria-live': 'polite' });
     const body = h('div', { class: 'body', id: 'gr-body' });
+    const tabBar = h('div', { class: 'tabs', role: 'tablist', 'aria-label': t('tab.label'), hidden: true });
+    // Language and colours: one button (the flag in use) that opens the bar with the choices.
+    const prefs = F.bar(chosen, patch => { kept.focus = patch.lang || null; S.set(patch); });
+    prefs.id = 'gr-prefs';
+    const prefsBtn = h('button', { type: 'button', class: 'lang', 'aria-controls': 'gr-prefs', 'aria-label': t('prefs.open'), title: t('prefs.open'),
+      onclick: () => openPrefs(!kept.prefs) }, F.flag(I.lang));
+    function openPrefs(v) { kept.prefs = v; prefs.hidden = !v; prefsBtn.setAttribute('aria-expanded', String(v)); }
+    openPrefs(kept.prefs);
     const box = h('section', { class: 'gr', 'aria-labelledby': 'gr-title', lang: I.lang },
       h('div', { class: 'card' },
-        h('div', { class: 'head' }, logo(), h('h2', { class: 'title', id: 'gr-title', text: 'Going Rate' }), chip, watchBtn, toggle),
-        body),
+        h('div', { class: 'head' }, logo(), h('h2', { class: 'title', id: 'gr-title', text: 'Going Rate' }), chip, prefsBtn, watchBtn, toggle),
+        prefs,
+        body, tabBar),
       status);
     shadow.append(style, box);
+    boxes.push(box);
+    paint(box);
     (doc.body || doc.documentElement).append(host);
+    if (kept.focus) { const b = prefs.querySelector(`[data-lang="${kept.focus}"]`); kept.focus = null; if (b) b.focus({ preventScroll: true }); }
 
     function setCollapsed(v) {
       collapsed = v;
@@ -95,9 +125,9 @@
       toggle.title = v ? t('panel.showTitle') : t('panel.hideTitle');
     }
     setCollapsed(collapsed);
-    toggle.addEventListener('click', () => setCollapsed(!collapsed));
+    toggle.addEventListener('click', () => { kept.collapsed = !collapsed; setCollapsed(!collapsed); });
     box.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && !collapsed) { e.stopPropagation(); setCollapsed(true); toggle.focus(); }
+      if (e.key === 'Escape' && !collapsed) { e.stopPropagation(); kept.collapsed = true; setCollapsed(true); toggle.focus(); }
     });
 
     function announce(text) { status.textContent = ''; setTimeout(() => { status.textContent = text; }, 30); }
@@ -111,7 +141,41 @@
         h('a', { href: I.guideUrl(), target: '_blank', rel: 'noopener noreferrer', text: t('foot.how') }),
         h('span', { text: t('foot.advice') }));
     }
-    function show(...nodes) { body.replaceChildren(watchInfo, ...nodes.filter(n => n != null), footer()); body.scrollTop = 0; }
+    function show(...nodes) {
+      tabBar.hidden = true;
+      tabBar.replaceChildren();
+      body.replaceChildren(watchInfo, ...nodes.filter(n => n != null), footer());
+      body.scrollTop = 0;
+    }
+    // Show views as tabs: [key, label, nodes]. Empty views get no tab, and a single view needs none.
+    function showViews(list) {
+      const views = list.map(([key, label, nodes]) => [key, label, nodes.filter(n => n != null)]).filter(v => v[2].length);
+      if (views.length < 2) { show(...views.flatMap(v => v[2])); return; }
+      show(...views.map(([key, , nodes]) => h('div', { class: 'view', role: 'tabpanel', id: `gr-view-${key}`, 'aria-labelledby': `gr-tab-${key}` }, nodes)));
+      tabBar.replaceChildren(...views.map(([key, label]) => h('button', { type: 'button', class: 'tab', role: 'tab', id: `gr-tab-${key}`,
+        'aria-controls': `gr-view-${key}`, text: label, onclick: () => select(key) })));
+      tabBar.hidden = false;
+      select(views.some(v => v[0] === kept.view) ? kept.view : 'overview');
+    }
+    function select(key, focus) {
+      kept.view = key;
+      for (const el of body.querySelectorAll('.view')) el.hidden = el.id !== `gr-view-${key}`;
+      for (const el of tabBar.children) {
+        const on = el.id === `gr-tab-${key}`;
+        el.setAttribute('aria-selected', String(on));
+        el.tabIndex = on ? 0 : -1;
+        if (on && focus) el.focus();
+      }
+      body.scrollTop = 0;
+    }
+    tabBar.addEventListener('keydown', e => {
+      const all = [...tabBar.children], i = all.findIndex(el => el.getAttribute('aria-selected') === 'true');
+      const to = { ArrowRight: (i + 1) % all.length, ArrowLeft: (i - 1 + all.length) % all.length, Home: 0, End: all.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      e.stopPropagation();
+      select(all[to].id.slice('gr-tab-'.length), true);
+    });
 
     // Watchlist state from the content script: {available, saved, busy, entry, change, listUrl}.
     function setWatch(w) {
@@ -139,6 +203,7 @@
     function watchMessage(text) { announce(text); }
 
     function loading() {
+      kept.view = 'overview';
       box.setAttribute('aria-busy', 'true');
       setChip('…');
       show(h('p', { class: 'msg' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), t('state.checking')));
@@ -160,7 +225,7 @@
       box.removeAttribute('aria-busy');
       setChip(t('short.na'));
       show(h('p', { class: 'msg-title', text: t('notCovered.title') }),
-        h('p', { class: 'msg', text: reason || t('notCovered.text') }));
+        h('p', { class: 'msg', text: api(reason) || t('notCovered.text') }));
       announce(t('notCovered.say'));
     }
 
@@ -191,7 +256,7 @@
 
       const scoreBox = h('div', { class: `score ${band}` },
         h('p', { class: `big ${band}`, text: sentence }),
-        d.comparable_reason ? h('p', { class: 'why', text: d.comparable_reason }) : null,
+        d.comparable_reason ? h('p', { class: 'why', text: api(d.comparable_reason) }) : null,
         band === 'fair' && d.score != null && Math.round(Math.abs(d.score) * 100) > 0
           ? h('p', { class: 'why', text: t(d.score >= 0 ? 'fair.under' : 'fair.over', { p: Math.round(Math.abs(d.score) * 100) }) }) : null,
         h('table', {},
@@ -209,7 +274,15 @@
       if (info.subjectToVat) notes.push(t('note.vat'));
 
       setChip(shortScore(d), band);
-      show(scoreBox, ...notes.map(n => h('p', { class: 'note', text: n })), summarySection(d.costs), flagsSection(d.flags), costsSection(d.costs));
+      const flags = flagList(d.flags);
+      const x = d.costs && d.costs.extra;
+      showViews([
+        ['overview', t('tab.overview'), [scoreBox, ...notes.map(n => h('p', { class: 'note', text: n })), summarySection(d.costs),
+          flags.length ? topFlags(flags) : flagsSection(flags)]],
+        ['risks', t('tab.risks', { n: flags.length }), [flags.length ? flagsSection(flags) : null]],
+        ['buy', t('tab.buy'), [costsSection(d.costs), extraSection(x, ['once'])]],
+        ['run', t('tab.run'), [extraSection(x, ['month', 'year'])]],
+      ]);
       announce(t('announce', { text: sentence }));
     }
 
@@ -224,15 +297,24 @@
         h('span', { text: parts.join(' · ') }));
     }
 
-    function flagsSection(flags) {
-      const list = Array.isArray(flags) ? flags.filter(f => f && typeof f === 'object') : [];
-      list.sort((a, b) => (LEVEL_ORDER[a.level] ?? 9) - (LEVEL_ORDER[b.level] ?? 9));
+    function flagList(flags) {
+      return (Array.isArray(flags) ? flags.filter(f => f && typeof f === 'object') : [])
+        .sort((a, b) => (LEVEL_ORDER[a.level] ?? 9) - (LEVEL_ORDER[b.level] ?? 9));
+    }
+    // The two most serious flags by name, on the first view; a click opens them all with their explanation.
+    function topFlags(list) {
+      return h('button', { type: 'button', class: 'top', onclick: () => select('risks', true) },
+        h('span', { class: 'row all', text: t('flags.title', { n: list.length }) }),
+        list.slice(0, 2).map(f => h('span', { class: 'row' }, h('i', { class: f.level || 'low', 'aria-hidden': 'true' }),
+          h('span', {}, h('span', { class: 'sr', text: `${levelText(f.level)}: ` }), api(f.title) || ''))));
+    }
+    function flagsSection(list) {
       return h('section', { 'aria-labelledby': 'gr-flags' },
         h('h3', { id: 'gr-flags', text: t('flags.title', { n: list.length }) }),
         list.length
           ? h('ul', { class: 'flags' }, list.map(f => h('li', { class: `flag ${f.level || 'low'}` },
-            h('b', {}, h('em', { text: levelText(f.level) }), f.title || ''),
-            f.detail ? h('span', { text: f.detail }) : null)))
+            h('b', {}, h('em', { text: levelText(f.level) }), api(f.title) || ''),
+            f.detail ? h('span', { text: api(f.detail) }) : null)))
           : h('p', { class: 'none', text: t('flags.none') }));
     }
     function levelText(level) {
@@ -243,14 +325,13 @@
     function costsSection(c) {
       if (!c || !Array.isArray(c.scenarios) || !c.scenarios.length) return null;
       const rows = c.scenarios.slice(0, 2).map(s => h('tr', { class: 'cost-total' },
-        h('th', { scope: 'row', text: s.label || s.key || t('costs.scenario') }),
+        h('th', { scope: 'row', text: api(s.label) || s.key || t('costs.scenario') }),
         h('td', { text: `${typeof s.total === 'number' && Number.isFinite(s.total) ? eur.format(s.total) : '—'}${typeof s.extra_pct === 'number' ? ` (+${I.pct(s.extra_pct, true)})` : ''}` })));
       return h('section', { 'aria-labelledby': 'gr-costs' },
         h('h3', { id: 'gr-costs', text: t('costs.title') }),
         h('table', {}, h('tbody', {}, rows)),
         c.basis === 'expected' ? h('p', { class: 'note', text: t('costs.basisExpected') }) : null,
-        c.note ? h('p', { class: 'note', text: c.note }) : null,
-        extraSection(c.extra));
+        c.note ? h('p', { class: 'note', text: api(c.note) }) : null);
     }
 
     const num = v => typeof v === 'number' && Number.isFinite(v);
@@ -273,7 +354,7 @@
       const sc = Array.isArray(c.scenarios) ? c.scenarios.find(s => s && s.key === a.scenario && s.label) : null;
       const parts = [
         num(a.loan) ? (pay ? t('sum.loanRate', { loan: eur.format(a.loan), years: pay.years, rate: rateText(pay.rate_pct) }) : t('sum.loan', { loan: eur.format(a.loan) })) : null,
-        sc ? t('sum.duties', { scenario: sc.label }) : null,
+        sc ? t('sum.duties', { scenario: api(sc.label) }) : null,
       ].filter(Boolean);
       const basis = [parts.length ? `${parts.join('; ')}.` : null, c.basis === 'expected' ? t('costs.basisExpected') : null].filter(Boolean).join(' ');
       return h('section', { class: 'sum', 'aria-label': t('sum.title') },
@@ -286,7 +367,7 @@
     // grouped by when they are paid: once, every month, every year. The totals are in summarySection.
     const GROUPS = [['once', 'x.grpOnce'], ['month', 'x.grpMonth'], ['year', 'x.grpYear']];
     const groupOf = i => (i.period === 'year' ? 'year' : i.period === 'month' ? 'month' : 'once');
-    function extraSection(x) {
+    function extraSection(x, periods) {
       if (!x || !Array.isArray(x.items) || !x.items.length) return null;
       const fuelText = i => {
         const f = t(`x.fuel.${i.fuel === 'electricity' ? 'electricity' : 'gas'}`);
@@ -295,6 +376,7 @@
       const row = (label, amount, sub, cls) => h('tr', { class: cls || '' },
         h('th', { scope: 'row' }, label, sub ? h('small', { class: 'x-sub', text: sub }) : null),
         h('td', { text: amount }));
+      // The group's heading already says "every month" or "every year".
       const itemRow = i => {
         if (i.key === 'mortgage_duty') {
           return row(t('x.mortgage', { pct: I.pct(num(i.ltv) ? i.ltv : 0.8) }), eur.format(i.amount));
@@ -305,33 +387,34 @@
         }
         if (i.key === 'energy') {
           const p = { kwh: int.format(i.kwh_m2), area: int.format(i.area), fuel: fuelText(i), epc: i.epc || '' };
-          return row(t('x.energy'), t('x.perYear', { v: eur.format(i.amount) }), t(i.kwh_source === 'label' ? 'x.kwhLabel' : 'x.energyBasis', p));
+          return row(t('x.energy'), eur.format(i.amount), t(i.kwh_source === 'label' ? 'x.kwhLabel' : 'x.energyBasis', p));
         }
         if (i.key === 'mortgage_deed') {
           return row(t('x.mortgageDeed'), eur.format(i.amount),
             t('x.mortgageDeedBasis', { notary: eur.format(i.fee + i.admin + i.vat), fee: eur.format(i.mortgage_fee) }));
         }
         if (i.key === 'mortgage_payment') {
-          return row(t('x.payment'), t('x.perMonth', { v: eur.format(i.amount) }), t('x.paymentBasis', {
+          return row(t('x.payment'), eur.format(i.amount), t('x.paymentBasis', {
             loan: eur.format(i.loan), years: i.years, rate: rateText(i.rate_pct),
             period: i.rate_period || '', interest: eur.format(i.total_interest) }));
         }
         if (i.key === 'home_insurance') {
-          return row(t('x.homeInsurance'), t('x.perYear', { v: eur.format(i.amount) }), t('x.homeInsuranceBasis', { year: i.survey_year || '' }));
+          return row(t('x.homeInsurance'), eur.format(i.amount), t('x.homeInsuranceBasis', { year: i.survey_year || '' }));
         }
         if (i.key === 'loan_insurance') {
-          return row(t('x.loanInsurance'), t('x.perYear', { v: eur.format(i.amount) }),
+          return row(t('x.loanInsurance'), eur.format(i.amount),
             t('x.loanInsuranceBasis', { age: i.age, total: eur.format(i.total) }));
         }
         if (i.key === 'property_tax') {
-          return row(t('x.propertyTax'), t('x.perYear', { v: eur.format(i.amount) }),
-            t('x.propertyTaxBasis', { ki: eur.format(i.cadastral_income), year: i.tax_year || '' }));
+          return row(t('x.propertyTax'), eur.format(i.amount),
+            t(i.tax_year && i.tax_year < new Date().getFullYear() ? 'x.propertyTaxOlder' : 'x.propertyTaxBasis',
+              { ki: eur.format(i.cadastral_income), year: i.tax_year || '', now: new Date().getFullYear() }));
         }
         return row(i.label || i.key, eur.format(i.amount));
       };
       const items = x.items.filter(i => i && typeof i === 'object' && num(i.amount));
       // One tbody per group; a group of two or more costs shows its subtotal on its header row.
-      const groups = GROUPS.map(([g, key]) => {
+      const groups = GROUPS.filter(([g]) => periods.includes(g)).map(([g, key]) => {
         const list = items.filter(i => groupOf(i) === g);
         if (!list.length) return null;
         const sum = list.reduce((s, i) => s + i.amount, 0);
@@ -343,11 +426,13 @@
       }).filter(Boolean);
       if (!groups.length) return null;
       const ni = Array.isArray(x.not_included) ? x.not_included.map(k => t(`x.ni.${k}`)).join(', ') : '';
-      return h('section', { 'aria-labelledby': 'gr-extra' },
-        h('h3', { id: 'gr-extra', text: t('x.title') }),
+      const id = `gr-extra-${periods[0]}`;
+      const last = periods.includes('year');
+      return h('section', { 'aria-labelledby': id },
+        h('h3', { id, text: t('x.title') }),
         h('table', { class: 'extra' }, groups),
-        h('p', { class: 'note', text: t('x.note') }),
-        ni ? h('p', { class: 'note', text: t('x.notIncluded', { list: ni }) }) : null);
+        last ? h('p', { class: 'note', text: t('x.note') }) : null,
+        last && ni ? h('p', { class: 'note', text: t('x.notIncluded', { list: ni }) }) : null);
     }
 
     // No going rate available (e.g. Spain): asking price, price per m² and an explanation.
@@ -355,27 +440,27 @@
       box.removeAttribute('aria-busy');
       const area = b.property_type === 'land' ? b.plot_area : b.living_area;
       setChip(area ? `${eur.format(b.asking_price / area)}/m²` : t('short.na'));
-      show(note && note.rate ? h('div', { class: `score ${note.rate.band}` }, h('p', { class: `big ${note.rate.band}`, text: note.rate.sentence })) : null,
+      showViews([['overview', t('tab.overview'), [note && note.rate ? h('div', { class: `score ${note.rate.band}` }, h('p', { class: `big ${note.rate.band}`, text: note.rate.sentence })) : null,
         h('table', {}, h('tbody', {},
           h('tr', {}, h('th', { scope: 'row', text: t('tbl.asking') }), h('td', { text: eur.format(b.asking_price) })),
           h('tr', {}, h('th', { scope: 'row', text: b.property_type === 'land' ? t('tbl.perM2Plot') : t('tbl.perM2') }), h('td', { text: area ? `${eur.format(b.asking_price / area)}/m²` : '—' })),
           note && note.rate ? h('tr', {}, h('th', { scope: 'row', text: t('eu.median') }), h('td', { text: `${eur.format(note.rate.m2)}/m²` })) : null,
           area ? h('tr', {}, h('th', { scope: 'row', text: t('tbl.area') }), h('td', { text: `${int.format(area)} m²` })) : null)),
         note && note.title ? h('p', { class: 'msg-title', text: note.title }) : null,
-        note ? h('p', { class: 'msg', text: note.text }) : null,
-        note && note.landlord ? h('section', { 'aria-labelledby': 'gr-let' },
+        note ? h('p', { class: 'msg', text: note.text }) : null]],
+      ['let', t('tab.let'), [note && note.landlord ? h('section', { 'aria-labelledby': 'gr-let' },
           h('h3', { id: 'gr-let', text: note.landlord.title }),
           note.landlord.rows.length ? h('table', {}, h('tbody', {}, note.landlord.rows.map(r =>
             h('tr', { class: r.cls || '' }, h('th', { scope: 'row' }, r.label, r.sub ? h('small', { class: 'x-sub', text: r.sub }) : null),
               h('td', { text: r.value }))))) : null,
-          note.landlord.texts.map(x => h('p', { class: 'note', text: x }))) : null,
-        note && note.costs ? h('section', { 'aria-labelledby': 'gr-apply' },
+          note.landlord.texts.map(x => h('p', { class: 'note', text: x }))) : null]],
+      ['costs', t('tab.costs'), [note && note.costs ? h('section', { 'aria-labelledby': 'gr-apply' },
           h('h3', { id: 'gr-apply', text: note.costs.title }),
           h('ul', { class: 'apply' }, note.costs.items.map(x => h('li', { text: x }))),
           Array.isArray(note.costs.amounts) && note.costs.amounts.length ? h('table', {}, h('tbody', {}, note.costs.amounts.map(r =>
             h('tr', { class: r.cls || '' }, h('th', { scope: 'row' }, r.label, r.sub ? h('small', { class: 'x-sub', text: r.sub }) : null),
               h('td', { text: r.value }))))) : null,
-          h('p', { class: 'note', text: note.costs.text })) : null);
+          h('p', { class: 'note', text: note.costs.text })) : null]]]);
       announce(area ? t('basic.say', { price: eur.format(b.asking_price / area) }) : t('basic.sayNoArea'));
     }
 
@@ -384,5 +469,5 @@
     return { host, basic, loading, message, notCovered, error, result, destroy, setCollapsed, setWatch, watchMessage, isCollapsed: () => collapsed };
   }
 
-  root.GoingRatePanel = { create, scoreSentence, shortScore, MESSAGES };
+  root.GoingRatePanel = { create, choose, scoreSentence, shortScore, MESSAGES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

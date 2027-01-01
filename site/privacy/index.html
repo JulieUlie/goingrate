@@ -17,7 +17,7 @@
     try { var t = localStorage.getItem('gr-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (t === 'light') document.querySelector('meta[name=theme-color]').content = '#f6f5f1'; } catch (e) {}
   })();
 </script>
-<link rel="stylesheet" href="../guide.css?v=20261229-1">
+<link rel="stylesheet" href="../guide.css?v=20270101-1">
 </head>
 <body>
 <a class="skip" href="#main" data-i18n="skip">Skip to the policy</a>
@@ -29,12 +29,12 @@
   <nav class="tools" aria-label="Page settings">
     <a class="maplink" href="../map/" data-keep-lang><span class="wide" data-i18n="nav_map">Map of Flanders</span><span class="narrow" data-i18n="nav_map_short">Map</span></a>
     <div class="langs wide" role="group" aria-label="Language" data-i18n-aria="lang_label">
-      <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
-      <button type="button" data-lang="nl" lang="nl" aria-pressed="false">NL</button>
-      <button type="button" data-lang="fr" lang="fr" aria-pressed="false">FR</button>
-      <button type="button" data-lang="es" lang="es" aria-pressed="false">ES</button>
-      <button type="button" data-lang="it" lang="it" aria-pressed="false">IT</button>
-      <button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="true" title="English" aria-label="English"><img src="../flags/en.svg" alt="" width="24" height="16"></button>
+      <button type="button" data-lang="nl" lang="nl" aria-pressed="false" title="Nederlands" aria-label="Nederlands"><img src="../flags/nl.svg" alt="" width="24" height="16"></button>
+      <button type="button" data-lang="fr" lang="fr" aria-pressed="false" title="Français" aria-label="Français"><img src="../flags/fr.svg" alt="" width="24" height="16"></button>
+      <button type="button" data-lang="es" lang="es" aria-pressed="false" title="Español" aria-label="Español"><img src="../flags/es.svg" alt="" width="24" height="16"></button>
+      <button type="button" data-lang="it" lang="it" aria-pressed="false" title="Italiano" aria-label="Italiano"><img src="../flags/it.svg" alt="" width="24" height="16"></button>
+      <button type="button" data-lang="de" lang="de" aria-pressed="false" title="Deutsch" aria-label="Deutsch"><img src="../flags/de.svg" alt="" width="24" height="16"></button>
     </div>
     <select class="lang-select narrow" id="lang-select" aria-label="Language" data-i18n-aria="lang_label">
       <option value="en" lang="en">English</option>
@@ -81,7 +81,7 @@
   <h2 data-i18n="h_saved">What is saved in your browser</h2>
   <ul class="ticks">
     <li data-i18n-html="k_answer"><b>Your answer</b> on that first screen, with the date. You can change it with “Your agreement” in the toolbar menu. It is not synced.</li>
-    <li data-i18n-html="k_switch"><b>The two switches</b> of the toolbar button. If you sync your browser, its maker (Google or Microsoft, for example) copies them to your other devices.</li>
+    <li data-i18n-html="k_switch"><b>The two switches</b> of the toolbar button, and the language and colours you picked. If you sync your browser, its maker (Google or Microsoft, for example) copies them to your other devices.</li>
     <li data-i18n-html="k_watch"><b>Your watchlist,</b> only for listings you add yourself (at most 200): the link, the facts above, the prices and dates on which you saw it, the score, the cost estimate and your note. It is not synced.</li>
   </ul>
   <p data-i18n-html="p_delete">You decide how long it stays: remove one listing or clear the whole watchlist, or remove the extension, which deletes everything from this browser. With the first switch in the toolbar menu you stop the extension from reading and sending anything on the websites in the guide.</p>
@@ -100,7 +100,7 @@
 <footer class="foot">
   <p><a href="../" data-keep-lang data-i18n="p_back">Back to the guide</a></p>
 </footer>
-<script src="privacy.js?v=20261230-2"></script>
-<script src="../guide.js?v=20261230-2"></script>
+<script src="privacy.js?v=20270101-1"></script>
+<script src="../guide.js?v=20270101-1"></script>
 </body>
 </html>

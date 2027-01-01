@@ -16,6 +16,7 @@ a { color: var(--accent); }
 .maplink { color: var(--ink-2); font-size: 15px; }
 .langs { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 .langs button { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 14px; cursor: pointer; }
+.langs img { display: block; margin: 0 auto; border-radius: 2px; box-shadow: 0 0 0 1px rgba(127,127,127,.5); }
 .langs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .theme { min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); cursor: pointer; }
 .theme svg { width: 20px; height: 20px; }

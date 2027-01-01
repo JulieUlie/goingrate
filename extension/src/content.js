@@ -18,8 +18,7 @@
   const W = globalThis.GoingRateWatchlist;
   const I = globalThis.GoingRateI18n;
   const t = I.t;
-  // API texts (flags, cost scenarios, reasons, errors) come back in the page's language.
-  const SCORE_URL = `${API}?lang=${I.lang}`;
+  const scoreUrl = () => `${API}?lang=${I.lang}`;
 
   const cache = new Map();      // listing id -> API answer; memory only, this tab, this page load
   let panel = null;
@@ -92,7 +91,7 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     try {
-      const res = await fetch(SCORE_URL, {
+      const res = await fetch(scoreUrl(), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(X.toRequest(body)),
@@ -204,6 +203,8 @@
   function apply(s) {
     const was = enabled;
     enabled = s.enabled && s.agreed;   // nothing is read or sent before the user agrees
+    const other = P.choose(s);         // another language: draw the panel again
+    if (other && enabled && was) { runId++; removePanel(); run(false); return; }
     if (enabled === was) return;
     if (!enabled) { runId++; removePanel(); }
     else run(false);   // a score already fetched on this page comes from memory, no new request

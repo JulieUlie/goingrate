@@ -121,7 +121,7 @@ test('phone: the language menu switches the page, the address and the map link',
 test('desktop: the language buttons work as before and the map link follows', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#lang-select')).toBeHidden();
-  await page.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'DE' }).click();
+  await page.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'Deutsch' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await expect(page.getByRole('link', { name: 'Karte von Flandern' })).toHaveAttribute('href', 'map/?lang=de');
   await expect(page.locator('.langs [data-lang=de]')).toHaveAttribute('aria-pressed', 'true');

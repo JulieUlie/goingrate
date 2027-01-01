@@ -1,10 +1,15 @@
-# Store listing texts: Going Rate extension 1.18.0
+# Store listing texts: Going Rate extension 1.19.0
 
 Copy each block into the store form. The steps are in [README.md](README.md). Nothing in this folder is published with the site.
 
 ## Name and short description
 
-Both stores take these from `extension/manifest.json`; there is nothing to type.
+Both stores take these from the package (`extension/_locales/`); there is nothing to type. Visitors with a Dutch or French browser see their own language, everyone else English.
+
+- Dutch: **Going Rate voor Belgisch vastgoed** · Belgische woningen naast verkoopprijzen van Statbel: risico’s, totale kost, volglijst. Plus de prijs per m² in 18 eurolanden.
+- French: **Going Rate pour l’immobilier belge** · Annonces belges comparées aux prix de vente Statbel : risques, coût total, liste de suivi. Et le prix au m² dans 18 pays euro.
+
+English:
 
 - Name: **Going Rate for Belgian property**
 - Short description: **Belgian property listings against Statbel sale prices: risk flags, total cost, watchlist. Plus price per m² in 18 euro countries.**
@@ -38,7 +43,7 @@ GOOD TO KNOW
 - An independent project, not connected to or approved by any property site.
 ```
 
-## Description, Dutch (Edge)
+## Description, Dutch (Chrome and Edge)
 
 ```text
 Is de vraagprijs eerlijk? Going Rate antwoordt op het zoekertje zelf, terwijl je een woning bekijkt.
@@ -67,7 +72,7 @@ GOED OM TE WETEN
 - Een onafhankelijk project, niet verbonden met of goedgekeurd door een vastgoedsite.
 ```
 
-## Description, French (Edge)
+## Description, French (Chrome and Edge)
 
 ```text
 Le prix demandé est-il juste ? Going Rate répond sur l'annonce même, pendant que vous regardez un bien.
@@ -121,7 +126,7 @@ Going Rate helps a home buyer judge the price of the property listing they have 
 `storage`
 
 ```text
-Saves the user's answer to the first-use question, the two on/off switches and the watchlist: the listings the user starred, with their price history and notes. The watchlist stays in the browser and is not synchronised.
+Saves the user's answer to the first-use question, the two on/off switches, the chosen language and colours, and the watchlist: the listings the user starred, with their price history and notes. The watchlist stays in the browser and is not synchronised.
 ```
 
 `activeTab`
@@ -164,7 +169,7 @@ Tick **Website content**. This is the advice; the category names on screen decid
 | Personally identifiable information | No, but read the explanation on screen | Nothing about the user is sent. The address of a home for sale is sent, without the name of the owner |
 | Financial, health, authentication, personal communications, user activity | No | Not read and not sent. The price of a home is not the user's own financial data |
 
-The three statements (no sale of data, no use outside the single purpose, no use for creditworthiness or lending) are true for version 1.18.0: the code sends the facts to the Going Rate service only, which passes the address to the public address registers named in the privacy policy to find the municipality.
+The three statements (no sale of data, no use outside the single purpose, no use for creditworthiness or lending) are true for version 1.19.0: the code sends the facts to the Going Rate service only, which passes the address to the public address registers named in the privacy policy to find the municipality.
 
 ### Privacy policy address
 
@@ -180,7 +185,7 @@ No account or payment is needed.
 2. Open https://www.immoweb.be/en/search/house/for-sale and accept or decline the site's cookie question. A small Going Rate badge appears next to the prices near the screen.
 3. Open any house or apartment for sale. A panel appears at the bottom right with the going rate, risk flags and costs.
 4. Click the star in the panel, then the toolbar icon and the watchlist link, to see the saved listing.
-5. The toolbar popup has two switches that turn everything or only the badges off.
+5. The toolbar popup has two switches that turn everything or only the badges off, flags to pick a language, and light or dark.
 The store screenshots use an invented property site and invented homes, so that no real listing or photo is shown.
 All scripts are in the package; the only server contacted is https://goingrate.julietous.workers.dev.
 ```
@@ -190,7 +195,7 @@ All scripts are in the package; the only server contacted is https://goingrate.j
 | Field | Value |
 |---|---|
 | Category | Chrome: **Shopping** or **Tools**; Edge: **Shopping**. Pick the closest name the form shows |
-| Language | Chrome: English. Edge: English, plus Dutch and French added by hand |
+| Language | English, plus Dutch and French with their own description |
 | Website | https://goingrate.julietous.workers.dev/ |
 | Support address | https://github.com/JulieUlie/goingrate/issues |
 | Mature content | No |

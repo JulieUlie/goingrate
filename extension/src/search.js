@@ -10,8 +10,7 @@
 
   const I = globalThis.GoingRateI18n;
   const t = I.t;
-  // API texts (flags, reasons, errors) come back in the page's language.
-  const BATCH_API = `https://goingrate.julietous.workers.dev/api/score/batch?lang=${I.lang}`;
+  const batchUrl = () => `https://goingrate.julietous.workers.dev/api/score/batch?lang=${I.lang}`;
   const MAX_BATCH = 60;
   const DEBOUNCE_MS = 150;       // gathers the cards that scroll into view together into one request
   const SCAN_MS = 250;
@@ -95,6 +94,12 @@ button.b.w::after { content: "★"; color: #b7791f; margin-left: 1px; }
 .pop button.watch:focus-visible { outline: 2px solid #1f4fd1; outline-offset: 2px; }
 .pop .wnote { color: #4a5059; font-size: 12px; }
 .pop .wnote .down { color: #1a7a43; font-weight: 600; } .pop .wnote .up { color: #b42f2f; font-weight: 600; }
+:host([data-theme="dark"]) .pop { background: #161a20; color: #e8eaed; border-color: #2f353e; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+:host([data-theme="dark"]) .pop :is(th, .conf, .legend, .wnote) { color: #c3c8d0; }
+:host([data-theme="dark"]) .pop a { color: #8ab4ff; }
+:host([data-theme="dark"]) .pop button.watch { background: #1e232a; color: #e8eaed; border-color: #3c434d; }
+:host([data-theme="dark"]) .pop button.watch[aria-pressed="true"] { color: #f2b75a; border-color: #f2b75a; }
+:host([data-theme="dark"]) .pop .wnote .down { color: #7fd3a0; } :host([data-theme="dark"]) .pop .wnote .up { color: #ff9a92; }
 `;
   const LIVE_CSS = `:host { all: initial; }
 p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }`;
@@ -113,9 +118,10 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
   }
 
   // Short texts for the badge details, in the page's language.
-  const NO_SCORE = Object.fromEntries(['price_on_request', 'project', 'life_annuity', 'sold', 'no_postcode', 'not_for_sale',
-    'unreadable', 'not_covered', 'error'].map(k => [k, t(`noScore.${k}`)]));
-  const FAILED = Object.fromEntries(['unreachable', 'busy', 'server'].map(k => [k, t(`failed.${k}`)]));
+  const texts = (keys, text) => Object.defineProperties({}, Object.fromEntries(keys.map(k => [k, { get: () => text(k) }])));
+  const NO_SCORE = texts(['price_on_request', 'project', 'life_annuity', 'sold', 'no_postcode', 'not_for_sale',
+    'unreadable', 'not_covered', 'error'], k => t(`noScore.${k}`));
+  const FAILED = texts(['unreachable', 'busy', 'server'], k => t(`failed.${k}`));
 
   // ------------------------------------------------------------ screen reader announcements
   function announce(text) {
@@ -132,7 +138,7 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
 
   // ------------------------------------------------------------ badge
   // Badge text, class and spoken label for an API answer.
-  const NONE = { text: t('badge.none'), cls: 'none', say: t('say.none') };
+  const NONE = { get text() { return t('badge.none'); }, cls: 'none', get say() { return t('say.none'); } };
   function verdict(d) {
     if (!d || d.error) return NONE;
     if (d.covered === false) return { text: t('badge.none'), cls: 'none', say: t('say.notCovered') };
@@ -144,6 +150,7 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
   }
 
   const howLink = () => h('a', { href: I.guideUrl(), target: '_blank', rel: 'noopener noreferrer', text: t('foot.how') });
+  const api = s => globalThis.GoingRateTexts.tr(s, I.lang);   // a text from the service, in the reader's language
   const legend = () => h('p', { class: 'legend', 'aria-label': t('legend.label') },
     ['under', 'fair', 'over', 'nc'].map(c => h('span', { 'aria-hidden': 'true' }, h('i', { class: c }), t(`legend.${c}`))));
 
@@ -151,14 +158,14 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     const nodes = [h('h3', { text: 'Going Rate' })];
     const links = [];
     if (reasonKey || !d || d.error || d.covered === false) {
-      const why = reasonKey ? NO_SCORE[reasonKey] : d && d.covered === false ? (d.reason || NO_SCORE.not_covered)
+      const why = reasonKey ? NO_SCORE[reasonKey] : d && d.covered === false ? (api(d.reason) || NO_SCORE.not_covered)
         : (d && typeof d.error === 'string' ? t('pop.cannotDetail', { detail: d.error }) : NO_SCORE.error);
       nodes.push(h('p', { text: why }));
     } else {
       const v = verdict(d);
       const area = body.property_type === 'land' ? body.plot_area : body.living_area;
       const m2 = n => (n && area ? `${eur.format(n / area)}/m²` : '—');
-      nodes.push(h('p', { class: 'verdict', text: v.say.charAt(0).toUpperCase() + v.say.slice(1) + (d.comparable_reason ? `: ${d.comparable_reason}` : '') }));
+      nodes.push(h('p', { class: 'verdict', text: v.say.charAt(0).toUpperCase() + v.say.slice(1) + (d.comparable_reason ? `: ${api(d.comparable_reason)}` : '') }));
       nodes.push(h('table', {},
         h('tr', {}, h('th', { text: t('tbl.going') }), h('td', { text: d.expected_price ? eur.format(d.expected_price) : '—' })),
         h('tr', {}, h('th', { text: t('pop.asking') }), h('td', { text: m2(body.asking_price) })),
@@ -169,7 +176,7 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
       nodes.push(h('p', { class: 'conf', text: conf + (m.name ? ` · ${m.name}` : '') }));
       const flags = (Array.isArray(d.flags) ? d.flags.filter(f => f && typeof f === 'object') : [])
         .sort((a, b) => (LEVEL_ORDER[a.level] ?? 9) - (LEVEL_ORDER[b.level] ?? 9)).slice(0, 2);
-      if (flags.length) nodes.push(h('ul', { class: 'flags' }, flags.map(f => h('li', { text: f.title || '' }))));
+      if (flags.length) nodes.push(h('ul', { class: 'flags' }, flags.map(f => h('li', { text: api(f.title) || '' }))));
       nodes.push(legend());
       if (typeof m.nis === 'string' && /^\d{5}$/.test(m.nis) && m.name && m.map !== false) {
         links.push(h('a', { class: 'muni', href: I.mapUrl(`#m-${m.nis}`), target: '_blank', rel: 'noopener noreferrer', text: t('pop.goingIn', { name: m.name }) }));
@@ -251,6 +258,7 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     closePop(false);
     const { host, btn, pop } = badge;
     pop.classList.remove('up', 'end');
+    pop.style.transform = '';
     pop.hidden = false;
     host.style.zIndex = '6';   // above the badges of the cards below, which come later in the page
     btn.setAttribute('aria-expanded', 'true');
@@ -259,12 +267,18 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     const r = pop.getBoundingClientRect();
     if (r.bottom > innerHeight - 8 && r.top - r.height - btn.offsetHeight - 16 > 0) pop.classList.add('up');
     if (r.right > innerWidth - 8) pop.classList.add('end');
+    // Where neither side has room for all of it, or on a phone: move it just far enough to be seen whole.
+    const q = pop.getBoundingClientRect();
+    const shift = (from, to, size) => (from < 8 ? 8 - from : to > size - 8 ? Math.max(8 - from, size - 8 - to) : 0);
+    const dx = shift(q.left, q.right, document.documentElement.clientWidth), dy = shift(q.top, q.bottom, innerHeight);
+    if (dx || dy) pop.style.transform = `translate(${dx}px, ${dy}px)`;
   }
 
   // One badge (shadow root, so Immoweb's styles do not leak in), inside the card's price line.
   function makeBadge(card, id, url) {
     const host = document.createElement('span');
     host.className = HOST_CLASS;
+    paint(host);
     const root = host.attachShadow({ mode: 'open' });
     const wrap = h('span', { class: 'wait', lang: I.lang });
     const popId = `gr-pop-${++keySeq}`;
@@ -374,7 +388,7 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     try {
-      const res = await fetch(BATCH_API, {
+      const res = await fetch(batchUrl(), {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items }),
         credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: ctrl.signal,
       });
@@ -497,9 +511,26 @@ p { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overf
     }
   }
 
-  // Live on/off from the toolbar popup.
+  // Badges keep the light colours of Immoweb's own page; their details turn dark when the user picked dark.
+  let theme = 'auto';
+  function paint(host) { if (theme === 'dark') host.dataset.theme = 'dark'; else delete host.dataset.theme; }
+
+  // Live on/off, language and colours from the toolbar popup.
   function apply(s) {
     const want = !!(s.enabled && s.badges && s.agreed);
+    theme = s.theme;
+    const other = I.setLang(s.lang);
+    for (const host of document.querySelectorAll(`.${HOST_CLASS}`)) {
+      const b = badgeOf.get(host);
+      if (!b) continue;
+      paint(host);
+      if (!other) continue;
+      b.wrap.lang = I.lang;
+      b.pop.setAttribute('aria-label', t('pop.details'));
+      if (b.state === 'done') b.redraw();
+      else if (b.state === 'err') b.fail(failed.has(b.id) ? failed.get(b.id).why : 'server');
+      else b.loading();
+    }
     if (want === active) return;
     active = want;
     if (!active) {

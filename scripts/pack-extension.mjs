@@ -3,7 +3,7 @@
 //   node scripts/pack-extension.mjs --icons    first re-render icons/icon-*.png from icons/icon.svg
 // The zip has manifest.json at its root, so "Load unpacked" works on the extracted folder.
 // No dependencies: a small store/deflate zip writer on top of node:zlib.
-import { readdirSync, readFileSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readdirSync, readFileSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, dirname } from 'node:path';
 import { deflateRawSync, crc32 } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +26,9 @@ if (process.argv.includes('--icons')) {
   await browser.close();
   console.log(`icons: rendered ${ICON_SIZES.join(', ')} px`);
 }
+
+// The map shows the same service texts: give it the same table.
+copyFileSync(join(extDir, 'src', 'texts.js'), join(appDir, 'site', 'map', 'texts.js'));
 
 // Files that belong in the package (README included; nothing else is expected in extension/).
 function listFiles(dir) {

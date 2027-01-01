@@ -470,6 +470,7 @@ dialog code { font: 500 14px "IBM Plex Mono", monospace; background: var(--hover
 .lang-switch { display: inline-flex; align-items: center; flex: none; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; }
 .lang-switch button { min-width: 36px; min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: var(--ink-2);
   font: inherit; font-size: 13px; font-weight: 600; letter-spacing: .02em; cursor: pointer; }
+.lang-switch img { display: block; margin: 0 auto; border-radius: 2px; box-shadow: 0 0 0 1px rgba(127,127,127,.5); }
 .lang-switch button:hover { background: var(--hover); color: var(--ink); }
 .lang-switch button[aria-pressed="true"] { background: var(--accent); color: var(--solid-ink); }
 .lang-pick select { min-height: 44px; width: 50px; padding: 0 2px 0 6px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--field);

@@ -94,6 +94,20 @@
     'italy.cost.notary': 'Notary',
     'italy.cost.agency': 'Agency fee (usually paid by buyer and seller)',
     'italy.cost.newBuild': 'New build from a builder: VAT instead of registration tax',
+    'prefs.open': 'Language and colours',
+    'prefs.lang': 'Language',
+    'prefs.langAuto': 'Language of the page',
+    'prefs.theme': 'Colours',
+    'prefs.auto': 'As the browser',
+    'prefs.light': 'Light',
+    'prefs.dark': 'Dark',
+    'tab.label': 'Parts of this panel',
+    'tab.overview': 'Overview',
+    'tab.risks': 'Risks {n}',
+    'tab.buy': 'Buying',
+    'tab.run': 'Running',
+    'tab.let': 'Letting',
+    'tab.costs': 'Costs',
     'x.title': 'More costs for this home',
     'x.mortgage': 'Mortgage duty (loan of {pct} of the price)',
     'x.renovation': 'Renovation to EPC D, within 6 years',
@@ -107,6 +121,7 @@
     'x.kwhLabel': '{kwh} kWh/m² (typical for EPC {epc}) × {area} m², {fuel}',
     'x.propertyTax': 'Property tax',
     'x.propertyTaxBasis': 'cadastral income {ki} · {year}',
+    'x.propertyTaxOlder': 'cadastral income {ki} · {year} rates, {now} not complete yet',
     'x.homeInsurance': 'Home insurance',
     'x.homeInsuranceBasis': 'average per household, Eurostat {year}, indexed',
     'x.loanInsurance': 'Debt balance insurance',
@@ -493,6 +508,20 @@
     'italy.cost.notary': 'Notaris',
     'italy.cost.agency': 'Makelaarsloon (meestal door koper en verkoper)',
     'italy.cost.newBuild': 'Nieuwbouw van een bouwbedrijf: btw in plaats van registratiebelasting',
+    'prefs.open': 'Taal en kleuren',
+    'prefs.lang': 'Taal',
+    'prefs.langAuto': 'Taal van de pagina',
+    'prefs.theme': 'Kleuren',
+    'prefs.auto': 'Zoals de browser',
+    'prefs.light': 'Licht',
+    'prefs.dark': 'Donker',
+    'tab.label': 'Delen van dit paneel',
+    'tab.overview': 'Overzicht',
+    'tab.risks': 'Risico’s {n}',
+    'tab.buy': 'Aankoop',
+    'tab.run': 'Lopend',
+    'tab.let': 'Verhuren',
+    'tab.costs': 'Kosten',
     'x.title': 'Meer kosten voor deze woning',
     'x.mortgage': 'Registratierecht hypotheek (lening van {pct} van de prijs)',
     'x.renovation': 'Renovatie naar EPC D, binnen 6 jaar',
@@ -506,6 +535,7 @@
     'x.kwhLabel': '{kwh} kWh/m² (typisch voor EPC {epc}) × {area} m², {fuel}',
     'x.propertyTax': 'Onroerende voorheffing',
     'x.propertyTaxBasis': 'kadastraal inkomen {ki} · {year}',
+    'x.propertyTaxOlder': 'kadastraal inkomen {ki} · tarieven van {year}, die van {now} zijn nog niet volledig',
     'x.homeInsurance': 'Brandverzekering',
     'x.homeInsuranceBasis': 'gemiddelde per gezin, Eurostat {year}, geïndexeerd',
     'x.loanInsurance': 'Schuldsaldoverzekering',
@@ -885,6 +915,20 @@
     'italy.cost.notary': 'Notaire',
     'italy.cost.agency': 'Commission d’agence (en général acheteur et vendeur)',
     'italy.cost.newBuild': 'Neuf auprès d’un constructeur : TVA au lieu du droit d’enregistrement',
+    'prefs.open': 'Langue et couleurs',
+    'prefs.lang': 'Langue',
+    'prefs.langAuto': 'Langue de la page',
+    'prefs.theme': 'Couleurs',
+    'prefs.auto': 'Comme le navigateur',
+    'prefs.light': 'Clair',
+    'prefs.dark': 'Sombre',
+    'tab.label': 'Parties de ce panneau',
+    'tab.overview': 'Aperçu',
+    'tab.risks': 'Risques {n}',
+    'tab.buy': 'Achat',
+    'tab.run': 'Charges',
+    'tab.let': 'Louer',
+    'tab.costs': 'Frais',
     'x.title': 'Autres coûts pour ce bien',
     'x.mortgage': 'Droit d’hypothèque (prêt de {pct} du prix)',
     'x.renovation': 'Rénovation vers PEB D, dans les 6 ans',
@@ -898,6 +942,7 @@
     'x.kwhLabel': '{kwh} kWh/m² (typique du PEB {epc}) × {area} m², {fuel}',
     'x.propertyTax': 'Précompte immobilier',
     'x.propertyTaxBasis': 'revenu cadastral {ki} · {year}',
+    'x.propertyTaxOlder': 'revenu cadastral {ki} · taux de {year}, ceux de {now} ne sont pas encore complets',
     'x.homeInsurance': 'Assurance habitation',
     'x.homeInsuranceBasis': 'moyenne par ménage, Eurostat {year}, indexée',
     'x.loanInsurance': 'Assurance solde restant dû',
@@ -1277,6 +1322,20 @@
     'italy.cost.notary': 'Notario',
     'italy.cost.agency': 'Comisión de la agencia (normalmente comprador y vendedor)',
     'italy.cost.newBuild': 'Obra nueva de constructora: IVA en lugar del impuesto de registro',
+    'prefs.open': 'Idioma y colores',
+    'prefs.lang': 'Idioma',
+    'prefs.langAuto': 'Idioma de la página',
+    'prefs.theme': 'Colores',
+    'prefs.auto': 'Como el navegador',
+    'prefs.light': 'Claro',
+    'prefs.dark': 'Oscuro',
+    'tab.label': 'Partes de este panel',
+    'tab.overview': 'Resumen',
+    'tab.risks': 'Riesgos {n}',
+    'tab.buy': 'Compra',
+    'tab.run': 'Mensual',
+    'tab.let': 'Alquilar',
+    'tab.costs': 'Gastos',
     'x.title': 'Más costes de esta vivienda',
     'x.mortgage': 'Impuesto de hipoteca (préstamo del {pct} del precio)',
     'x.renovation': 'Reforma hasta EPC D, en 6 años',
@@ -1290,6 +1349,7 @@
     'x.kwhLabel': '{kwh} kWh/m² (típico de EPC {epc}) × {area} m², {fuel}',
     'x.propertyTax': 'Impuesto sobre bienes inmuebles',
     'x.propertyTaxBasis': 'renta catastral {ki} · {year}',
+    'x.propertyTaxOlder': 'renta catastral {ki} · tipos de {year}, los de {now} aún no están completos',
     'x.homeInsurance': 'Seguro de hogar',
     'x.homeInsuranceBasis': 'media por hogar, Eurostat {year}, indexada',
     'x.loanInsurance': 'Seguro de vida del préstamo',
@@ -1669,6 +1729,20 @@
     'italy.cost.notary': 'Notaio',
     'italy.cost.agency': 'Provvigione dell’agenzia (di solito acquirente e venditore)',
     'italy.cost.newBuild': 'Nuova costruzione da impresa: IVA al posto dell’imposta di registro',
+    'prefs.open': 'Lingua e colori',
+    'prefs.lang': 'Lingua',
+    'prefs.langAuto': 'Lingua della pagina',
+    'prefs.theme': 'Colori',
+    'prefs.auto': 'Come il browser',
+    'prefs.light': 'Chiaro',
+    'prefs.dark': 'Scuro',
+    'tab.label': 'Parti di questo pannello',
+    'tab.overview': 'Sintesi',
+    'tab.risks': 'Rischi {n}',
+    'tab.buy': 'Acquisto',
+    'tab.run': 'Mensile',
+    'tab.let': 'Affittare',
+    'tab.costs': 'Spese',
     'x.title': 'Altri costi per questo immobile',
     'x.mortgage': 'Imposta ipotecaria (mutuo del {pct} del prezzo)',
     'x.renovation': 'Ristrutturazione fino a EPC D, entro 6 anni',
@@ -1682,6 +1756,7 @@
     'x.kwhLabel': '{kwh} kWh/m² (tipico per EPC {epc}) × {area} m², {fuel}',
     'x.propertyTax': 'Imposta sugli immobili',
     'x.propertyTaxBasis': 'rendita catastale {ki} · {year}',
+    'x.propertyTaxOlder': 'rendita catastale {ki} · aliquote {year}, quelle del {now} non sono ancora complete',
     'x.homeInsurance': 'Assicurazione casa',
     'x.homeInsuranceBasis': 'media per famiglia, Eurostat {year}, indicizzata',
     'x.loanInsurance': 'Assicurazione sul mutuo',
@@ -2061,6 +2136,20 @@
     'italy.cost.notary': 'Notar',
     'italy.cost.agency': 'Maklerprovision (meist von Käufer und Verkäufer gezahlt)',
     'italy.cost.newBuild': 'Neubau vom Bauunternehmen: Mehrwertsteuer statt Registersteuer',
+    'prefs.open': 'Sprache und Farben',
+    'prefs.lang': 'Sprache',
+    'prefs.langAuto': 'Sprache der Seite',
+    'prefs.theme': 'Farben',
+    'prefs.auto': 'Wie der Browser',
+    'prefs.light': 'Hell',
+    'prefs.dark': 'Dunkel',
+    'tab.label': 'Teile dieses Panels',
+    'tab.overview': 'Überblick',
+    'tab.risks': 'Risiken {n}',
+    'tab.buy': 'Kauf',
+    'tab.run': 'Laufend',
+    'tab.let': 'Vermieten',
+    'tab.costs': 'Kosten',
     'x.title': 'Weitere Kosten für dieses Objekt',
     'x.mortgage': 'Hypothekensteuer (Darlehen über {pct} des Preises)',
     'x.renovation': 'Sanierung auf EPC D, innerhalb von 6 Jahren',
@@ -2074,6 +2163,7 @@
     'x.kwhLabel': '{kwh} kWh/m² (typisch für EPC {epc}) × {area} m², {fuel}',
     'x.propertyTax': 'Grundsteuer',
     'x.propertyTaxBasis': 'Katastereinkommen {ki} · {year}',
+    'x.propertyTaxOlder': 'Katastereinkommen {ki} · Sätze von {year}, die für {now} sind noch nicht vollständig',
     'x.homeInsurance': 'Wohngebäudeversicherung',
     'x.homeInsuranceBasis': 'Durchschnitt pro Haushalt, Eurostat {year}, indexiert',
     'x.loanInsurance': 'Restschuldversicherung',
@@ -2429,7 +2519,15 @@
     return langFromUrl(href) || 'en';
   }
   const clean = c => (LANGS.includes(c) ? c : 'en');
-  const lang = detect();
+  const detected = detect();
+  let lang = detected;
+  // The language the user picked, or "auto": the page's own (or the browser's). True when it changed.
+  function setLang(code) {
+    const next = LANGS.includes(code) ? code : detected;
+    const changed = next !== lang;
+    lang = next;
+    return changed;
+  }
 
   // t('key', {p: 12}) -> text in the current language (English when a key is missing).
   // With a numeric `n`, key_one / key_other is picked when the dictionary has them.
@@ -2441,8 +2539,14 @@
     return params ? s.replace(/\{(\w+)\}/g, (m, p) => (params[p] != null ? String(params[p]) : m)) : s;
   }
 
-  const eurFormat = code => new Intl.NumberFormat(NUM_LOCALE[clean(code || lang)], { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-  const intFormat = code => new Intl.NumberFormat(NUM_LOCALE[clean(code || lang)], { maximumFractionDigits: 0 });
+  // Number formats that follow a change of language.
+  const made = {};
+  const following = (kind, options) => code => ({ format: v => {
+    const L = clean(code || lang);
+    return (made[kind + L] ||= new Intl.NumberFormat(NUM_LOCALE[L], options)).format(v);
+  } });
+  const eurFormat = following('eur', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const intFormat = following('int', { maximumFractionDigits: 0 });
   // "1 Nov 2026" / "1 nov 2026" / "1 nov. 2026", or null for a missing or bad date.
   function date(iso, code) {
     const d = iso ? new Date(iso) : null;
@@ -2473,5 +2577,5 @@
     for (const el of d.querySelectorAll('[data-i18n-href]')) el.href = { map: () => mapUrl(), privacy: privacyUrl }[el.getAttribute('data-i18n-href')]?.() || guideUrl();
   }
 
-  root.GoingRateI18n = { LANGS, SITE, DICT, lang, t, langFromUrl, uiLang, eurFormat, intFormat, date, pct, guideUrl, mapUrl, privacyUrl, applyDom };
+  root.GoingRateI18n = { LANGS, SITE, DICT, get lang() { return lang; }, setLang, t, langFromUrl, uiLang, eurFormat, intFormat, date, pct, guideUrl, mapUrl, privacyUrl, applyDom };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

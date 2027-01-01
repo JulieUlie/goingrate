@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Going Rate for Belgian property",
+  "default_locale": "en",
+  "name": "__MSG_extName__",
   "short_name": "Going Rate",
-  "version": "1.18.0",
-  "description": "Belgian property listings against Statbel sale prices: risk flags, total cost, watchlist. Plus price per m² in 18 euro countries.",
+  "version": "1.19.0",
+  "description": "__MSG_extDescription__",
   "homepage_url": "https://goingrate.julietous.workers.dev/",
   "minimum_chrome_version": "111",
   "icons": {
@@ -40,8 +41,10 @@
       ],
       "js": [
         "src/i18n.js",
+        "src/texts.js",
         "src/extract.js",
         "src/settings.js",
+        "src/prefs.js",
         "src/watchlist.js",
         "src/net.js",
         "src/styles.js",
@@ -63,9 +66,11 @@
       ],
       "js": [
         "src/i18n.js",
+        "src/texts.js",
         "src/extract.js",
         "src/belgium.js",
         "src/settings.js",
+        "src/prefs.js",
         "src/watchlist.js",
         "src/net.js",
         "src/styles.js",
@@ -82,8 +87,10 @@
       ],
       "js": [
         "src/i18n.js",
+        "src/texts.js",
         "src/extract.js",
         "src/settings.js",
+        "src/prefs.js",
         "src/watchlist.js",
         "src/net.js",
         "src/search.js"
@@ -127,8 +134,10 @@
       ],
       "js": [
         "src/i18n.js",
+        "src/texts.js",
         "src/extract.js",
         "src/settings.js",
+        "src/prefs.js",
         "src/watchlist.js",
         "src/styles.js",
         "src/panel.js",

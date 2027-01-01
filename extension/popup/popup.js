@@ -7,13 +7,13 @@
   // The popup follows the browser's UI language (nl, fr, es, else English).
   const I = globalThis.GoingRateI18n;
   const t = I.t;
-  I.applyDom(document);
   const $ = id => document.getElementById(id);
+  const W = globalThis.GoingRateWatchlist;
   const swEnabled = $('sw-enabled'), swBadges = $('sw-badges'), status = $('status');
   let settings = Object.assign({}, S.DEFAULTS);
   let tab = null;    // {id, url} of the active tab when it is an ordinary web page
   let failed = false;
-  const ASK_FILES = ['i18n', 'extract', 'belgium', 'settings', 'watchlist', 'net', 'styles', 'panel', 'content'].map(f => `src/${f}.js`);
+  const ASK_FILES = ['i18n', 'texts', 'extract', 'belgium', 'settings', 'prefs', 'watchlist', 'net', 'styles', 'panel', 'content'].map(f => `src/${f}.js`);
   let page = null;   // 'listing' | 'search' | null (what our content script in the active tab answered)
 
   try { $('ver').textContent = `v${chrome.runtime.getManifest().version}`; } catch { /* not in the extension */ }
@@ -31,7 +31,8 @@
     else if (page === 'search' && !settings.badges) text = t('popup.status.badgesOff');
     else if (page) text = t('popup.status.active');
     else text = t(failed ? 'popup.askFailed' : 'popup.status.idle');
-    $('ask').hidden = !(settings.agreed && settings.enabled && !page && tab);
+    const ask = settings.agreed && settings.enabled && !page && !!tab;
+    if ($('ask').hidden === ask) { $('ask').hidden = !ask; if (W) renderWatchlist(saved); }
     status.textContent = text;
     status.classList.toggle('on', !!(settings.enabled && page && (page === 'listing' || settings.badges)));
   }
@@ -84,10 +85,10 @@
     } catch { /* no tabs API */ }
   });
 
-  // ---------------------------------------------------------------- watchlist (latest 5)
-  const W = globalThis.GoingRateWatchlist;
+  // ---------------------------------------------------------------- watchlist (latest 3, or 2 next to "Score this page": the popup never scrolls)
   const eur = I.eurFormat();
-  const PREVIEW = 5;
+  const preview = () => ($('ask').hidden ? 3 : 2);
+  let saved = [];
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   function verdict(sc) {
@@ -98,6 +99,8 @@
   }
 
   function renderWatchlist(list) {
+    saved = list;
+    const PREVIEW = preview();
     const ul = $('wl-list');
     ul.replaceChildren();
     $('wl-count').textContent = list.length ? `(${list.length})` : '';
@@ -130,6 +133,8 @@
     else $('wl-open').textContent = t('popup.wlOpen');
   }
   if (W) { W.list().then(renderWatchlist); W.onChange(renderWatchlist); }
+
+  globalThis.GoingRatePrefs.page($('prefs'), () => { render(); if (W) renderWatchlist(saved); });
 
   globalThis.GoingRatePopup = { showStatusFor, ping, renderWatchlist };
 })();

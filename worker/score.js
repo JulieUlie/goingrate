@@ -130,7 +130,7 @@ function notaryCosts(price, scale, rules) {
   return { scale, ...parts, total: parts.fee + parts.admin + parts.vat + parts.disbursements };
 }
 
-// 2 % for sales agreements before 1 Jan 2027, 3 % from then on (announced, SP 26021).
+// 2 % for sales agreements before 1 Jan 2027, 3 % from then on (SP 26021).
 function ownHomeRate(today, rules) {
   if (today && today >= rules.own_home_2027_from) return rules.duties_own_home_2027;
   return rules.duties_own_home;
@@ -191,7 +191,7 @@ export function totalCost(price, propertyType, saleType = 'private', statedPct =
   }
   let note = own === rules.duties_own_home
     ? 'Estimate. The 2 % rate needs conditions (only home, full ownership, live there). Sales agreements '
-      + 'signed from 1 Jan 2027 are announced to pay 3 %. New builds pay VAT instead.'
+      + 'signed from 1 Jan 2027 pay 3 %. New builds pay VAT instead.'
     : 'Estimate. The own-home rate is 3 % for sales agreements from 1 Jan 2027 (2 % if signed before) and '
       + 'needs conditions (only home, full ownership, live there). New builds pay VAT instead.';
   if (propertyType === 'land') note = 'Estimate. Building land always pays 12 %; the reduced rate does not apply.';

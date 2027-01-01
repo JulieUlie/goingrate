@@ -29,7 +29,7 @@
     try { var t = localStorage.getItem('gr-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; if (t === 'light') document.querySelector('meta[name=theme-color]').content = '#f6f5f1'; } catch (e) {}
   })();
 </script>
-<link rel="stylesheet" href="guide.css?v=20261229-1">
+<link rel="stylesheet" href="guide.css?v=20270101-1">
 <meta name="google-site-verification" content="lThorNYCocqBo_amd4jxROF6rq3bt0yQuDfH-CcMO04">
 <script type="application/ld+json">
 {
@@ -76,12 +76,12 @@
   <nav class="tools" aria-label="Page settings">
     <a class="maplink" href="map/" data-keep-lang><span class="wide" data-i18n="nav_map">Map of Flanders</span><span class="narrow" data-i18n="nav_map_short">Map</span></a>
     <div class="langs wide" role="group" aria-label="Language" data-i18n-aria="lang_label">
-      <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
-      <button type="button" data-lang="nl" lang="nl" aria-pressed="false">NL</button>
-      <button type="button" data-lang="fr" lang="fr" aria-pressed="false">FR</button>
-      <button type="button" data-lang="es" lang="es" aria-pressed="false">ES</button>
-      <button type="button" data-lang="it" lang="it" aria-pressed="false">IT</button>
-      <button type="button" data-lang="de" lang="de" aria-pressed="false">DE</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="true" title="English" aria-label="English"><img src="flags/en.svg" alt="" width="24" height="16"></button>
+      <button type="button" data-lang="nl" lang="nl" aria-pressed="false" title="Nederlands" aria-label="Nederlands"><img src="flags/nl.svg" alt="" width="24" height="16"></button>
+      <button type="button" data-lang="fr" lang="fr" aria-pressed="false" title="Français" aria-label="Français"><img src="flags/fr.svg" alt="" width="24" height="16"></button>
+      <button type="button" data-lang="es" lang="es" aria-pressed="false" title="Español" aria-label="Español"><img src="flags/es.svg" alt="" width="24" height="16"></button>
+      <button type="button" data-lang="it" lang="it" aria-pressed="false" title="Italiano" aria-label="Italiano"><img src="flags/it.svg" alt="" width="24" height="16"></button>
+      <button type="button" data-lang="de" lang="de" aria-pressed="false" title="Deutsch" aria-label="Deutsch"><img src="flags/de.svg" alt="" width="24" height="16"></button>
     </div>
     <select class="lang-select narrow" id="lang-select" aria-label="Language" data-i18n-aria="lang_label">
       <option value="en" lang="en">English</option>
@@ -107,13 +107,13 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span data-i18n="download">Download the extension</span>
       </a>
-      <p class="cta-note"><span data-i18n="download_note">Free · Chrome, Edge or Brave · a .zip of about 145 kB</span> · <a href="#install" data-i18n="how_install">How to install</a></p>
+      <p class="cta-note"><span data-i18n="download_note">Free · Chrome, Edge or Brave · a .zip of about 170 kB</span> · <a href="#install" data-i18n="how_install">How to install</a></p>
     </div>
     <p class="disclaimer" data-i18n-html="disclaimer"><b>Not investment advice.</b> The going rate is a statistical estimate from past sales, not a valuation.</p>
   </section>
 
   <figure class="shot hero-shot">
-    <img src="img/guide/panel-en.png?v=20261229-2" width="372" height="552" alt="The Going Rate panel on a listing: 12% under the going rate, with the price per m², confidence, risk flags and the total cost to buy." loading="lazy">
+    <img src="img/guide/panel-en.png?v=20270101-1" width="372" height="527" alt="The Going Rate panel on a listing: 12% under the going rate, with the price per m², confidence, the cost to buy and the main risk flags." loading="lazy">
     <figcaption data-i18n="cap_panel">The panel on a listing (made-up example).</figcaption>
   </figure>
   </div>
@@ -153,7 +153,7 @@
     </ul>
     <p data-i18n="search_more">Click a badge for the going rate, the two most important risk flags and a link to that municipality on the map. A search card shows fewer facts than a listing, so a badge is a quick indication: open the listing for the full panel.</p>
     <figure class="shot">
-      <img src="img/guide/badges-en.png?v=20261229-2" width="560" height="139" alt="A search result card with the Going Rate badge: 12% under the going rate, next to the price." loading="lazy">
+      <img src="img/guide/badges-en.png?v=20270101-1" width="560" height="139" alt="A search result card with the Going Rate badge: 12% under the going rate, next to the price." loading="lazy">
       <figcaption data-i18n="cap_badges">A badge on a search result (made-up example).</figcaption>
     </figure>
   </section>
@@ -249,6 +249,6 @@
   <p data-i18n="foot_2">Data: Statbel (CC BY 4.0), Digitaal Vlaanderen, Vlaamse Milieumaatschappij.</p>
   <p><a href="privacy/" data-keep-lang data-i18n="foot_privacy">Privacy policy</a> · <a href="https://apps.julietous.workers.dev/" data-i18n="more_apps">More apps</a></p>
 </footer>
-<script src="guide.js?v=20261230-2"></script>
+<script src="guide.js?v=20270101-1"></script>
 </body>
 </html>
